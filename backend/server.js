@@ -6,6 +6,10 @@ if(ready){(async()=>{try{await s3.send(new HeadObjectCommand({Bucket:process.env
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,"http://localhost");
  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"text/plain"});return res.end("ok");}
+ if(url.pathname==="/api/icon"){
+  if(!s3){res.writeHead(503);return res.end("Image storage unavailable");}
+  try{const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:"desktop/KIngsnowy dc porfil.png"}));res.writeHead(200,{"content-type":obj.ContentType||"image/png","cache-control":"public, max-age=300","access-control-allow-origin":"*"});obj.Body.pipe(res);return;}catch(e){console.error("App icon missing from bucket:",e.message);res.writeHead(404);return res.end("App icon not uploaded");}
+ }
  if(url.pathname==="/api/background"){
   if(!s3){res.writeHead(503);return res.end("Image storage unavailable");}
   try{let obj;try{obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:"KIngsnowy dc porfil.png"}));}catch{obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:"desktop/background"}));}res.writeHead(200,{"content-type":obj.ContentType||"image/png","cache-control":"public, max-age=300","access-control-allow-origin":"*"});obj.Body.pipe(res);return;}catch(e){res.writeHead(404);return res.end("Background image not uploaded");}
