@@ -43,7 +43,7 @@ app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('background:load', async () => {
   try {
-    const response = await fetch('https://rec-studio-media-api-production.up.railway.app/api/background?v=1.0.5', { signal: AbortSignal.timeout(8000) });
+    const response = await fetch('https://rec-studio-media-api-production.up.railway.app/api/background?v=1.0.6', { signal: AbortSignal.timeout(8000) });
     if (!response.ok) return null;
     const type = response.headers.get('content-type') || 'image/png';
     if (!type.startsWith('image/')) return null;
