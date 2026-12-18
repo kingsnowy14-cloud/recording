@@ -10,6 +10,24 @@ if(s3Ready){(async()=>{try{await s3.send(new HeadObjectCommand({Bucket:process.e
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"text/plain"});return res.end("ok");}
+  if(url.pathname==="/download"){
+    if(!s3){res.writeHead(503);return res.end("Download storage unavailable");}
+    const key="downloads/REC-Studio-Setup-1.0.1.exe";
+    try{await s3.send(new HeadObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));}
+    catch{
+      try{
+        const upstream=await fetch("https://github.com/kingsnowy14-cloud/recording/releases/latest/download/REC-Studio-Setup-1.0.1.exe");
+        if(!upstream.ok){res.writeHead(503);return res.end("Installer is being published. Please try again shortly.");}
+        const bytes=Buffer.from(await upstream.arrayBuffer());
+        await s3.send(new PutObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key,Body:bytes,ContentType:"application/vnd.microsoft.portable-executable"}));
+      }catch(e){console.error("Installer sync:",e.message);res.writeHead(503);return res.end("Installer temporarily unavailable");}
+    }
+    try{
+      const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
+      res.writeHead(200,{"content-type":"application/vnd.microsoft.portable-executable","content-length":obj.ContentLength,"content-disposition":'attachment; filename="REC-Studio-Setup-1.0.1.exe"',"cache-control":"private, no-store"});
+      obj.Body.pipe(res);return;
+    }catch(e){res.writeHead(503);return res.end("Installer temporarily unavailable");}
+  }
   if(url.pathname==="/media/hero"){
     if(!s3){res.writeHead(404);return res.end("Image not configured");}
     try{const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:"website/hero"}));res.writeHead(200,{"content-type":obj.ContentType||"image/jpeg","cache-control":"public, max-age=300"});obj.Body.pipe(res);return;}catch(e){res.writeHead(404);return res.end("Hero image not uploaded");}
