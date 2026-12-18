@@ -1,7 +1,17 @@
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer, screen, nativeImage, shell, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer, screen, nativeImage, shell } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 let win, tray, isQuitting = false;
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = true;
+function updateStatus(status, data = {}) { send('update:status', { status, ...data }); }
+autoUpdater.on('checking-for-update', () => updateStatus('checking'));
+autoUpdater.on('update-available', info => updateStatus('available', { version: info.version }));
+autoUpdater.on('update-not-available', info => updateStatus('latest', { version: info.version }));
+autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
+autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
+autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
 let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10' };
 function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); }
 function libraryDir(kind) {
@@ -29,7 +39,7 @@ function createTray() {
   tray.setToolTip('REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
   tray.on('double-click',()=>{win.show();win.focus();});
 }
-app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();registerHotkeys();app.on('activate',()=>win?.show());});
+app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();registerHotkeys();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>win?.show());});
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error('Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
@@ -41,3 +51,7 @@ ipcMain.handle('library:reveal',(_e,p)=>shell.showItemInFolder(p));
 ipcMain.handle('library:delete',(_e,p)=>{const roots=['clips','screenshots'].map(k=>libraryDir(k));const resolved=path.resolve(p);if(!roots.some(d=>resolved.startsWith(d+path.sep)))throw Error('Ungültiger Speicherpfad.');if(fs.existsSync(resolved))fs.unlinkSync(resolved);return true;});
 ipcMain.handle('library:folder',(_e,kind)=>shell.openPath(libraryDir(kind)));
 ipcMain.handle('app:minimize',()=>win?.minimize());ipcMain.handle('app:hide',()=>win?.hide());ipcMain.handle('app:show',()=>{win?.show();win?.focus();});ipcMain.handle('app:quit',()=>{isQuitting=true;app.quit();});
+
+ipcMain.handle('update:check',async()=>{if(!app.isPackaged){updateStatus('dev');return{status:'dev'};}try{await autoUpdater.checkForUpdates();return{status:'checking'};}catch(e){updateStatus('error',{message:e.message});return{status:'error',message:e.message};}});
+ipcMain.handle('update:download',async()=>{try{await autoUpdater.downloadUpdate();return{status:'downloading'};}catch(e){updateStatus('error',{message:e.message});return{status:'error',message:e.message};}});
+ipcMain.handle('update:install',()=>autoUpdater.quitAndInstall());
