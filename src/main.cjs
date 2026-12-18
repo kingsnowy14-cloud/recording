@@ -16,7 +16,7 @@ let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10' };
 function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); }
 function libraryDir(kind) {
   const base = kind === 'screenshots' ? app.getPath('pictures') : app.getPath('videos');
-  const dir = path.join(base, 'REC Studio', kind === 'screenshots' ? 'Screenshots' : 'Clips');
+  const dir = path.join(base, 'KingSnowy Recording', kind === 'screenshots' ? 'Screenshots' : 'Clips');
   fs.mkdirSync(dir, { recursive: true }); return dir;
 }
 function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'), 'hotkeys.json'), JSON.stringify(hotkeys, null, 2)); } catch (e) { console.error(e); } }
@@ -29,14 +29,14 @@ function registerHotkeys(next = hotkeys) {
   }
 }
 function createWindow() {
-  win = new BrowserWindow({width:1120,height:760,minWidth:850,minHeight:620,backgroundColor:'#0b1018',show:false,title:'REC Studio',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
+  win = new BrowserWindow({width:1120,height:760,minWidth:850,minHeight:620,backgroundColor:'#0b1018',show:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.loadFile(path.join(__dirname,'index.html')); win.once('ready-to-show',()=>win.show());
   win.on('close',e=>{if(!isQuitting){e.preventDefault();win.hide();}});
 }
 function createTray() {
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="8" fill="#df4053"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>';
   tray=new Tray(nativeImage.createFromDataURL('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)));
-  tray.setToolTip('REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
+  tray.setToolTip('KingSnowy Recording'); tray.setContextMenu(Menu.buildFromTemplate([{label:'KingSnowy Recording öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
   tray.on('double-click',()=>{win.show();win.focus();});
 }
 app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();registerHotkeys();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>win?.show());});
@@ -51,7 +51,7 @@ ipcMain.handle('background:load', async () => {
     if (!bytes.length || bytes.length > 15 * 1024 * 1024) return null;
     return 'data:' + type + ';base64,' + bytes.toString('base64');
   } catch (error) {
-    console.warn('REC Studio background unavailable:', error.message);
+    console.warn('KingSnowy Recording background unavailable:', error.message);
     return null;
   }
 });
