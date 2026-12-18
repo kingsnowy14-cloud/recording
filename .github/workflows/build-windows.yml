@@ -20,8 +20,20 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Build and publish Windows release
+      - name: Build Windows installer
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish installer release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select([.assets[].name] | index("REC-Studio-Setup-1.0.1.exe"))] | sort_by(.created_at) | last | .id')
+          if [ -z "$release_id" ] || [ "$release_id" = "null" ]; then
+            echo "Installer release asset not found"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH -F draft=false -F prerelease=false
