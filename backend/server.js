@@ -1,7 +1,8 @@
 const http=require("node:http");
-const {S3Client,GetObjectCommand}=require("@aws-sdk/client-s3");
+const fs=require("node:fs");const path=require("node:path");const {S3Client,GetObjectCommand,HeadObjectCommand,PutObjectCommand}=require("@aws-sdk/client-s3");
 const ready=Boolean(process.env.REC_STUDIO_APP_ENDPOINT&&process.env.REC_STUDIO_APP_BUCKET&&process.env.REC_STUDIO_APP_ACCESS_KEY_ID&&process.env.REC_STUDIO_APP_SECRET_ACCESS_KEY);
 const s3=ready?new S3Client({region:process.env.REC_STUDIO_APP_REGION||"ams",endpoint:process.env.REC_STUDIO_APP_ENDPOINT,forcePathStyle:false,credentials:{accessKeyId:process.env.REC_STUDIO_APP_ACCESS_KEY_ID,secretAccessKey:process.env.REC_STUDIO_APP_SECRET_ACCESS_KEY}}):null;
+if(ready){(async()=>{try{await s3.send(new HeadObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:"desktop/background"}));}catch{await s3.send(new PutObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:"desktop/background",Body:fs.readFileSync(path.join(__dirname,"background.svg")),ContentType:"image/svg+xml"}));}})().catch(e=>console.error("Default app background:",e.message));}
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,"http://localhost");
  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"text/plain"});return res.end("ok");}
