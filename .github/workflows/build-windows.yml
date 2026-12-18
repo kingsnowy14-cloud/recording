@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select([.assets[].name] | index("REC-Studio-Setup-1.0.2.exe"))] | sort_by(.created_at) | last | .id')
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select([.assets[].name] | index("KSR-Setup-1.0.3.exe"))] | sort_by(.created_at) | last | .id')
           if [ -z "$release_id" ] || [ "$release_id" = "null" ]; then
             echo "Installer release asset not found"
             exit 1
