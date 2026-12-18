@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('rec', {
  listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data),
  openMedia:p=>ipcRenderer.invoke('library:open',p), revealMedia:p=>ipcRenderer.invoke('library:reveal',p),
  deleteMedia:p=>ipcRenderer.invoke('library:delete',p), openFolder:k=>ipcRenderer.invoke('library:folder',k),
- on:(channel,cb)=>{if(['hotkey-toggle','hotkey-replay','hotkey-show','hotkey-error'].includes(channel))ipcRenderer.on(channel,(_e,data)=>cb(data));}
+ checkUpdates:()=>ipcRenderer.invoke('update:check'), downloadUpdate:()=>ipcRenderer.invoke('update:download'), installUpdate:()=>ipcRenderer.invoke('update:install'),
+ on:(channel,cb)=>{if(['hotkey-toggle','hotkey-replay','hotkey-show','hotkey-error','update:status'].includes(channel))ipcRenderer.on(channel,(_e,data)=>cb(data));}
 });
