@@ -9,6 +9,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/build-windows.yml'
+concurrency:
+  group: rec-studio-windows-installer
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
