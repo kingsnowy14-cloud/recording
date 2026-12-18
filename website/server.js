@@ -20,6 +20,11 @@ if(s3Ready){
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,"http://localhost");
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"text/plain"});return res.end("ok");}
+  if(url.pathname==="/uninstall"){
+    const file=path.join(root,"uninstall.html");
+    fs.readFile(file,(err,data)=>{if(err){res.writeHead(404);return res.end("Not found");}res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"});res.end(data);});
+    return;
+  }
   if(url.pathname==="/download"){
     if(!s3){res.writeHead(503);return res.end("Download storage unavailable");}
     const key="downloads/KSR-Setup-1.0.4.exe";
