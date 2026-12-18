@@ -1,16 +1,14 @@
-name: Build Windows installer
+name: Build KingSnowy Recording for Windows
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    tags: ['v*']
     paths:
       - 'src/**'
       - 'package.json'
-      - 'package-lock.json'
       - '.github/workflows/build-windows.yml'
 concurrency:
-  group: rec-studio-windows-installer
+  group: ksr-windows-installer
   cancel-in-progress: true
 jobs:
   build:
@@ -22,21 +20,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Verify updater dependency
+        run: npm ls electron-updater --depth=0
       - name: Build Windows installer
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish installer release
-        if: github.ref == 'refs/heads/main'
+      - name: Verify packaged updater
+        shell: bash
+        run: |
+          npx --yes asar list release/win-unpacked/resources/app.asar > asar-files.txt
+          grep -q 'node_modules/electron-updater/package.json' asar-files.txt
+      - name: Publish installer and update metadata
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select([.assets[].name] | index("KSR-Setup-1.0.3.exe"))] | sort_by(.created_at) | last | .id')
-          if [ -z "$release_id" ] || [ "$release_id" = "null" ]; then
-            echo "Installer release asset not found"
-            exit 1
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH -F draft=false -F prerelease=false
+          gh release create v1.0.4 \
+            release/KSR-Setup-1.0.4.exe \
+            release/KSR-Setup-1.0.4.exe.blockmap \
+            release/latest.yml \
+            --title "KingSnowy Recording 1.0.4" \
+            --notes "KingSnowy Recording (KSR) for Windows. Includes packaged updater dependency and refreshed desktop branding."
