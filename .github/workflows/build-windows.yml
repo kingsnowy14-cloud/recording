@@ -45,9 +45,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          gh release create "v${VERSION}" \
-            "release/KSR-Setup-${VERSION}.exe" \
-            "release/KSR-Setup-${VERSION}.exe.blockmap" \
-            release/latest.yml \
-            --title "KingSnowy Recording ${VERSION}" \
-            --notes "KingSnowy Recording (KSR) for Windows. Installer and updater package verification passed."
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" \
+              "release/KSR-Setup-${VERSION}.exe" \
+              "release/KSR-Setup-${VERSION}.exe.blockmap" \
+              release/latest.yml --clobber
+          else
+            gh release create "v${VERSION}" \
+              "release/KSR-Setup-${VERSION}.exe" \
+              "release/KSR-Setup-${VERSION}.exe.blockmap" \
+              release/latest.yml \
+              --title "KingSnowy Recording ${VERSION}" \
+              --notes "KingSnowy Recording (KSR) for Windows. Installer and updater package verification passed."
+          fi
