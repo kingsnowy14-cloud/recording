@@ -45,3 +45,30 @@ footer .brand-name{font-size:10px}footer>span:last-child{font-size:9px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
 
 .uninstall-link{display:inline-block;margin-top:18px;color:var(--muted);font-size:11px;text-decoration:underline;text-decoration-color:var(--accent-dark);text-underline-offset:4px}.uninstall-link:hover{color:var(--text)}
+
+
+/* KSR website refinement: clearer hierarchy, tactile actions and responsive polish. */
+:root{--accent:#d1c5a9;--accent-bright:#e5dac1}
+::selection{background:#c5bda8;color:#191a17}
+.top{position:relative}
+.top:after{content:"";position:absolute;left:7vw;right:7vw;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#8e846d66,transparent)}
+.mark{border-radius:9px;background:linear-gradient(145deg,#393a32,#20211d);box-shadow:0 8px 24px #0005}
+.hero{min-height:680px}
+.hero-copy{position:relative;z-index:1}
+h1{max-width:720px;text-wrap:balance}
+.download{min-height:58px;border:1px solid #e4d9c0;border-radius:8px;box-shadow:0 12px 30px #0005;gap:46px}
+.download:focus-visible,.uninstall-link:focus-visible,.wordmark:focus-visible{outline:2px solid var(--accent-bright);outline-offset:4px}
+.download b{display:grid;place-items:center;width:27px;height:27px;border:1px solid #20211d55;border-radius:50%}
+.uninstall-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #625d50;border-radius:7px;text-decoration:none;background:#24251f;color:#d0c8b7;transition:.2s}
+.uninstall-link:hover{background:#34352e;border-color:var(--accent);color:#fff;transform:translateY(-1px)}
+.art-frame{border-radius:10px}
+.art-frame img{transition:transform .7s ease}
+.art-frame:hover img{transform:scale(1.025)}
+.features article{padding-top:34px;padding-bottom:38px}
+.features article:hover{background:linear-gradient(180deg,#ffffff06,transparent)}
+.features h3{font-size:19px}
+.intro-band,.specs{position:relative}
+footer{gap:20px}
+@media(max-width:850px){.hero{min-height:0}.hero-art{max-width:none}.art-frame{border-radius:8px}}
+@media(max-width:520px){.edition{max-width:130px;text-align:right;line-height:1.6}.download{width:100%;min-width:0;gap:14px}.uninstall-link{min-height:44px}.art-frame{height:290px}}
+@media(prefers-reduced-motion:reduce){.art-frame img{transition:none}}
