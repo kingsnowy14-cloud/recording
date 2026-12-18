@@ -1,14 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('rec', {
-  sources: () => ipcRenderer.invoke('capture:sources'),
-  source: id => ipcRenderer.invoke('capture:source', id),
-  setHotkeys: keys => ipcRenderer.invoke('hotkeys:set', keys),
-  minimize: () => ipcRenderer.invoke('app:minimize'),
-  hide: () => ipcRenderer.invoke('app:hide'),
-  show: () => ipcRenderer.invoke('app:show'),
-  quit: () => ipcRenderer.invoke('app:quit'),
-  on: (channel, callback) => {
-    const allowed = ['hotkey-toggle', 'hotkey-replay', 'hotkey-show', 'hotkey-error'];
-    if (allowed.includes(channel)) ipcRenderer.on(channel, (_event, data) => callback(data));
-  }
+ sources:()=>ipcRenderer.invoke('capture:sources'), source:id=>ipcRenderer.invoke('capture:source',id),
+ setHotkeys:k=>ipcRenderer.invoke('hotkeys:set',k), minimize:()=>ipcRenderer.invoke('app:minimize'),
+ hide:()=>ipcRenderer.invoke('app:hide'), show:()=>ipcRenderer.invoke('app:show'), quit:()=>ipcRenderer.invoke('app:quit'),
+ listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data),
+ openMedia:p=>ipcRenderer.invoke('library:open',p), revealMedia:p=>ipcRenderer.invoke('library:reveal',p),
+ deleteMedia:p=>ipcRenderer.invoke('library:delete',p), openFolder:k=>ipcRenderer.invoke('library:folder',k),
+ on:(channel,cb)=>{if(['hotkey-toggle','hotkey-replay','hotkey-show','hotkey-error'].includes(channel))ipcRenderer.on(channel,(_e,data)=>cb(data));}
 });
