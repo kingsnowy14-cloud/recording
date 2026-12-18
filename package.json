@@ -1,7 +1,7 @@
 {
   "name": "kingsnowy-recording",
-  "version": "1.0.5",
-  "description": "KingSnowy Recording (KSR) – Windows screen and instant replay recorder",
+  "version": "1.0.6",
+  "description": "KingSnowy Recording (KSR) – Windows screen, audio and instant replay recorder",
   "main": "src/main.cjs",
   "author": "KingSnowy",
   "license": "MIT",
