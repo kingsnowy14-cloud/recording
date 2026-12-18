@@ -5,20 +5,14 @@
   "main": "src/main.cjs",
   "author": "REC Studio",
   "license": "MIT",
-  "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win nsis"
-  },
-  "devDependencies": {
-    "electron": "^35.1.5",
-    "electron-builder": "^26.0.12"
-  },
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis" },
+  "devDependencies": { "electron": "^35.1.5", "electron-builder": "^26.0.12" },
   "build": {
     "appId": "studio.rec.recorder",
     "productName": "REC Studio",
     "directories": { "output": "release" },
     "files": ["src/**/*", "package.json"],
-    "win": { "target": ["nsis"], "icon": "assets/icon.ico" },
+    "win": { "target": ["nsis"] },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
