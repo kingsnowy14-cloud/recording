@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'backend/**'
       - 'package.json'
       - '.github/workflows/build-windows.yml'
 concurrency:
@@ -27,6 +28,13 @@ jobs:
           node --check src/renderer.js
       - name: Install dependencies
         run: npm install
+      - name: Prepare app icon from the Recording app bucket
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Invoke-WebRequest -Uri 'https://rec-studio-media-api-production.up.railway.app/api/icon?v=1.0.9' -OutFile 'build/ksr-icon.png'
+          if ((Get-Item 'build/ksr-icon.png').Length -lt 1000) { throw 'Bucket app icon could not be downloaded' }
+          node -e "require('png-to-ico')('build/ksr-icon.png').then(b=>require('fs').writeFileSync('build/icon.ico',b))"
       - name: Verify updater dependency
         run: npm ls electron-updater --depth=0
       - name: Build Windows installer
