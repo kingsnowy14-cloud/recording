@@ -1,9 +1,9 @@
 {
-  "name": "rec-studio",
-  "version": "1.0.2",
-  "description": "Windows screen and instant replay recorder",
+  "name": "kingsnowy-recording",
+  "version": "1.0.3",
+  "description": "KingSnowy Recording (KSR) – Windows screen and instant replay recorder",
   "main": "src/main.cjs",
-  "author": "REC Studio",
+  "author": "KingSnowy",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "studio.rec.recorder",
-    "productName": "REC Studio",
+    "productName": "KingSnowy Recording",
     "directories": {
       "output": "release"
     },
@@ -36,14 +36,17 @@
       }
     ],
     "win": {
-      "target": ["nsis"],
-      "artifactName": "REC-Studio-Setup-${version}.${ext}"
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "KSR-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "KingSnowy Recording"
     }
   }
 }
