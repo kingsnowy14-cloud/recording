@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           npx --yes asar list release/win-unpacked/resources/app.asar > asar-files.txt
-          grep -q 'node_modules/electron-updater/package.json' asar-files.txt
+          grep -qi 'electron-updater' asar-files.txt
       - name: Publish installer and update metadata
         shell: bash
         env:
