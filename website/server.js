@@ -30,7 +30,7 @@ const server=http.createServer(async(req,res)=>{
       const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
       if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
       const release=await response.json();
-      const installer=(release.assets||[]).find(asset=>/^KSR-Setup-.*\\.exe$/i.test(asset.name));
+      const installer=(release.assets||[]).find(asset=>/^KSR-Setup-.*\.exe$/i.test(asset.name));
       if(!installer) throw new Error("No Windows installer asset found in latest release");
       res.writeHead(302,{"location":installer.browser_download_url,"cache-control":"no-store"});
       return res.end();
