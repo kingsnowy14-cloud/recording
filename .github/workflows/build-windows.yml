@@ -32,3 +32,5 @@ jobs:
           else
             gh release create v1.0.1 release/REC-Studio-Setup-1.0.1.exe release/latest.yml --title "REC Studio 1.0.1" --notes "REC Studio Windows installer."
           fi
+          release_id=$(gh release view v1.0.1 --json databaseId --jq .databaseId)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" -X PATCH -F draft=false -F prerelease=false
