@@ -26,22 +26,19 @@ const server=http.createServer(async(req,res)=>{
     return;
   }
   if(url.pathname==="/download"){
-    if(!s3){res.writeHead(503);return res.end("Download storage unavailable");}
-    const key="downloads/KSR-Setup-1.0.7.exe";
-    try{await s3.send(new HeadObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));}
-    catch{
-      try{
-        const upstream=await fetch("https://github.com/kingsnowy14-cloud/recording/releases/latest/download/KSR-Setup-1.0.7.exe");
-        if(!upstream.ok){res.writeHead(503);return res.end("Installer is being published. Please try again shortly.");}
-        const bytes=Buffer.from(await upstream.arrayBuffer());
-        await s3.send(new PutObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key,Body:bytes,ContentType:"application/vnd.microsoft.portable-executable"}));
-      }catch(e){console.error("Installer sync:",e.message);res.writeHead(503);return res.end("Installer temporarily unavailable");}
-    }
     try{
-      const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
-      res.writeHead(200,{"content-type":"application/vnd.microsoft.portable-executable","content-length":obj.ContentLength,"content-disposition":'attachment; filename="KSR-Setup-1.0.7.exe"',"cache-control":"private, no-store"});
-      obj.Body.pipe(res);return;
-    }catch(e){res.writeHead(503);return res.end("Installer temporarily unavailable");}
+      const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
+      if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
+      const release=await response.json();
+      const installer=(release.assets||[]).find(asset=>/^KSR-Setup-.*\\.exe$/i.test(asset.name));
+      if(!installer) throw new Error("No Windows installer asset found in latest release");
+      res.writeHead(302,{"location":installer.browser_download_url,"cache-control":"no-store"});
+      return res.end();
+    }catch(e){
+      console.error("Installer redirect:",e.message);
+      res.writeHead(503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"});
+      return res.end("Der aktuelle Windows-Installer ist gerade nicht erreichbar. Bitte versuche es gleich erneut.");
+    }
   }
   if(url.pathname==="/media/hero"){
     if(!s3){res.writeHead(404);return res.end("Image not configured");}
