@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('rec', {
   setHotkeys: keys => ipcRenderer.invoke('hotkeys:set', keys),
   minimize: () => ipcRenderer.invoke('app:minimize'),
   hide: () => ipcRenderer.invoke('app:hide'),
+  show: () => ipcRenderer.invoke('app:show'),
   quit: () => ipcRenderer.invoke('app:quit'),
   on: (channel, callback) => {
     const allowed = ['hotkey-toggle', 'hotkey-replay', 'hotkey-show', 'hotkey-error'];
