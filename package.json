@@ -1,6 +1,6 @@
 {
   "name": "kingsnowy-recording",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "KingSnowy Recording (KSR) – Windows screen and instant replay recorder",
   "main": "src/main.cjs",
   "author": "KingSnowy",
@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never",
-    "release": "electron-builder --win nsis --publish always"
+    "release": "electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.6.2"
@@ -18,13 +18,14 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "studio.rec.recorder",
+    "appId": "com.kingsnowy.ksr",
     "productName": "KingSnowy Recording",
     "directories": {
       "output": "release"
     },
     "files": [
       "src/**/*",
+      "node_modules/electron-updater/**/*",
       "package.json"
     ],
     "publish": [
@@ -46,7 +47,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "KingSnowy Recording"
+      "shortcutName": "KingSnowy Recording",
+      "uninstallDisplayName": "KingSnowy Recording"
     }
-  }
+  },
+  "appId": "com.kingsnowy.ksr"
 }
