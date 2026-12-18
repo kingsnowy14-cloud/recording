@@ -1,23 +1,19 @@
 {
   "name": "rec-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Windows screen and instant replay recorder",
   "main": "src/main.cjs",
   "author": "REC Studio",
   "license": "MIT",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis" },
-  "devDependencies": { "electron": "^35.1.5", "electron-builder": "^26.0.12" },
+  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis --publish never", "release": "electron-builder --win nsis --publish always" },
+  "devDependencies": { "electron": "^35.1.5", "electron-builder": "^26.0.12", "electron-updater": "^6.6.2" },
   "build": {
     "appId": "studio.rec.recorder",
     "productName": "REC Studio",
     "directories": { "output": "release" },
     "files": ["src/**/*", "package.json"],
+    "publish": [{ "provider": "github", "owner": "kingsnowy14-cloud", "repo": "recording" }],
     "win": { "target": ["nsis"] },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
-    }
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
   }
 }
