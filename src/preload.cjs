@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('rec', {
- sources:()=>ipcRenderer.invoke('capture:sources'), source:id=>ipcRenderer.invoke('capture:source',id),
+ loadBackground:()=>ipcRenderer.invoke('background:load'), sources:()=>ipcRenderer.invoke('capture:sources'), source:id=>ipcRenderer.invoke('capture:source',id),
  setHotkeys:k=>ipcRenderer.invoke('hotkeys:set',k), minimize:()=>ipcRenderer.invoke('app:minimize'),
  hide:()=>ipcRenderer.invoke('app:hide'), show:()=>ipcRenderer.invoke('app:show'), quit:()=>ipcRenderer.invoke('app:quit'),
  listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data),
