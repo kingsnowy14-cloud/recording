@@ -1,6 +1,6 @@
 {
   "name": "kingsnowy-recording",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "KingSnowy Recording (KSR) – Windows screen, audio and instant replay recorder",
   "main": "src/main.cjs",
   "author": "KingSnowy",
@@ -15,7 +15,8 @@
   },
   "devDependencies": {
     "electron": "^35.1.5",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "png-to-ico": "^2.0.1"
   },
   "build": {
     "appId": "com.kingsnowy.ksr",
@@ -26,7 +27,8 @@
     "files": [
       "src/**/*",
       "node_modules/electron-updater/**/*",
-      "package.json"
+      "package.json",
+      "build/ksr-icon.png"
     ],
     "publish": [
       {
@@ -40,7 +42,8 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "KSR-Setup-${version}.${ext}"
+      "artifactName": "KSR-Setup-${version}.${ext}",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
