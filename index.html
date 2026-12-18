@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101114"><title>REC — Recording Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="/"> <span class="brand-mark">●</span> REC<span class="brand-muted">/STUDIO</span></a><span class="local-pill"><i></i> Lokal &amp; privat</span></header>
+    <section class="intro"><div class="eyebrow">YOUR PERSONAL CAPTURE SPACE</div><h1>Alles festhalten.<br><em>Einfach aufnehmen.</em></h1><p>Audio oder Bildschirm aufnehmen — direkt im Browser, ohne Upload.</p></section>
+    <section class="studio">
+      <div class="mode-tabs"><button class="mode active" data-mode="audio">◉ <span>Audio</span></button><button class="mode" data-mode="screen">▣ <span>Bildschirm</span></button></div>
+      <div class="recorder">
+        <div class="recorder-head"><div><div class="eyebrow" id="mode-label">AUDIO RECORDING</div><h2 id="rec-title">Mikrofonaufnahme</h2></div><span class="status" id="status"><i></i> Bereit</span></div>
+        <div class="visualizer" id="visualizer"><div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="timer" id="timer">00:00<span>.00</span></div><div class="hint" id="hint">Drücke Aufnahme, um zu starten</div></div>
+        <div class="controls"><button class="round secondary" id="pause" disabled aria-label="Pause">Ⅱ</button><button class="record-button" id="record"><span></span><b>Aufnahme starten</b></button><button class="round secondary" id="stop" disabled aria-label="Stop">■</button></div>
+        <div class="footnote">🎙️ <span id="footnote">Dein Mikrofon wird erst beim Start angefragt.</span></div>
+      </div>
+    </section>
+    <section class="library"><div class="library-head"><div><div class="eyebrow">YOUR TAKES</div><h2>Aufnahmen <span id="count">0</span></h2></div><button class="clear" id="clear" disabled>Alle löschen</button></div><div id="recordings" class="recordings"><div class="empty"><div class="empty-icon">↗</div><b>Noch keine Aufnahmen</b><span>Deine fertigen Takes erscheinen hier.</span></div></div></section>
+    <footer>REC/STUDIO <span>Aufnahmen bleiben auf deinem Gerät, bis du sie herunterlädst oder löschst.</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body></html>
