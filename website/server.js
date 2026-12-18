@@ -22,11 +22,11 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==="/health"){res.writeHead(200,{"content-type":"text/plain"});return res.end("ok");}
   if(url.pathname==="/download"){
     if(!s3){res.writeHead(503);return res.end("Download storage unavailable");}
-    const key="downloads/REC-Studio-Setup-1.0.1.exe";
+    const key="downloads/REC-Studio-Setup-1.0.2.exe";
     try{await s3.send(new HeadObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));}
     catch{
       try{
-        const upstream=await fetch("https://github.com/kingsnowy14-cloud/recording/releases/latest/download/REC-Studio-Setup-1.0.1.exe");
+        const upstream=await fetch("https://github.com/kingsnowy14-cloud/recording/releases/latest/download/REC-Studio-Setup-1.0.2.exe");
         if(!upstream.ok){res.writeHead(503);return res.end("Installer is being published. Please try again shortly.");}
         const bytes=Buffer.from(await upstream.arrayBuffer());
         await s3.send(new PutObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key,Body:bytes,ContentType:"application/vnd.microsoft.portable-executable"}));
@@ -34,7 +34,7 @@ const server=http.createServer(async(req,res)=>{
     }
     try{
       const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
-      res.writeHead(200,{"content-type":"application/vnd.microsoft.portable-executable","content-length":obj.ContentLength,"content-disposition":'attachment; filename="REC-Studio-Setup-1.0.1.exe"',"cache-control":"private, no-store"});
+      res.writeHead(200,{"content-type":"application/vnd.microsoft.portable-executable","content-length":obj.ContentLength,"content-disposition":'attachment; filename="REC-Studio-Setup-1.0.2.exe"',"cache-control":"private, no-store"});
       obj.Body.pipe(res);return;
     }catch(e){res.writeHead(503);return res.end("Installer temporarily unavailable");}
   }
