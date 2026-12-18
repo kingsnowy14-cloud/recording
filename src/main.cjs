@@ -41,6 +41,20 @@ function createTray() {
 }
 app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();registerHotkeys();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>win?.show());});
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
+ipcMain.handle('background:load', async () => {
+  try {
+    const response = await fetch('https://kingsnowy.up.railway.app/api/rec-studio/background', { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return null;
+    const type = response.headers.get('content-type') || 'image/png';
+    if (!type.startsWith('image/')) return null;
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > 15 * 1024 * 1024) return null;
+    return 'data:' + type + ';base64,' + bytes.toString('base64');
+  } catch (error) {
+    console.warn('REC Studio background unavailable:', error.message);
+    return null;
+  }
+});
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error('Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
 ipcMain.handle('hotkeys:set',(_e,k)=>{registerHotkeys(k);saveHotkeys();return hotkeys;});
