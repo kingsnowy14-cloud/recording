@@ -29,18 +29,25 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify packaged updater
-        shell: bash
+        shell: pwsh
         run: |
-          npx --yes asar list release/win-unpacked/resources/app.asar > asar-files.txt
-          grep -qi 'electron-updater' asar-files.txt
+          if (!(Test-Path "release/win-unpacked/resources/app.asar")) {
+            throw "app.asar was not created"
+          }
+          npx --yes asar extract release/win-unpacked/resources/app.asar release/asar-check
+          if (!(Test-Path "release/asar-check/node_modules/electron-updater/package.json")) {
+            throw "electron-updater is missing from the packaged application"
+          }
+          Write-Host "electron-updater is present in app.asar"
       - name: Publish installer and update metadata
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v1.0.5 \
-            release/KSR-Setup-1.0.5.exe \
-            release/KSR-Setup-1.0.5.exe.blockmap \
+          VERSION=$(node -p "require('./package.json').version")
+          gh release create "v${VERSION}" \
+            "release/KSR-Setup-${VERSION}.exe" \
+            "release/KSR-Setup-${VERSION}.exe.blockmap" \
             release/latest.yml \
-            --title "KingSnowy Recording 1.0.5" \
-            --notes "KingSnowy Recording (KSR) for Windows. Adds customizable Medal-style settings for capture, audio, video, replay, hotkeys and local storage."
+            --title "KingSnowy Recording ${VERSION}" \
+            --notes "KingSnowy Recording (KSR) for Windows. Installer and updater package verification passed."
