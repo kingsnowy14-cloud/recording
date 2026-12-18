@@ -38,9 +38,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v1.0.4 \
-            release/KSR-Setup-1.0.4.exe \
-            release/KSR-Setup-1.0.4.exe.blockmap \
+          gh release create v1.0.5 \
+            release/KSR-Setup-1.0.5.exe \
+            release/KSR-Setup-1.0.5.exe.blockmap \
             release/latest.yml \
-            --title "KingSnowy Recording 1.0.4" \
-            --notes "KingSnowy Recording (KSR) for Windows. Includes packaged updater dependency and refreshed desktop branding."
+            --title "KingSnowy Recording 1.0.5" \
+            --notes "KingSnowy Recording (KSR) for Windows. Adds customizable Medal-style settings for capture, audio, video, replay, hotkeys and local storage."
