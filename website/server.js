@@ -27,11 +27,11 @@ const server=http.createServer(async(req,res)=>{
   }
   if(url.pathname==="/download"){
     if(!s3){res.writeHead(503);return res.end("Download storage unavailable");}
-    const key="downloads/KSR-Setup-1.0.4.exe";
+    const key="downloads/KSR-Setup-1.0.5.exe";
     try{await s3.send(new HeadObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));}
     catch{
       try{
-        const upstream=await fetch("https://github.com/kingsnowy14-cloud/recording/releases/latest/download/KSR-Setup-1.0.4.exe");
+        const upstream=await fetch("https://github.com/kingsnowy14-cloud/recording/releases/latest/download/KSR-Setup-1.0.5.exe");
         if(!upstream.ok){res.writeHead(503);return res.end("Installer is being published. Please try again shortly.");}
         const bytes=Buffer.from(await upstream.arrayBuffer());
         await s3.send(new PutObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key,Body:bytes,ContentType:"application/vnd.microsoft.portable-executable"}));
@@ -39,7 +39,7 @@ const server=http.createServer(async(req,res)=>{
     }
     try{
       const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
-      res.writeHead(200,{"content-type":"application/vnd.microsoft.portable-executable","content-length":obj.ContentLength,"content-disposition":'attachment; filename="KSR-Setup-1.0.4.exe"',"cache-control":"private, no-store"});
+      res.writeHead(200,{"content-type":"application/vnd.microsoft.portable-executable","content-length":obj.ContentLength,"content-disposition":'attachment; filename="KSR-Setup-1.0.5.exe"',"cache-control":"private, no-store"});
       obj.Body.pipe(res);return;
     }catch(e){res.writeHead(503);return res.end("Installer temporarily unavailable");}
   }
