@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 let win, tray, isQuitting = false;
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
 function updateStatus(status, data = {}) { send('update:status', { status, ...data }); }
@@ -52,7 +53,7 @@ function createTray() {
   tray.setToolTip('KingSnowy Recording · Ein Klick öffnet REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>{win?.show();win?.focus();});});
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>{win?.show();win?.focus();});});}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('background:load', async () => {
   try {
