@@ -215,3 +215,6 @@ input[type=checkbox]{width:21px;height:21px}
  .panel{padding:15px}
  .heading h1{font-size:27px}
 }
+
+/* Single settings page: keep every settings group in one clear scrollable view. */
+.settings-nav{display:none!important}.settings-panel{display:block!important;margin-bottom:14px}.settings-panels{display:flex;flex-direction:column;gap:12px}.settings-layout{display:block}.quick-settings{margin-bottom:16px}
