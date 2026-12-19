@@ -1,13 +1,6 @@
 name: Build KingSnowy Recording for Windows and macOS
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'backend/**'
-      - 'package.json'
-      - '.github/workflows/build-windows.yml'
 concurrency:
   group: ksr-windows-installer
   cancel-in-progress: true
