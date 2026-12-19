@@ -23,7 +23,7 @@
       <p class="eyebrow"><span></span> SCREEN CAPTURE / INSTANT REPLAY</p>
       <h1>Dein Moment.<br><em>Deine Aufnahme.</em></h1>
       <p class="intro">KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.</p>
-      <a class="uninstall-link" href="/uninstall">KSR deinstallieren oder entfernen</a>
+      <div class="hero-actions"><a class="app-download-button" href="/download"><span>APP HERUNTERLADEN</span><b aria-hidden="true">↓</b></a><a class="uninstall-link" href="/uninstall">App deinstallieren</a></div>
       <div class="trust-line"><span>01</span> KSR DESKTOP APP <i></i> MADE FOR CREATORS</div>
     </div>
     <div class="hero-art">
@@ -73,6 +73,9 @@
         button.onclick=()=>{if(available)window.location.assign(url);};
       };
       configure(windowsButton,document.getElementById("edgeWindowsVersion"),!!data.windowsAvailable,"/download/windows","Windows update");
+      const windowsLabel=windowsButton?.querySelector("span"),macLabel=macButton?.querySelector("span");
+      if(windowsLabel)windowsLabel.textContent=location.pathname.startsWith("/de")?"WINDOWS UPDATE":"WINDOWS UPDATE";
+      if(macLabel)macLabel.textContent=location.pathname.startsWith("/de")?"APPLE macOS UPDATE":"APPLE macOS UPDATE";
       configure(macButton,document.getElementById("edgeMacVersion"),true,data.macAvailable?"/download/macos":"/download","Apple macOS update");
       if(!data.macAvailable){const v=document.getElementById("edgeMacVersion");if(v)v.textContent=location.pathname.startsWith("/de")?"BUILD IN ARBEIT":"COMING SOON";}
     }catch(error){
@@ -95,7 +98,8 @@
       ".hero h1":"Your moment.<br><em>Your recording.</em>",
       ".hero .intro":"KingSnowy Recording is your streamlined workspace for screen, window and audio recording. Save important moments with Instant Replay — simply, quickly and locally on your computer.",
             "#edgeWindowsUpdate span":"WINDOWS UPDATE","#edgeMacUpdate span":"APPLE macOS UPDATE",
-      ".uninstall-link":"Uninstall or remove KSR",
+      ".app-download-button span":"DOWNLOAD THE APP",
+      ".uninstall-link":"Uninstall the app",
       ".intro-band h2":"Less distraction.<br><em>More control over your content.</em>",
       ".intro-band > p:last-child":"All your essential tools in one place, with an interface focused on what matters.",
       ".features article:nth-child(1) h3":"Flexible recording",".features article:nth-child(1) p":"Capture your entire monitor, a single window or a custom area. Audio-only recording is also available.",
@@ -119,7 +123,8 @@
       ".version-downloads > .eyebrow":"AKTUELLE VERSIONEN",
       "#windowsVersionButton span":"WINDOWS-UPDATE","#macVersionButton span":"APPLE macOS-UPDATE",
       "#edgeWindowsUpdate span":"WINDOWS AKTUALISIEREN","#edgeMacUpdate span":"APPLE macOS AKTUALISIEREN",
-      ".uninstall-link":"KSR deinstallieren oder entfernen",
+      ".app-download-button span":"APP HERUNTERLADEN",
+      ".uninstall-link":"App deinstallieren",
       ".intro-band h2":"Weniger Ablenkung.<br><em>Mehr Kontrolle über deinen Content.</em>",
       ".intro-band > p:last-child":"Alle wichtigen Werkzeuge an einem Ort – mit einer Oberfläche, die sich auf das Wesentliche konzentriert.",
       ".features article:nth-child(1) h3":"Flexible Aufnahmen",".features article:nth-child(1) p":"Nimm deinen gesamten Monitor, ein einzelnes Fenster oder einen festgelegten Bildbereich auf. Auch reine Audioaufnahmen sind möglich.",
