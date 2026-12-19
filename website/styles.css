@@ -276,3 +276,30 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .top .language-switch .language-caption{margin-right:auto;font-size:10px}
   .top .language-switch button{min-width:72px;height:42px;font-size:14px}
 }
+
+
+/* Language selector integrated into the header, next to the brand */
+.top{align-items:center}
+.top .wordmark{order:1}
+.top .language-switch{
+  position:static;top:auto;right:auto;transform:none;order:2;flex-direction:row;
+  flex-shrink:0;margin:0 10px 0 22px;padding:8px 11px;min-height:54px;
+  border:1px solid #397db3;border-radius:12px;background:linear-gradient(135deg,#102b4b,#08172b);
+  box-shadow:0 7px 22px #0006;
+}
+.top .language-switch .language-caption{display:inline-flex;margin:0 4px 0 0;color:#9bc9ec;font:700 10px 'DM Mono',monospace;letter-spacing:.12em}
+.top .language-switch button{min-width:48px;height:36px;padding:0 11px;border:1px solid #376b96;border-radius:8px;background:#0b1c34;color:#d7efff;font:700 13px 'DM Sans',Arial,sans-serif}
+.top .language-switch button.active{border-color:#8cddff;background:linear-gradient(130deg,#65d6ff,#168de8);color:#031326;box-shadow:0 4px 14px #168de866}
+.top .edition{order:3}
+.top .edge-updates{order:4}
+@media(max-width:900px){
+ .top .language-switch{position:static;order:2;transform:none;margin:0 0 0 auto;min-height:50px;padding:7px 9px}
+ .top .language-switch button{min-width:44px;height:34px}
+ .top .edition{order:3}
+ .top .edge-updates{order:4}
+}
+@media(max-width:520px){
+ .top .language-switch{width:auto;justify-content:center;margin-left:auto;padding:6px 7px;min-height:44px}
+ .top .language-switch .language-caption{font-size:9px}
+ .top .language-switch button{min-width:38px;height:32px;padding:0 8px;font-size:12px}
+}
