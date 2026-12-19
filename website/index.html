@@ -16,7 +16,7 @@
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
   <span class="edition">WINDOWS + macOS <b>·</b> KSR</span>
   <nav class="edge-updates" aria-label="Direkte Updates"><button class="edge-update edge-windows" id="edgeWindowsUpdate" type="button" disabled><span>WINDOWS UPDATE</span><b id="edgeWindowsVersion">LÄDT …</b><i>↓</i></button><button class="edge-update edge-macos" id="edgeMacUpdate" type="button" disabled><span>APPLE macOS UPDATE</span><b id="edgeMacVersion">LÄDT …</b><i>↓</i></button></nav>
-  <nav class="language-switch" aria-label="Website language"><a href="/en" id="languageEN">EN</a><a href="/de" id="languageDE">DE</a></nav>
+  <nav class="language-switch" aria-label="Choose website language"><span class="language-caption">LANGUAGE</span><button type="button" id="languageEN" aria-pressed="false" title="Switch website to English">EN</button><button type="button" id="languageDE" aria-pressed="false" title="Website auf Deutsch umstellen">DE</button></nav>
 </header>
 <main>
   <section class="hero">
@@ -164,7 +164,10 @@
       ?(data.windowsAvailable?"Windows available":"Windows installer unavailable")+" · "+(data.macAvailable?"Apple macOS available":"Apple macOS build not published yet")
       :(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
   };
-  applyLanguage(location.pathname.startsWith("/de")?"de":"en");
+  document.getElementById("languageEN")?.addEventListener("click",()=>applyLanguage("en"));
+  document.getElementById("languageDE")?.addEventListener("click",()=>applyLanguage("de"));
+  let saved="";try{saved=localStorage.getItem("ksr-site-language")||"";}catch{}
+  applyLanguage(saved==="de"||location.pathname.startsWith("/de")?"de":"en");
 })();
 </script></body>
 </html>
