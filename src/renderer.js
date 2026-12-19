@@ -128,11 +128,23 @@ const appTranslations={
  en:{"Aufnahme":"Recording","Diktiergerät":"Voice recorder","Meine Clips":"My clips","Einstellungen":"Settings","WORKSPACE":"WORKSPACE","EINSTELLUNGEN":"SETTINGS","Allgemein":"General","Aufnahmequelle":"RECORDING SOURCE","Wähle, was du aufnehmen möchtest.":"Choose what you want to record.","Bildschirm":"Screen","Gesamten Monitor aufnehmen":"Record the entire monitor","Fenster":"Window","Ein einzelnes Fenster aufnehmen":"Record a single window","Bereich":"Region","Eigenen Ausschnitt festlegen":"Choose a custom area","AUFNAHMEQUELLE":"RECORDING SOURCE","Wähle Monitor oder Fenster":"Choose a monitor or window","↻ Aktualisieren":"↻ Refresh","Mikrofon":"Microphone","Stimme mit aufnehmen":"Include your voice","Systemton":"System audio","Desktop-Audio (Windows)":"Desktop audio (Windows)","Standardgerät":"Default device","Clip-Länge":"Clip length","LIVE-VORSCHAU":"LIVE PREVIEW","Vorschau starten":"Start preview","Aufnahme starten":"Start recording","Bereit zum Aufnehmen":"Ready to record","Aufnahme starten / stoppen":"Start / stop recording","AUFNAHMESTANDARD":"RECORDING DEFAULTS","VIDEOQUALITÄT":"VIDEO QUALITY","Dateien":"Files","Hotkeys":"Hotkeys","Audio":"Audio","Instant Replay":"Instant Replay"},
  de:{"Recording":"Aufnahme","Voice recorder":"Diktiergerät","My clips":"Meine Clips","Settings":"Einstellungen","SETTINGS":"EINSTELLUNGEN","General":"Allgemein","Language":"Sprache","Application language":"Anwendungssprache","Choose the language used throughout KingSnowy Recording.":"Wähle die Sprache der gesamten KingSnowy-Recording-App.","RECORDING SOURCE":"AUFNAHMEQUELLE","Choose what you want to record.":"Wähle, was du aufnehmen möchtest.","Screen":"Bildschirm","Record the entire monitor":"Gesamten Monitor aufnehmen","Window":"Fenster","Record a single window":"Ein einzelnes Fenster aufnehmen","Region":"Bereich","Choose a custom area":"Eigenen Ausschnitt festlegen","Choose a monitor or window":"Wähle Monitor oder Fenster","↻ Refresh":"↻ Aktualisieren","Microphone":"Mikrofon","Include your voice":"Stimme mit aufnehmen","System audio":"Systemton","Desktop audio (Windows)":"Desktop-Audio (Windows)","Default device":"Standardgerät","Clip length":"Clip-Länge","LIVE PREVIEW":"LIVE-VORSCHAU","Start preview":"Vorschau starten","Start recording":"Aufnahme starten","Ready to record":"Bereit zum Aufnehmen","Start / stop recording":"Aufnahme starten / stoppen","RECORDING DEFAULTS":"AUFNAHMESTANDARD","VIDEO QUALITY":"VIDEOQUALITÄT","Files":"Dateien"}
 };
+const appOriginalText=new WeakMap();
 function applyAppLanguage(language){
  const lang=language==="de"?"de":"en";document.documentElement.lang=lang;
- const dict=appTranslations[lang],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
- while((node=walker.nextNode())){const raw=node.nodeValue,trimmed=raw.trim();if(dict[trimmed])node.nodeValue=raw.replace(trimmed,dict[trimmed]);}
- document.querySelectorAll("[title],[aria-label]").forEach(el=>{for(const attr of ["title","aria-label"]){const v=el.getAttribute(attr);if(v&&dict[v])el.setAttribute(attr,dict[v]);}});
+ const dict=appTranslations.en,walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+ while((node=walker.nextNode())){
+  if(!appOriginalText.has(node))appOriginalText.set(node,node.nodeValue);
+  const original=appOriginalText.get(node),trimmed=original.trim();
+  const translated=lang==="en"?(dict[trimmed]||trimmed):trimmed;
+  node.nodeValue=original.replace(trimmed,translated);
+ }
+ document.querySelectorAll("[title],[aria-label]").forEach(el=>{
+  if(!el.dataset.originalTitle&&el.hasAttribute("title"))el.dataset.originalTitle=el.getAttribute("title");
+  if(!el.dataset.originalAria&&el.hasAttribute("aria-label"))el.dataset.originalAria=el.getAttribute("aria-label");
+  for(const [attr,dataKey] of [["title","originalTitle"],["aria-label","originalAria"]]){
+   const original=el.dataset[dataKey];if(original)el.setAttribute(attr,lang==="en"?(dict[original]||original):original);
+  }
+ });
  try{localStorage.setItem("ksr-app-language",lang);}catch{}
  const picker=$("appLanguage");if(picker&&picker.value!==lang)picker.value=lang;
 }
