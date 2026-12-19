@@ -82,3 +82,70 @@ input[type=range]{cursor:pointer;min-height:24px}
 .heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.heading-actions .primary{white-space:nowrap}@media(max-width:720px){.heading-actions{align-items:flex-end;flex-direction:column}.heading-actions .live-pill{display:none}}
 
 .watermark-upload{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:320px}.watermark-upload input[type=file]{max-width:100%;font-size:11px;color:#c5bda8}.watermark-upload small{color:#aaa697;font-size:10px}.watermark-preview{max-width:180px;max-height:90px;object-fit:contain;background:#151610;border:1px solid #55564b;border-radius:7px;padding:6px}.watermark-preview.hidden{display:none}
+
+
+/* KSR FUTURE BLUE — desktop app visual system */
+:root{color-scheme:dark;--ksr-accent:#45c7ff;--ksr-line:#234a78;--ksr-focus:#9be5ff}
+html,body{background:#050b18;color:#eaf5ff}
+body{background:radial-gradient(ellipse at 80% 0%,#123c7550,transparent 36%),radial-gradient(ellipse at 12% 90%,#06476a30,transparent 34%),#050b18!important}
+.shell{background:linear-gradient(145deg,rgba(5,13,29,.94),rgba(7,19,39,.96));border-color:#1b3e68;box-shadow:0 24px 80px #0008,0 0 50px #087ec51c}
+header{background:linear-gradient(110deg,#0b1d39,#0a1429);border-bottom:1px solid #1d4775}
+.logo-wrap .logo{background:linear-gradient(145deg,#14538a,#0b1c36);border:1px solid #3caeff;color:#a5e8ff;box-shadow:0 0 22px #138ee044}
+.brand b{color:#f0f8ff}.brand small{color:#77a8d1;letter-spacing:.17em}
+.status{background:#0b2947;border:1px solid #1e527f;color:#b9eaff;border-radius:20px}
+.status i{box-shadow:0 0 12px currentColor}
+aside{background:rgba(6,17,36,.88);border-right:1px solid #1a3b63}
+.nav-label,.eyebrow{color:#65caff}
+.nav{color:#a8bfd9}
+.nav:hover{background:#10294a;border-color:#255b8d;color:#f4fbff}
+.nav.active{border-color:#2d8bc5;background:linear-gradient(110deg,#124b79,#102743);color:#eaf8ff;box-shadow:inset 3px 0 #4acaff,0 8px 20px #0003}
+.tip{background:linear-gradient(145deg,#0d2b4c,#0a1a33);border:1px solid #1d5482;color:#b3cde6}
+.tip b{color:#58caff}.tip p{color:#9bb6d3}
+.version{color:#7f9dbd}
+.content{background:transparent}
+.heading h1{color:#f0f8ff;letter-spacing:-.035em}
+.heading p{color:#9bb3d0}
+.live-pill,.replay-badge{background:#0b2b47;border:1px solid #1b6593;color:#8ce0ff;border-radius:20px}
+.live-pill i{background:#3fc5ff;box-shadow:0 0 12px #3fc5ff}
+.panel{background:linear-gradient(145deg,rgba(13,31,57,.96),rgba(9,23,44,.96));border:1px solid #1d416b;border-radius:13px;box-shadow:0 12px 30px #0003}
+.panel-head{border-color:#1c3c62}
+.panel-head>b{color:#d9efff}
+.panel-head small,.muted,.hint{color:#8ca9c8}
+.mode{background:linear-gradient(145deg,#0e2545,#0a1b35);border:1px solid #20456f;color:#e5f4ff;border-radius:13px}
+.mode:hover{border-color:#46bfff;background:linear-gradient(145deg,#12375e,#0c2442);box-shadow:0 0 24px #168de822}
+.mode.selected{border-color:#42bfff;background:linear-gradient(145deg,#124b78,#0d2c4d);box-shadow:inset 0 0 0 1px #45c7ff66,0 0 26px #168de833}
+.mode-icon{color:#67d2ff}
+.source-row select,.field select,.setting-row select,select{background:#07172d!important;border:1px solid #28527d!important;color:#e8f5ff!important;border-radius:8px}
+.source-tag{background:#0d3456;border:1px solid #23689a;color:#8fe0ff;border-radius:6px}
+.toggle-row{border-color:#1c3c62;color:#e4f2ff}
+.toggle-row small,.setting-row small{color:#91aac7}
+input[type=checkbox]{accent-color:#36baff}
+input[type=range]{accent-color:#39baff}
+.replay-info{background:#071a32;border:1px solid #1b426b;border-radius:8px;color:#a4bfdc}
+.replay-info span,.replay-info b{color:#71d4ff}
+.control-bar{background:linear-gradient(115deg,#102c4d,#0a1a32);border:1px solid #2a6393;border-radius:13px;box-shadow:0 12px 32px #0004,0 0 26px #087ec522}
+.rec-icon{background:#3a1830;color:#ff829c}
+.primary{background:linear-gradient(115deg,#7ce2ff,#2baef2 65%,#1677d1);border:1px solid #9ceaff;color:#04162b;box-shadow:0 6px 20px #078be944}
+.primary:hover:not(:disabled){background:linear-gradient(115deg,#b2f0ff,#54c9ff 65%,#2898ee);box-shadow:0 8px 24px #078be966}
+.primary.stop{background:linear-gradient(115deg,#ff849b,#d94668);border-color:#ffadbd;color:#fff}
+.secondary,.subtle{background:#102a49;border:1px solid #2c5a85;color:#d9efff}
+.secondary:hover:not(:disabled),.subtle:hover{background:#163b61;border-color:#4bc4ff;color:#fff}
+.settings-tab{background:#0b1d36;border:1px solid #1e4169;color:#a8c0da}
+.settings-tab.active{background:linear-gradient(110deg,#124b79,#102b4b);border-color:#318fc5;color:#effaff;box-shadow:inset 3px 0 #4bcaff}
+.settings-tab:hover{background:#123254;border-color:#2e7fb2;color:#fff}
+.settings-note{background:#081a31;border-color:#1e426b;color:#9eb8d4}
+.fixed-value{background:#0d3456;color:#7bd8ff}
+.hotkey-row{border-color:#1c3c62}
+.hotkey-row input{background:#07172d;border-color:#28527d;color:#a9eaff}
+.clip{background:#091b33;border-color:#1e426b;border-radius:9px}
+.clip small,.footnote{color:#91a9c6}
+.clip-actions button{background:#102a49;border-color:#2c5a85;color:#d9efff}
+.clip-actions button:hover{background:#16416a;border-color:#4bc4ff}
+.empty{color:#9bb4d1}
+.capture-preview{background:#030914;border-color:#24517d}
+.record-timer{background:#07172de8;border-color:#ff7f9a}
+.watermark-preview{background:#07172d;border-color:#28527d}
+.toast{background:#102b4b;border:1px solid #2b79a9;color:#e8f7ff;box-shadow:0 12px 32px #0007}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #7cddff;outline-offset:3px}
+::selection{background:#2baef2;color:#04162b}
+@media(max-width:720px){aside{background:#07172d;border-color:#1c416b}.nav.active{box-shadow:inset 0 -3px #4acaff;background:#12395d}.settings-nav{background:transparent}}
