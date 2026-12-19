@@ -10,6 +10,8 @@ const s3Ready = Boolean(process.env.REC_STUDIO_WEB_ENDPOINT && process.env.REC_S
 const s3 = s3Ready ? new S3Client({region:process.env.REC_STUDIO_WEB_REGION || "ams",endpoint:process.env.REC_STUDIO_WEB_ENDPOINT,forcePathStyle:false,credentials:{accessKeyId:process.env.REC_STUDIO_WEB_ACCESS_KEY_ID,secretAccessKey:process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY}}) : null;
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
 const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg","download.html"]);
+let latestReleaseCache={value:null,expiresAt:0};
+async function getLatestRelease(){if(latestReleaseCache.value&&latestReleaseCache.expiresAt>Date.now())return latestReleaseCache.value;const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});if(!response.ok)throw new Error("GitHub release lookup returned "+response.status);const release=await response.json();latestReleaseCache={value:release,expiresAt:Date.now()+60000};return release;}
 const securityHeaders={"x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()"};
 if(s3Ready){
   (async()=>{
@@ -151,13 +153,11 @@ const server=http.createServer(async(req,res)=>{
     }
     if(routePath==="/latest-version"){
       try{
-        const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
-        if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
-        const release=await response.json();
+        const release=await getLatestRelease();
         const assets=release.assets||[];
         const windows=assets.find(asset=>/^KSR-Setup-.*\.exe$/i.test(asset.name));
         const mac=assets.find(asset=>/^KSR-macOS-.*\.dmg$/i.test(asset.name));
-        return send(res,200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({version:release.tag_name||release.name||null,name:release.name||null,publishedAt:release.published_at||null,releaseUrl:release.html_url||null,windowsAvailable:Boolean(windows),windowsUrl:windows?.browser_download_url||null,macAvailable:Boolean(mac),macUrl:mac?.browser_download_url||null}));
+        return send(res,200,{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=60, stale-while-revalidate=300"},JSON.stringify({version:release.tag_name||release.name||null,name:release.name||null,publishedAt:release.published_at||null,releaseUrl:release.html_url||null,windowsAvailable:Boolean(windows),windowsUrl:windows?.browser_download_url||null,macAvailable:Boolean(mac),macUrl:mac?.browser_download_url||null}));
       }catch(e){
         console.error("Latest version lookup:",e.message);
         return send(res,503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({error:"Version gerade nicht verfügbar"}));
@@ -169,9 +169,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(routePath==="/download/windows"||routePath==="/download/macos"){
       try{
-        const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
-        if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
-        const release=await response.json();
+        const release=await getLatestRelease();
         const assets=release.assets||[];
         const isMac=routePath==="/download/macos";
         const asset=isMac?assets.find(item=>/^KSR-macOS-.*\.dmg$/i.test(item.name)):assets.find(item=>/^KSR-Setup-.*\.exe$/i.test(item.name));
@@ -204,7 +202,15 @@ const server=http.createServer(async(req,res)=>{
     const file=path.join(root,rel);
     fs.readFile(file,(err,data)=>{
       if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");
-      send(res,200,{"content-type":types[path.extname(file)]||"application/octet-stream","cache-control":rel.endsWith(".html")?"no-cache":"public, max-age=300"},req.method==="HEAD"?undefined:data);
+      const stat=fs.statSync(file);
+      const etag=String.fromCharCode(34)+crypto.createHash("sha1").update(data).digest("hex")+String.fromCharCode(34);
+      const lastModified=stat.mtime.toUTCString();
+      const versioned=rel==="styles.css"&&url.searchParams.has("v");
+      const cacheControl=rel.endsWith(".html")?"no-cache":versioned?"public, max-age=31536000, immutable":"public, max-age=3600, stale-while-revalidate=86400";
+      const headers={"content-type":types[path.extname(file)]||"application/octet-stream","cache-control":cacheControl,"etag":etag,"last-modified":lastModified};
+      if(req.headers["if-none-match"]===etag||(!req.headers["if-none-match"]&&req.headers["if-modified-since"]&&new Date(req.headers["if-modified-since"])>=stat.mtime)){res.writeHead(304,{...securityHeaders,...headers});return res.end();}
+      headers["content-length"]=data.length;
+      send(res,200,headers,req.method==="HEAD"?undefined:data);
     });
   }catch(e){
     console.error("Website request failed:",e.stack||e.message);
