@@ -8,7 +8,7 @@ const fallbackHeroKey = "website/hero";
 const s3Ready = Boolean(process.env.REC_STUDIO_WEB_ENDPOINT && process.env.REC_STUDIO_WEB_BUCKET && process.env.REC_STUDIO_WEB_ACCESS_KEY_ID && process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY);
 const s3 = s3Ready ? new S3Client({region:process.env.REC_STUDIO_WEB_REGION || "ams",endpoint:process.env.REC_STUDIO_WEB_ENDPOINT,forcePathStyle:false,credentials:{accessKeyId:process.env.REC_STUDIO_WEB_ACCESS_KEY_ID,secretAccessKey:process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY}}) : null;
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
-const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg"]);
+const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg","download.html"]);
 const securityHeaders={"x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()"};
 if(s3Ready){
   (async()=>{
@@ -43,7 +43,11 @@ const server=http.createServer(async(req,res)=>{
         return send(res,503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({error:"Version gerade nicht verfügbar"}));
       }
     }
-    if(url.pathname==="/download"||url.pathname==="/download/windows"||url.pathname==="/download/macos"){
+    if(url.pathname==="/download"){
+      const file=path.join(root,"download.html");
+      return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Download page not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-cache"},req.method==="HEAD"?undefined:data);});
+    }
+    if(url.pathname==="/download/windows"||url.pathname==="/download/macos"){
       try{
         const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
         if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
