@@ -75,3 +75,6 @@ input[type=range]{cursor:pointer;min-height:24px}
 .logo-image{display:none;width:38px;height:38px;object-fit:contain;border-radius:9px;filter:drop-shadow(0 4px 10px #0005)}
 .logo-wrap.has-image .logo{display:none}
 .logo-wrap.has-image .logo-image{display:block}
+
+/* Normales App-Fenster mit integrierter Vorschau und Aufnahmetimer. */
+.capture-preview{display:block;width:100%;max-height:300px;object-fit:contain;background:#090a08;border:1px solid #55564b;border-radius:8px}.preview-panel{position:relative}.record-timer{position:absolute;top:48px;left:28px;padding:7px 11px;background:rgba(12,13,11,.88);border:1px solid #d96a6a;border-radius:7px;color:#fff;font:700 15px/1.2 'Segoe UI',sans-serif;letter-spacing:1px;pointer-events:none}.record-timer.hidden{display:none}
