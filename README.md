@@ -7,7 +7,7 @@ Installierbare Windows-Desktop-App für Bildschirm-, Fenster-, Bereichs- und Aud
 - Mikrofon und gemeinsamer Desktop-/Fensterton getrennt aktivierbar
 - Zentrales Audio-Mischpult: Master-Mute, Mikrofon-/Desktop-Mute, Lautstärkeregler und Audio-Presets
 - Audio-only-Aufnahme (Mikrofon und/oder Desktop-Audio)
-- Instant Replay (5–180 Sekunden) während einer laufenden Aufnahme
+- Instant Replay (5–180 Sekunden) als kontinuierlicher Hintergrundpuffer – Clips per F9 auch ohne gestartete Videoaufnahme
 - Pause/Fortsetzen, PNG-Screenshots und lokale Medienbibliothek
 - Globale Hotkeys (F8 Aufnahme, F9 Replay, F10 App anzeigen)
 - Tray-Modus, Update-Prüfung, Download und Installation
