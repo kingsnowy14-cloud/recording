@@ -1,4 +1,4 @@
-name: Build KingSnowy Recording for Windows
+name: Build KingSnowy Recording for Windows and macOS
 on:
   workflow_dispatch:
   push:
@@ -73,3 +73,42 @@ jobs:
               --title "KingSnowy Recording ${VERSION}" \
               --notes "KingSnowy Recording (KSR) for Windows. Installer and updater package verification passed."
           fi
+
+  build-macos:
+    needs: build
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/main.cjs
+          node --check src/preload.cjs
+          node --check src/renderer.js
+      - name: Install dependencies
+        run: npm install
+      - name: Prepare app icon
+        run: |
+          mkdir -p build
+          curl -fsSL 'https://rec-studio-media-api-production.up.railway.app/api/icon?v=1.0.9' -o build/ksr-icon.png
+          test "$(wc -c < build/ksr-icon.png)" -gt 1000
+      - name: Build universal macOS app (Intel + Apple Silicon)
+        run: npm run dist:mac
+      - name: Verify macOS packages
+        run: |
+          test -s "release/KSR-macOS-$(node -p "require('./package.json').version").dmg"
+          test -s "release/KSR-macOS-$(node -p "require('./package.json').version").zip"
+          test -s release/latest-mac.yml
+      - name: Publish macOS downloads and updater metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          gh release upload "v${VERSION}" \
+            "release/KSR-macOS-${VERSION}.dmg" \
+            "release/KSR-macOS-${VERSION}.zip" \
+            release/latest-mac.yml --clobber
