@@ -50,7 +50,7 @@ function createTray() {
   const bucketIcon=nativeImage.createFromPath(iconPath);
   tray=new Tray(bucketIcon.isEmpty()?nativeImage.createFromDataURL('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)):bucketIcon);
   tray.setToolTip('KingSnowy Recording · Ein Klick öffnet REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
-  tray.on('click',()=>{if(win?.isVisible())win.hide();else{win?.show();win?.focus();}});
+  tray.on('click',()=>{win?.show();win?.focus();});
 }
 app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>{win?.show();win?.focus();});});
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
