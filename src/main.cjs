@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 let win, tray, isQuitting = false;
 autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.autoInstallOnAppQuit = false;
 function updateStatus(status, data = {}) { send('update:status', { status, ...data }); }
 autoUpdater.on('checking-for-update', () => updateStatus('checking'));
 autoUpdater.on('update-available', info => updateStatus('available', { version: info.version }));
@@ -12,7 +12,7 @@ autoUpdater.on('update-not-available', info => updateStatus('latest', { version:
 autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
 autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
 autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
-let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10' };
+let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };
 function send(channel, payload) { if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload); }
 function libraryDir(kind) {
   const base = kind === 'screenshots' ? app.getPath('pictures') : app.getPath('videos');
@@ -23,16 +23,14 @@ function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
   hotkeys = { ...hotkeys, ...next };
-  if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
-  const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show']];
+  const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot']];
   const seen = new Set();
   for (const [key, channel] of entries) {
     if (!key || seen.has(key)) continue;
     seen.add(key);
     try {
       const registered = globalShortcut.register(key, () => {
-        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
-        if (channel === 'hotkey-show') { win.show(); win.focus(); return; }
+        if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { win.show(); win.focus(); } return; }
         send(channel);
       });
       if (!registered) send('hotkey-error', { key, message: 'Diese Taste ist bereits belegt oder doppelt vergeben.' });
@@ -72,7 +70,7 @@ ipcMain.handle('background:load', async () => {
 });
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error('Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
-ipcMain.handle('hotkeys:set',(_e,k)=>{const values=[k?.toggle,k?.replay,k?.show].filter(Boolean);if(new Set(values).size!==values.length)throw Error('Bitte für jede Funktion eine andere Taste festlegen.');registerHotkeys(k);saveHotkeys();return hotkeys;});
+ipcMain.handle('hotkeys:set',(_e,k)=>{const values=[k?.toggle,k?.replay,k?.show,k?.screenshot].filter(Boolean);if(new Set(values).size!==values.length)throw Error('Bitte für jede Funktion eine andere Taste festlegen.');registerHotkeys(k);saveHotkeys();return hotkeys;});
 ipcMain.handle('library:list',()=>['clips','screenshots'].flatMap(kind=>fs.readdirSync(libraryDir(kind),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>{const p=path.join(libraryDir(kind),x.name),st=fs.statSync(p);return{name:x.name,path:p,kind,size:st.size,modified:st.mtimeMs};})).sort((a,b)=>b.modified-a.modified));
 ipcMain.handle('library:save',(_e,{kind,name,bytes})=>{if(!['clips','screenshots'].includes(kind))throw Error('Ungültiger Medientyp.');const safe=path.basename(String(name||'Aufnahme.bin')).replace(/[<>:"/\\|?*\x00-\x1F]/g,'_');const dir=libraryDir(kind);let target=path.join(dir,safe);if(fs.existsSync(target)){const ext=path.extname(safe),stem=path.basename(safe,ext);target=path.join(dir,stem+'-'+Date.now()+ext);}fs.writeFileSync(target,Buffer.from(bytes));return{name:path.basename(target),path:target,kind,size:fs.statSync(target).size,modified:Date.now()};});
 ipcMain.handle('library:open',(_e,p)=>shell.openPath(p));
