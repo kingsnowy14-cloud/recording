@@ -99,7 +99,8 @@
   }catch(e){status.textContent=language==="en"?"The latest version could not be loaded. Please refresh the page.":"Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";document.getElementById("windowsVersion").textContent="Unavailable";document.getElementById("macVersion").textContent="Unavailable";}
  }
  for(const a of [w,m])a.addEventListener("click",e=>{if(a.getAttribute("aria-disabled")==="true")e.preventDefault();});
- let initial="en";try{initial=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}\n apply(initial);refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+ let initial="en";try{initial=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}
+ apply(initial);refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 })();
 </script></body>
 </html>
