@@ -2,6 +2,7 @@ const http = require("node:http");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const sharp = require("sharp");
 const { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
 const root = __dirname;
 const heroKey = "website/KIngsnowy dc porfil.png";
@@ -187,8 +188,17 @@ const server=http.createServer(async(req,res)=>{
           const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
           const ext=path.extname(key).toLowerCase();
           const contentType=obj.ContentType||({".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml"}[ext]||"application/octet-stream");
-          res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":"public, max-age=31536000, s-maxage=31536000, immutable"});
-          if(req.method==="HEAD"){obj.Body.destroy();return res.end();}
+          const cacheControl="public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
+          if(req.method==="HEAD"){res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":cacheControl});obj.Body.destroy();return res.end();}
+          if(url.searchParams.get("format")==="webp"){
+            const width=Math.max(320,Math.min(1920,Number.parseInt(url.searchParams.get("w")||"1400",10)||1400));
+            res.writeHead(200,{...securityHeaders,"content-type":"image/webp","cache-control":cacheControl});
+            const transform=sharp().rotate().resize({width,withoutEnlargement:true}).webp({quality:82,effort:4});
+            obj.Body.on("error",e=>{console.error("Hero image source stream:",e.message);if(!res.headersSent)res.writeHead(502);res.destroy(e);});
+            transform.on("error",e=>{console.error("Hero image transform:",e.message);if(!res.headersSent)res.writeHead(502);res.destroy(e);});
+            return obj.Body.pipe(transform).pipe(res);
+          }
+          res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":cacheControl});
           obj.Body.on("error",e=>{console.error("Hero image stream:",e.message);res.destroy(e);});
           return obj.Body.pipe(res);
         }catch(e){if(key===fallbackHeroKey)console.error("Hero image unavailable:",e.message);}
