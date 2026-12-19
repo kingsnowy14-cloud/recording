@@ -238,3 +238,41 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
  .top .edge-update span{font-size:10px}
  .top .edge-update b{font-size:9px}
 }
+
+
+/* Roomy, clearly separated website language control */
+.top .language-switch{
+  position:absolute;top:calc(100% + 18px);right:7vw;transform:none;
+  z-index:90;display:flex;flex-direction:row;align-items:center;justify-content:center;
+  gap:10px;margin:0;padding:12px 16px;min-height:68px;
+  border:1px solid #399fe0;border-radius:14px;
+  background:linear-gradient(135deg,#102b4b,#07172b);
+  box-shadow:0 12px 34px #0009,0 0 24px #168de833;
+}
+.top .language-switch .language-caption{
+  display:inline-flex;align-items:center;margin-right:5px;
+  color:#9bc9ec;font:700 11px 'DM Mono',monospace;letter-spacing:.14em;
+}
+.top .language-switch button{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;
+  min-width:64px;height:44px;padding:0 16px;border:1px solid #376b96;
+  border-radius:9px;background:#0b1c34;color:#d7efff;
+  font:700 15px 'DM Sans',Arial,sans-serif;letter-spacing:.04em;cursor:pointer;
+  transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+}
+.top .language-switch button:hover{transform:translateY(-2px);border-color:#72d4ff;background:#153b60}
+.top .language-switch button.active{
+  border-color:#8cddff;background:linear-gradient(130deg,#65d6ff,#168de8);
+  color:#031326;box-shadow:0 4px 16px #168de866;
+}
+.top .language-switch button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:900px){
+  .top .language-switch{position:static;order:4;transform:none;margin:4px 0 0 auto;
+    min-height:62px;padding:9px 13px}
+}
+@media(max-width:520px){
+  .top .language-switch{order:4;width:100%;justify-content:flex-end;margin:2px 0 0;
+    min-height:60px;padding:8px 10px}
+  .top .language-switch .language-caption{margin-right:auto;font-size:10px}
+  .top .language-switch button{min-width:72px;height:42px;font-size:14px}
+}
