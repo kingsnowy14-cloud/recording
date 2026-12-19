@@ -81,7 +81,7 @@ const server=http.createServer(async(req,res)=>{
       return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Hero image not uploaded");
     }
     let rel;
-    try{rel=url.pathname==="/"?"index.html":decodeURIComponent(url.pathname.slice(1));}
+    try{rel=routePath==="/"?"index.html":decodeURIComponent(routePath.slice(1));}
     catch{return send(res,400,{"content-type":"text/plain; charset=utf-8"},"Bad request");}
     if(!staticFiles.has(rel)) return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Not found");
     const file=path.join(root,rel);
