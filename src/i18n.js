@@ -17,9 +17,15 @@ function translate(value, lang=language) {
     result=trimmed
       .replace(/([0-9]+) Sekunden?/gi, lang==='en'?'$1 seconds':'$1 Sekunden')
       .replace(/([0-9]+) Sek[.]/gi, lang==='en'?'$1 sec':'$1 Sek.')
+      .replace(/([0-9]+),([0-9]+) s/gi, lang==='en'?'$1.$2 s':'$1,$2 s')
       .replace(/([0-9]+) MB/gi,'$1 MB')
       .replace(/([0-9]+) %/g,'$1 %');
   }
+  const prefixes = lang==='en'
+    ? [['Monitor · ','Display · '],['Fenster · ','Window · '],['Schnitt ','Segment '],['Exportiert: ','Exported: '],['Export fehlgeschlagen: ','Export failed: '],['Speichern fehlgeschlagen: ','Save failed: '],['Bibliothek konnte nicht geladen werden: ','Could not load library: '],['Mikrofon konnte nicht geöffnet werden: ','Could not open microphone: '],['App-Verhalten konnte nicht gespeichert werden: ','Could not save app behavior: '],['KSR-Diktieraufnahme-','KSR-Voice-recording-'],['KSR-Aufnahme-','KSR-Recording-']]
+    : [['Display · ','Monitor · '],['Window · ','Fenster · '],['Segment ','Schnitt '],['Exported: ','Exportiert: '],['Export failed: ','Export fehlgeschlagen: '],['Save failed: ','Speichern fehlgeschlagen: '],['Could not load library: ','Bibliothek konnte nicht geladen werden: '],['Could not open microphone: ','Mikrofon konnte nicht geöffnet werden: '],['Could not save app behavior: ','App-Verhalten konnte nicht gespeichert werden: '],['KSR-Voice-recording-','KSR-Diktieraufnahme-'],['KSR-Recording-','KSR-Aufnahme-']];
+  for(const [from,to] of prefixes) if(result.startsWith(from)){result=to+result.slice(from.length);break;}
+  result=result.replace(' · Noch nicht gespeichert',lang==='en'?' · Not saved yet':' · Noch nicht gespeichert');
   return raw.replace(trimmed,result);
 }
 function translateTextNode(node) {
