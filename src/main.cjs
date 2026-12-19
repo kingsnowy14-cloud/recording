@@ -25,7 +25,6 @@ function libraryDir(kind) {
 function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'), 'hotkeys.json'), JSON.stringify(hotkeys, null, 2)); } catch (e) { console.error(e); } }
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
-  if (!appBehavior.hotkeysWhenHidden) return;
   hotkeys = { ...hotkeys, ...next };
   const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot']];
   const seen = new Set();
@@ -34,6 +33,7 @@ function registerHotkeys(next = hotkeys) {
     seen.add(key);
     try {
       const registered = globalShortcut.register(key, () => {
+        if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
         if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { win.show(); win.focus(); } return; }
         send(channel);
       });
