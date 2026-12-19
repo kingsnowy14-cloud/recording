@@ -2,7 +2,9 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
-let win, tray, isQuitting = false;
+let win, tray, overlayWin, isQuitting = false;
+let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
+function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', data); }
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
@@ -23,6 +25,7 @@ function libraryDir(kind) {
 function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'), 'hotkeys.json'), JSON.stringify(hotkeys, null, 2)); } catch (e) { console.error(e); } }
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
+  if (!appBehavior.hotkeysWhenHidden) return;
   hotkeys = { ...hotkeys, ...next };
   const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot']];
   const seen = new Set();
@@ -38,9 +41,16 @@ function registerHotkeys(next = hotkeys) {
     } catch (e) { send('hotkey-error', { key, message: e.message }); }
   }
 }
+function createOverlayWindow() {
+  overlayWin = new BrowserWindow({ width: 340, height: 92, x: 24, y: 24, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: true, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { contextIsolation: true, nodeIntegration: false } });
+  overlayWin.setAlwaysOnTop(true, 'screen-saver');
+  overlayWin.setIgnoreMouseEvents(true, { forward: true });
+  overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
+}
 function createWindow() {
   win = new BrowserWindow({width:1180,height:820,minWidth:760,minHeight:560,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.loadFile(path.join(__dirname,'index.html'));
+  win.on('close', event => { if (!isQuitting && appBehavior.closeToTray) { event.preventDefault(); win.hide(); } });
   win.once('ready-to-show',()=>{win.show();win.focus();});
   win.once('ready-to-show',()=>registerHotkeys());
   win.on('maximize',()=>send('window:maximized',true));win.on('unmaximize',()=>send('window:maximized',false));
@@ -53,8 +63,11 @@ function createTray() {
   tray.setToolTip('KingSnowy Recording · Ein Klick öffnet REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} createWindow();createOverlayWindow();createTray();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
+ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavior, ...next }; try { fs.writeFileSync(path.join(app.getPath('userData'), 'behavior.json'), JSON.stringify(appBehavior, null, 2)); } catch {} registerHotkeys(); if (!appBehavior.desktopOverlay) { overlayWin?.hide(); } return appBehavior; });
+ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay) return; overlayUpdate(data); if (data.visible) overlayWin?.showInactive(); else if (!data.recording && !data.message) overlayWin?.hide(); });
 ipcMain.handle('background:load', async () => {
   try {
     const response = await fetch('https://rec-studio-media-api-production.up.railway.app/api/icon?v=1.0.9', { signal: AbortSignal.timeout(8000) });
