@@ -105,3 +105,21 @@ footer .mark{border-radius:9px}
 ::selection{background:#36baff;color:#031326}
 @media(max-width:850px){.hero-art{filter:none}}
 @media(prefers-reduced-motion:no-preference){.download,.uninstall-link{transition:transform .2s,box-shadow .2s,background .2s}.art-frame{box-shadow:0 28px 90px #0009,0 0 55px #087ec52b}}
+
+
+/* KSR website: clearer trust, download guidance and accessible mobile layout. */
+.faq{border-top:1px solid var(--line);padding:72px 0 76px}
+.faq-heading{display:grid;grid-template-columns:1fr 1.4fr;gap:8%;align-items:end;margin-bottom:32px}
+.faq-heading .eyebrow{margin:0 0 12px}
+.faq h2{font-size:clamp(34px,4vw,56px);line-height:1.08;letter-spacing:-.045em;font-weight:500;margin:0}
+.faq h2 em{color:#69d0ff}
+.faq-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.faq-items article{padding:26px 24px 30px 0;min-width:0}
+.faq-items article+article{padding-left:24px;border-left:1px solid var(--line)}
+.faq-items h3{font-size:17px;font-weight:600;margin:18px 0 10px}
+.faq-items p{color:var(--muted);font-size:13px;line-height:1.8;margin:0}
+.site-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.site-links a{display:inline-flex;align-items:center;min-height:42px;padding:0 15px;border:1px solid #28517f;border-radius:8px;background:#0b1c36;color:#a9d8fa;text-decoration:none;font-size:12px;transition:background .2s,border-color .2s}
+.site-links a:hover{background:#123254;border-color:#45bfff;color:#fff}
+a:focus-visible{outline:2px solid #8cddff;outline-offset:4px}
+@media(max-width:850px){.faq-heading{grid-template-columns:1fr;gap:14px}.faq-items{grid-template-columns:1fr}.faq-items article,.faq-items article+article{padding:22px 0;border-left:0;border-bottom:1px solid var(--line)}.faq-items article:last-child{border-bottom:0}.faq{padding:54px 0}}
