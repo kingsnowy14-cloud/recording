@@ -215,3 +215,26 @@ a:focus-visible{outline:2px solid #8cddff;outline-offset:4px}
 button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:760px){.edge-updates{top:12px;right:12px;gap:6px}.edge-update{min-width:0;width:auto;height:40px;min-height:40px;padding:0 9px;gap:5px;border-radius:7px}.edge-update span{font-size:10px}.edge-update b{font-size:9px}.edge-update i{font-size:14px}.top{padding-right:150px}.language-switch{right:0}}
 @media(max-width:520px){.edge-updates{top:76px;right:12px;left:12px;justify-content:flex-end}.edge-update{flex:1;max-width:180px;padding:0 6px}.edge-update span{font-size:9px}.language-switch{top:50%;right:0}.hero-actions{align-items:stretch}.app-download-button,.hero-actions .uninstall-link{width:100%;justify-content:space-between}main{padding-right:13vw}}
+
+
+/* Header update controls: keep both platforms in the top navigation, never floating at the screen edge. */
+.top{position:relative;gap:22px;justify-content:space-between}
+.top .edge-updates{position:static;z-index:auto;display:flex;flex-direction:row;align-items:center;gap:8px;margin-left:auto}
+.top .edge-update{min-width:150px;width:auto;height:42px;min-height:42px;padding:0 12px;border-radius:8px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;writing-mode:horizontal-tb}
+.top .edge-update span{font:700 11px 'DM Sans',Arial,sans-serif;letter-spacing:0}
+.top .edge-update b{font:600 10px 'DM Sans',Arial,sans-serif}
+.top .edge-update i{font:normal 15px 'DM Sans',Arial,sans-serif}
+.top .language-switch{right:0;top:50%;transform:translateY(-50%)}
+.app-download-button{cursor:pointer;font-family:'DM Sans',Arial,sans-serif}
+@media(max-width:900px){
+ .top{height:auto;min-height:82px;flex-wrap:wrap;padding:14px 6vw;gap:12px}
+ .top .edge-updates{order:3;width:100%;margin:0;justify-content:flex-end}
+ .top .edge-update{min-width:145px}
+ .top .language-switch{position:fixed;right:0;top:50%;transform:translateY(-50%)}
+}
+@media(max-width:520px){
+ .top .edge-updates{justify-content:flex-start;gap:7px}
+ .top .edge-update{flex:1;min-width:0;padding:0 7px}
+ .top .edge-update span{font-size:10px}
+ .top .edge-update b{font-size:9px}
+}
