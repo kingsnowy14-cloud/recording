@@ -331,3 +331,11 @@ footer .mark,.creator-mark,.gate-logo{display:none!important}
 .home-news-grid p,.features article p{max-width:48ch;}
 .language-gate{display:none!important;}
 @media(max-width:760px){.home-news-grid{grid-template-columns:1fr;gap:24px;}}
+
+
+/* Creator profile image and unboxed editorial content */
+.creator-band{display:flex;align-items:center;gap:clamp(24px,5vw,64px);}
+.creator-band .creator-photo{display:block;flex:0 0 clamp(104px,15vw,180px);width:clamp(104px,15vw,180px);height:clamp(104px,15vw,180px);object-fit:cover;border-radius:50%;border:1px solid rgba(135,190,230,.38);box-shadow:0 12px 40px rgba(0,0,0,.24);}
+.creator-band>div{min-width:0;}
+.home-news-grid article{background:transparent!important;border:0!important;border-top:1px solid rgba(119,166,205,.34)!important;border-radius:0!important;box-shadow:none!important;padding:18px 0 0!important;}
+@media(max-width:640px){.creator-band{align-items:flex-start;gap:18px;}.creator-band .creator-photo{flex-basis:88px;width:88px;height:88px;}}
