@@ -20,7 +20,7 @@ window.rec.on('overlay:update',data=>{
  if(!data)return;
  timerPanel.style.display=data.recording?'flex':'none';
  timerPanel.classList.toggle('paused',!!data.paused);
- label.textContent=data.language==='de'?(data.paused?'Ⅱ PAUSIERT':'● REC · AUFNAHME'):(data.paused?'Ⅱ PAUSED':'● REC · RECORDING');
+ label.textContent=data.language==='de'?(data.paused?'Ⅱ PAUSIERT':data.replay?'● REPLAY · PUFFER':'● REC · AUFNAHME'):(data.paused?'Ⅱ PAUSED':data.replay?'● REPLAY · BUFFER':'● REC · RECORDING');
  timer.textContent=data.time||'00:00';
  messagePanel.style.display=data.message?'flex':'none';
  message.textContent=data.message||'';
