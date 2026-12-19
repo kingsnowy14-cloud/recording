@@ -81,7 +81,7 @@
       if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));macButton.setAttribute("aria-label",data.macAvailable?"Apple macOS aktualisieren auf "+version:"Apple-macOS-Update noch nicht verfügbar");}
       if(window.ksrSetReleaseStatus)window.ksrSetReleaseStatus(data);
     }catch(error){
-      if(status)status.textContent="Versionsstatus gerade nicht erreichbar. Bitte später erneut versuchen.";
+      if(status)status.textContent=window.ksrLanguage&&window.ksrLanguage()==="en"?"Release status is temporarily unavailable. Please try again later.":"Versionsstatus gerade nicht erreichbar. Bitte später erneut versuchen.";
       if(windowsVersion)windowsVersion.textContent="Download prüfen";
       if(macVersion)macVersion.textContent="Download prüfen";
     }
@@ -145,7 +145,7 @@
   const button=document.getElementById("languageSwitch");
   let language="en";
   function applyLanguage(next){
-    language=next;document.documentElement.lang=next;
+    language=next;document.documentElement.lang=next;try{localStorage.setItem("ksr-site-language",next);}catch{}
     for(const [selector,value] of Object.entries(translations[next])){
       const el=document.querySelector(selector);if(el&&value)el.innerHTML=value;
     }
@@ -162,7 +162,7 @@
       ?(data.windowsAvailable?"Windows available":"Windows installer unavailable")+" · "+(data.macAvailable?"Apple macOS available":"Apple macOS build not published yet")
       :(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
   };
-  applyLanguage("en");
+  let initialLanguage="en";try{initialLanguage=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}\n  applyLanguage(initialLanguage);
 })();
 </script></body>
 </html>
