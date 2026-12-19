@@ -153,7 +153,6 @@
     button.setAttribute("aria-label",next==="en"?"Switch website to German":"Switch website to English");
     const status=document.getElementById("releaseStatus");
     if(status)status.textContent=next==="en"?"Checking latest releases …":"Prüfe die neuesten Veröffentlichungen …";
-    refreshRelease();
   }
   button.addEventListener("click",()=>applyLanguage(language==="en"?"de":"en"));
   window.ksrLanguage=()=>language;
