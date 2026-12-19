@@ -67,7 +67,7 @@
  const w=document.getElementById("windowsCard"),m=document.getElementById("macCard"),ma=document.getElementById("macAction"),mn=document.getElementById("macNote");
  let language="en",latest=null;
  function apply(next){
-  language=next;document.documentElement.lang=next;
+  language=next;document.documentElement.lang=next;try{localStorage.setItem("ksr-site-language",next);}catch{}
   title.innerHTML=next==="en"?"Choose your<br><em>platform.</em>":"Wähle dein<br><em>Betriebssystem.</em>";
   intro.textContent=next==="en"?"Choose the version for your computer. Version numbers are automatically matched with the latest release.":"Wähle die passende Version für deinen Computer. Die Versionsnummern werden automatisch mit der neuesten Veröffentlichung abgeglichen.";
   w.querySelector(".platform-action").innerHTML=next==="en"?'Download Windows installer <b>↓</b>':'Windows-Installer herunterladen <b>↓</b>';
@@ -99,7 +99,7 @@
   }catch(e){status.textContent=language==="en"?"The latest version could not be loaded. Please refresh the page.":"Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";document.getElementById("windowsVersion").textContent="Unavailable";document.getElementById("macVersion").textContent="Unavailable";}
  }
  for(const a of [w,m])a.addEventListener("click",e=>{if(a.getAttribute("aria-disabled")==="true")e.preventDefault();});
- apply("en");refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+ let initial="en";try{initial=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}\n apply(initial);refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 })();
 </script></body>
 </html>
