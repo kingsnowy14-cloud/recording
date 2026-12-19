@@ -249,3 +249,73 @@ aside{min-height:0;overflow:hidden}.side-nav-scroll{flex:1 1 auto;min-height:0;o
   aside:has(#settingsSideNav:not(.hidden)) .settings-side-btn{font-size:12px;padding-left:12px}
   aside:has(#settingsSideNav:not(.hidden)) .settings-side-nav{max-height:42vh}
 }
+
+
+/* Clear, readable KSR capture interface and dedicated voice recorder. */
+:root{color-scheme:dark;--ksr-bg:#071426;--ksr-panel:#0d2038;--ksr-panel2:#102944;--ksr-line:#234665;--ksr-text:#eef7ff;--ksr-muted:#a8bfd4;--ksr-cyan:#54c9ff}
+body{background:radial-gradient(ellipse at 75% -10%,#123b61 0%,#091a30 45%,#050e1b 100%);color:var(--ksr-text)}
+.shell{background:transparent}
+header{background:rgba(7,20,38,.96);border-color:#1d3d5d;box-shadow:0 8px 26px #0003}
+aside{background:rgba(7,19,35,.92);border-color:#1d3d5d}
+.content{max-width:1320px;padding:34px clamp(18px,3vw,44px)}
+.heading{gap:18px;margin-bottom:26px}
+.heading h1{color:#f4faff;font-size:clamp(28px,3vw,36px);letter-spacing:-.8px}
+.heading p{color:#b4c9dc;font-size:14px}
+.eyebrow,.nav-label{color:#7ecfff}
+.nav{color:#bfd1e2;border-radius:10px}
+.nav:hover{background:#102b47;color:#fff}
+.nav.active{background:linear-gradient(110deg,#124b79,#102b4b);color:#fff;box-shadow:inset 3px 0 #54c9ff}
+.nav-sub{margin:0 0 8px 12px;width:calc(100% - 12px);min-height:42px;padding:9px 12px;font-size:13px;border-left:1px solid #2b638b;border-radius:8px}
+.nav-sub.active{box-shadow:inset 3px 0 #54c9ff;background:#123657}
+.panel,.mode,.audio-recorder-card{background:linear-gradient(145deg,rgba(16,41,68,.96),rgba(9,27,48,.98));border:1px solid #285071;box-shadow:0 12px 30px #0002}
+.panel-head b,.panel b,.mode b{color:#f0f8ff}
+.panel-head small,.muted,.hint,.footnote,.mode small{color:#b2c7dc}
+.mode{transition:border-color .16s,transform .16s,box-shadow .16s}
+.mode:hover{transform:translateY(-2px);border-color:#56bde9;box-shadow:0 10px 24px #0004}
+.mode.selected{border-color:#54c9ff;background:linear-gradient(145deg,#16446a,#102a48);box-shadow:0 0 0 1px #54c9ff33,0 12px 28px #0003}
+.mode-icon{color:#76d5ff}
+select,input:not([type=checkbox]):not([type=range]){background:#07192d;color:#eef8ff;border:1px solid #315777;border-radius:9px}
+select option{background:#0b1d32;color:#f0f8ff}
+.source-tag,.replay-badge{color:#8fddff;background:#0a2b47;border:1px solid #28648d;border-radius:999px;padding:6px 10px}
+.toggle-row,.setting-row{border-color:#234665}
+.toggle-row small,.setting-row small{color:#adc3d8}
+.preview-panel{border-color:#2b6288}
+.preview-hint{background:#071b30;border-color:#376486;color:#b5cfe3;padding:34px 18px;font-size:13px}
+.control-bar{background:linear-gradient(100deg,#0d2138,#102b47);border:1px solid #2d5878;border-radius:14px;padding:18px;box-shadow:0 12px 28px #0003}
+.record-state b{color:#f1f8ff}
+.record-state small{color:#b4c9dc}
+.live-pill{background:#092b35;border-color:#1f6b6b;color:#9cf2d0}
+.live-pill i{background:#43d6a0}
+.primary{background:linear-gradient(115deg,#9deaff,#54c9ff 60%,#258ee8);border:1px solid #8ce2ff;color:#03182a}
+.secondary,.subtle{background:#102d4b;border:1px solid #356487;color:#e5f5ff}
+.settings-side-nav{border-color:#234665}
+.settings-side-btn{color:#b6cbe0}
+.settings-side-btn.active{background:linear-gradient(110deg,#124b79,#102b4b);border-color:#318fc5;color:#fff}
+.version{color:#9bb4ca}
+.audio-recorder-card{padding:clamp(20px,3vw,36px);border-radius:18px;margin:12px 0 18px}
+.audio-recorder-hero{display:flex;align-items:center;gap:22px;padding-bottom:26px;border-bottom:1px solid #294c69}
+.audio-mic-orb{width:88px;height:88px;flex:0 0 88px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#3f9bc6,#123b62 70%);border:1px solid #68cfff;box-shadow:0 0 0 9px #54c9ff12,0 0 36px #1688c544}
+.audio-mic-orb span{font-size:35px}
+.audio-recorder-copy{min-width:0;flex:1}
+.audio-recorder-copy h2{margin:5px 0 4px;font-size:clamp(20px,2.4vw,27px);color:#f1f9ff}
+.audio-recorder-copy p{margin:0;color:#b4c9dc;font-size:13px}
+.audio-rec-timer{font-variant-numeric:tabular-nums;font-size:clamp(30px,4vw,44px);font-weight:750;letter-spacing:1px;color:#c5f1ff}
+.audio-recorder-settings{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:end;padding:24px 0}
+.audio-device-field,.audio-mic-toggle{display:flex;flex-direction:column;gap:9px;color:#d9eafb;font-weight:650;font-size:13px}
+.audio-device-field select{width:100%;min-height:48px}
+.audio-mic-toggle{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;background:#0a1d32;border:1px solid #244967;border-radius:11px;padding:12px 15px}
+.audio-mic-toggle span{display:flex;flex-direction:column;gap:4px}
+.audio-mic-toggle small{font-weight:400;color:#a9c1d7}
+.audio-recorder-actions{display:flex;gap:12px;justify-content:center;padding:8px 0 18px}
+.audio-recorder-actions button{min-width:190px;min-height:54px;font-size:15px}
+.audio-recorder-actions .stop{background:linear-gradient(115deg,#ff8da5,#dc456a);border-color:#ffb0c1;color:#fff}
+.audio-recorder-foot{display:flex;justify-content:space-between;gap:14px;border-top:1px solid #294c69;padding-top:16px;color:#a9c2d8;font-size:11px;letter-spacing:.3px}
+.audio-recorder-foot>span:first-child{display:flex;align-items:center;gap:8px}
+.audio-ready-dot{width:8px;height:8px;border-radius:50%;background:#48d6a0;box-shadow:0 0 10px #48d6a088}
+.audio-ready-dot.recording{background:#ff617e;box-shadow:0 0 12px #ff617e}
+.audio-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.audio-info{display:flex;align-items:flex-start;gap:14px}
+.audio-info .info-icon{font-size:22px}
+.audio-info p{margin:5px 0 0;color:#b1c7dc;font-size:12px;line-height:1.55}
+@media(max-width:720px){.audio-recorder-hero{flex-wrap:wrap}.audio-rec-timer{width:100%;padding-left:110px}.audio-recorder-settings{grid-template-columns:1fr}.audio-recorder-actions{flex-direction:column}.audio-recorder-actions button{width:100%}.audio-info-grid{grid-template-columns:1fr}}
+/* Watermark is deliberately anchored at the lower-right of the captured image. */
