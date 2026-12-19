@@ -15,7 +15,7 @@
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
   <span class="edition">WINDOWS + macOS <b>·</b> KSR</span>
-  <a class="side-update" id="latestUpdate" href="/download" aria-label="Betriebssystem für Download auswählen"><span class="side-update-label">NEUESTE VERSION</span><strong id="latestVersion">Version wird geladen …</strong><span class="side-update-arrow">↓</span></a>
+  <a class="side-update" id="latestUpdate" href="/download" aria-label="Betriebssystem für Download auswählen"><span class="side-update-label">APP DOWNLOAD</span><strong>WINDOWS / APPLE</strong><span class="side-update-arrow">↓</span></a>
 </header>
 <main>
   <section class="hero">
@@ -24,11 +24,11 @@
       <h1>Dein Moment.<br><em>Deine Aufnahme.</em></h1>
       <p class="intro">KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.</p>
       <a class="download" href="/download"><span>App herunterladen</span><b>↓</b></a>
-      <p class="download-note">WINDOWS ODER APPLE MACOS AUSWÄHLEN</p>
+      <p class="download-note">EINE DOWNLOAD-SEITE MIT WINDOWS- UND APPLE-AUSWAHL</p>
       <section class="version-downloads" aria-label="Aktuelle Downloads">
         <p class="eyebrow">AKTUELLE VERSION</p>
-        <a class="version-download" id="windowsVersionButton" href="/download/windows"><span>WINDOWS</span><strong id="windowsVersion">Version wird geladen …</strong><b>↓</b></a>
-        <a class="version-download" id="macVersionButton" href="/download/macos"><span>APPLE macOS</span><strong id="macVersion">Prüfe Version …</strong><b>↓</b></a>
+        <a class="version-download" id="windowsVersionButton" href="/download/windows"><span>WINDOWS UPDATE</span><strong id="windowsVersion">Version wird geladen …</strong><b>↓</b></a>
+        <a class="version-download" id="macVersionButton" href="/download/macos"><span>APPLE macOS UPDATE</span><strong id="macVersion">Prüfe Version …</strong><b>↓</b></a>
         <p class="download-note" id="releaseStatus" aria-live="polite">Prüfe die neuesten Veröffentlichungen …</p>
       </section>
       <a class="uninstall-link" href="/uninstall">KSR deinstallieren oder entfernen</a>
@@ -77,8 +77,8 @@
       const version=data.version||"Version unbekannt";
       if(windowsVersion)windowsVersion.textContent=version;
       if(macVersion)macVersion.textContent=version;
-      if(windowsButton){windowsButton.href=data.windowsAvailable?"/download/windows":"#";windowsButton.classList.toggle("unavailable",!data.windowsAvailable);windowsButton.setAttribute("aria-disabled",String(!data.windowsAvailable));}
-      if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));}
+      if(windowsButton){windowsButton.href=data.windowsAvailable?"/download/windows":"#";windowsButton.classList.toggle("unavailable",!data.windowsAvailable);windowsButton.setAttribute("aria-disabled",String(!data.windowsAvailable));windowsButton.setAttribute("aria-label",data.windowsAvailable?"Windows aktualisieren auf "+version:"Windows-Update noch nicht verfügbar");}
+      if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));macButton.setAttribute("aria-label",data.macAvailable?"Apple macOS aktualisieren auf "+version:"Apple-macOS-Update noch nicht verfügbar");}
       if(status)status.textContent=(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
     }catch(error){
       if(status)status.textContent="Versionsstatus gerade nicht erreichbar. Bitte später erneut versuchen.";
