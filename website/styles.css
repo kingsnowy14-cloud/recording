@@ -123,3 +123,6 @@ footer .mark{border-radius:9px}
 .site-links a:hover{background:#123254;border-color:#45bfff;color:#fff}
 a:focus-visible{outline:2px solid #8cddff;outline-offset:4px}
 @media(max-width:850px){.faq-heading{grid-template-columns:1fr;gap:14px}.faq-items{grid-template-columns:1fr}.faq-items article,.faq-items article+article{padding:22px 0;border-left:0;border-bottom:1px solid var(--line)}.faq-items article:last-child{border-bottom:0}.faq{padding:54px 0}}
+
+.side-update{position:fixed;right:0;top:42%;z-index:20;display:flex;flex-direction:column;align-items:center;gap:7px;padding:15px 12px;background:var(--accent);color:#20211d;text-decoration:none;border:1px solid var(--accent-bright);box-shadow:0 12px 35px #0005;writing-mode:vertical-rl;transform:rotate(180deg);transition:padding .2s,background .2s}.side-update:hover{padding-top:21px;padding-bottom:21px;background:#e5dac1}.side-update-label{font:500 9px 'DM Mono',monospace;letter-spacing:.18em}.side-update strong{font:700 11px 'DM Sans',sans-serif;letter-spacing:.03em}.side-update-arrow{font-size:18px;line-height:1}
+@media(max-width:520px){.side-update{top:auto;bottom:18px;right:12px;writing-mode:horizontal-tb;transform:none;flex-direction:row;padding:12px 14px;gap:9px}.side-update:hover{padding:12px 17px}.side-update-label{font-size:8px}.side-update strong{font-size:10px}}
