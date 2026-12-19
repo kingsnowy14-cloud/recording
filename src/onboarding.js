@@ -53,7 +53,7 @@
  function showTour(){waitingForLanguage=false;$('coachClose').classList.remove('hidden');$('coachLanguagePicker').classList.add('hidden');$('coachTourContent').classList.remove('hidden');steps=lang()==='de'?de:en;step=0;advance();}
  function finish(){backdrop.classList.add('hidden');$('coachSpotlight').style.display='none';localStorage.setItem('ksr-onboarding-version',window.__ksrCurrentVersion||'1.1.27');}
  function chooseLanguage(value){window.KSRI18n?.setLanguage(value,true);localStorage.setItem('ksr-onboarding-language-selected','1');showTour();}
- function open(){backdrop.classList.remove('hidden');waitingForLanguage=true;$('coachLanguagePicker').classList.remove('hidden');$('coachTourContent').classList.add('hidden');$('coachClose').classList.add('hidden');}
+ function open(){if(localStorage.getItem('ksr-onboarding-language-selected')==='1'){backdrop.classList.add('hidden');waitingForLanguage=false;return;}backdrop.classList.remove('hidden');waitingForLanguage=true;$('coachLanguagePicker').classList.remove('hidden');$('coachTourContent').classList.add('hidden');$('coachClose').classList.add('hidden');}
  $('coachChooseEnglish').onclick=()=>chooseLanguage('en');$('coachChooseGerman').onclick=()=>chooseLanguage('de');
  $('coachNext').onclick=()=>{if(step<steps.length-1){step++;advance();}else finish();};$('coachBack').onclick=()=>{if(step>0){step--;advance();}};$('coachSkip').onclick=finish;$('coachClose').onclick=()=>{if(waitingForLanguage){chooseLanguage(lang());}else finish();};
  $('startGuidedTour')?.addEventListener('click',showTour);$('replayGuidedTour')?.addEventListener('click',showTour);$('goRecordNow')?.addEventListener('click',()=>document.querySelector('.nav[data-tab="record"]')?.click());
