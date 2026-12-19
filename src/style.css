@@ -459,3 +459,23 @@ input[type=range]{accent-color:#4bcaff}
 .settings-note{font-size:12px;line-height:1.65;padding:14px 15px}
 .settings-panel .panel{padding:22px}
 @media(max-width:850px){.setting-row{gap:12px}.setting-row>span:first-child{flex:1}.setting-row select{max-width:48%}}
+
+/* Guided first-run and release tutorials */
+.tutorial-backdrop{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:24px;background:#020812d9;backdrop-filter:blur(12px)}
+.tutorial-backdrop.hidden{display:none}
+.tutorial-modal{width:min(680px,100%);padding:30px;border:1px solid #3475a8;border-radius:20px;background:linear-gradient(145deg,#102743,#071426 72%);box-shadow:0 28px 90px #000b,0 0 42px #168de833;color:#eaf5ff}
+.tutorial-top,.tutorial-actions,.tutorial-footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.tutorial-kicker{font:700 10px 'DM Mono',monospace;letter-spacing:.16em;color:#73d3ff}
+.tutorial-close{border:0;background:transparent;color:#cdeaff;font-size:28px;cursor:pointer}
+.tutorial-progress{display:flex;gap:6px;margin:20px 0 24px}
+.tutorial-progress i{height:4px;flex:1;border-radius:9px;background:#27415f}
+.tutorial-progress i.active{background:#45c2ff}
+.tutorial-modal h2{margin:0 0 14px;font-size:clamp(25px,4vw,36px);line-height:1.15}
+.tutorial-modal>p{min-height:88px;margin:0;color:#b8cce1;font-size:15px;line-height:1.8}
+.tutorial-tip{margin:20px 0 24px;padding:14px 16px;border:1px solid #28547c;border-radius:10px;background:#0a1d34;color:#b9e5ff;font-size:13px;line-height:1.7}
+.tutorial-actions{justify-content:flex-end;border-top:1px solid #25415f;padding-top:18px}
+.tutorial-actions button{min-width:110px}
+.tutorial-footer{margin-top:20px;flex-wrap:wrap;font-size:11px}
+.tutorial-skip{border:0;background:none;color:#91a9c2;text-decoration:underline;cursor:pointer}
+.tutorial-footer a{color:#7ed7ff;text-decoration:none}
+@media(max-width:600px){.tutorial-modal{padding:22px}.tutorial-modal>p{min-height:120px}.tutorial-footer{align-items:flex-start;flex-direction:column}}
