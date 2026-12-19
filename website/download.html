@@ -39,6 +39,8 @@
 <script>
 (() => {
   const w=document.getElementById("windowsCard"),m=document.getElementById("macCard");
+  function devicePlatform(){const p=(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"").toLowerCase();if(p.includes("win"))return "windows";if(/mac|iphone|ipad|ipod/.test(p))return "macos";return "other";}
+  function platformMatches(target){const actual=devicePlatform();if(actual===target)return true;const en=document.documentElement.lang==="en";const message=actual==="other"?(en?"Your device could not be identified. Please select the correct platform manually.":"Dein Gerät konnte nicht erkannt werden. Bitte wähle das passende Betriebssystem manuell."):target==="windows"?(en?"This is the Windows installer, but your device appears to be a Mac. Choose Apple macOS instead.":"Das ist der Windows-Installer, aber dein Gerät scheint ein Mac zu sein. Bitte wähle Apple macOS."): (en?"This is the Apple macOS installer, but your device appears to run Windows. Choose Windows instead.":"Das ist der Apple-macOS-Installer, aber dein Gerät scheint Windows zu verwenden. Bitte wähle Windows.");s.textContent=message;s.setAttribute("role","alert");return false;}
   const wv=document.getElementById("windowsVersion"),mv=document.getElementById("macVersion");
   const ma=document.getElementById("macAction"),mn=document.getElementById("macNote"),s=document.getElementById("releaseStatus");
   async function refresh(){
@@ -56,8 +58,8 @@
       s.textContent=(d.windowsAvailable?'Windows verfügbar':'Windows-Installer noch nicht verfügbar')+' · '+(d.macAvailable?'Apple macOS verfügbar':'Apple macOS noch nicht veröffentlicht');
     }catch(e){s.textContent="Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";wv.textContent="Nicht verfügbar";mv.textContent="Nicht verfügbar";}
   }
-  w.addEventListener("click",e=>{if(w.getAttribute("aria-disabled")==="true")e.preventDefault();});
-  m.addEventListener("click",e=>{if(m.classList.contains("unavailable")){e.preventDefault();s.textContent=document.documentElement.lang==="en"?"The Apple macOS build is still being prepared. The download will activate as soon as the DMG is published.":"Der Apple-macOS-Build wird noch erstellt. Sobald die DMG veröffentlicht ist, wird der Download aktiviert.";} });
+  w.addEventListener("click",e=>{if(w.getAttribute("aria-disabled")==="true"||!platformMatches("windows"))e.preventDefault();});
+  m.addEventListener("click",e=>{if(!platformMatches("macos")){e.preventDefault();return;}if(m.classList.contains("unavailable")){e.preventDefault();s.textContent=document.documentElement.lang==="en"?"The Apple macOS build is still being prepared. The download will activate as soon as the DMG is published.":"Der Apple-macOS-Build wird noch erstellt. Sobald die DMG veröffentlicht ist, wird der Download aktiviert.";} });
   refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 })();
 </script>
