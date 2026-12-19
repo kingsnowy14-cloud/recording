@@ -103,7 +103,7 @@ const server=http.createServer(async(req,res)=>{
       const state=crypto.randomBytes(24).toString("hex");
       const stateCookie=signValue({state,exp:Math.floor(Date.now()/1000)+600});
       const target=new URL("https://discord.com/oauth2/authorize");
-      target.search=new URLSearchParams({client_id:DISCORD_CLIENT_ID,response_type:"code",redirect_uri:DISCORD_REDIRECT_URI,scope:"identify",state}).toString();
+      target.search=new URLSearchParams({client_id:DISCORD_CLIENT_ID,response_type:"code",redirect_uri:DISCORD_REDIRECT_URI,scope:"identify guilds",state}).toString();
       return send(res,302,{"location":target.toString(),"set-cookie":"discord_oauth_state="+encodeURIComponent(stateCookie)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600","cache-control":"no-store"},"");
     }
     if(url.pathname==="/auth/discord/callback") {
@@ -120,6 +120,17 @@ const server=http.createServer(async(req,res)=>{
         const userResponse=await fetch("https://discord.com/api/v10/users/@me",{headers:{authorization:"Bearer "+tokenData.access_token}});
         const user=await userResponse.json();
         if(!userResponse.ok||!user.id) throw new Error("User lookup failed");
+        const [guildsResponse,inviteResponse]=await Promise.all([
+          fetch("https://discord.com/api/v10/users/@me/guilds",{headers:{authorization:"Bearer "+tokenData.access_token}}),
+          fetch("https://discord.com/api/v10/invites/fHVxUbWX94")
+        ]);
+        const guilds=await guildsResponse.json();
+        const invite=await inviteResponse.json();
+        if(!guildsResponse.ok||!Array.isArray(guilds)||!inviteResponse.ok||!invite.guild?.id) throw new Error("Discord server membership check failed");
+        if(!guilds.some(guild=>guild.id===invite.guild.id)) {
+          const denied='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Discord server required</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10131c;color:#f5f6fa;font:16px system-ui}.panel{max-width:440px;margin:24px;padding:36px;border:1px solid #34394b;border-radius:20px;background:#1a1f2d;text-align:center}a{display:inline-block;margin:10px;padding:13px 22px;border-radius:10px;background:#5865f2;color:white;text-decoration:none;font-weight:700}</style><main class="panel"><h1>Discord server membership required</h1><p>You must join the Discord server where KingSnowy Bot is installed before you can access this website.</p><a href="https://discord.gg/fHVxUbWX94">Join the Discord server</a><p><a href="/auth/discord">Check again</a></p></main></html>';
+          return send(res,403,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},denied);
+        }
         const session=signValue({id:user.id,username:user.global_name||user.username,avatar:user.avatar||null,exp:Math.floor(Date.now()/1000)+SESSION_MAX_AGE});
         return send(res,302,{"location":"/","set-cookie":[clearState,SESSION_COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+SESSION_MAX_AGE],"cache-control":"no-store"},"");
       } catch(error) {
