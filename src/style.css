@@ -605,3 +605,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
 /* Use natural sentence case throughout the application UI. */
 body,body *{text-transform:none!important;font-variant:normal}
+
+/* Full-bleed circular KSR artwork and polished, interactive coach overlay. */
+.orbit-core{overflow:hidden;padding:0;position:relative;background:#07172d}.orbit-core img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:saturate(1.08)}.orbit-core:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(145,220,255,.7),inset 0 -18px 28px rgba(1,10,24,.2);pointer-events:none}.creator-avatar{position:relative}.creator-avatar img{object-fit:cover}.coach-backdrop{pointer-events:none}.coach-spotlight{pointer-events:none;outline:1px solid rgba(135,226,255,.3);box-shadow:0 0 0 9999px rgba(2,8,18,.68),0 0 0 5px rgba(92,207,255,.12),0 0 34px rgba(73,199,255,.62)}.coach-arrow path{stroke:#8be3ff;stroke-width:3.5;stroke-dasharray:10 7;filter:drop-shadow(0 0 4px rgba(67,193,255,.75));animation:coachArrowFlow 1.2s linear infinite}@keyframes coachArrowFlow{to{stroke-dashoffset:-34}}.coach-card{backdrop-filter:blur(16px);border-color:rgba(139,227,255,.58)}.coach-tip{border-radius:0 9px 9px 0}.coach-card button{cursor:pointer}
