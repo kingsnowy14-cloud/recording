@@ -321,3 +321,13 @@ footer .mark,.creator-mark,.gate-logo{display:none!important}
 
 /* Small KSR icon beside the creator credit. */
 .creator-band .creator-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.creator-band .creator-title-icon{width:34px;height:34px;flex:0 0 34px;object-fit:contain;border-radius:7px;vertical-align:middle}
+
+
+/* Editorial layout: remove boxed text panels and let content sit directly on the page. */
+.home-news-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;}
+.home-news-grid article,.features article{padding:18px 0 0;background:transparent;border:0;border-top:1px solid rgba(119,166,205,.34);border-radius:0;box-shadow:none;min-height:0;}
+.home-news-grid article span,.features article .number{display:block;margin-bottom:12px;}
+.home-news-grid h3,.features article h3{margin:12px 0 8px;}
+.home-news-grid p,.features article p{max-width:48ch;}
+.language-gate{display:none!important;}
+@media(max-width:760px){.home-news-grid{grid-template-columns:1fr;gap:24px;}}
