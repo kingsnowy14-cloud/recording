@@ -153,7 +153,8 @@
     }
     document.getElementById("languageEN")?.classList.toggle("active",next==="en");
     document.getElementById("languageDE")?.classList.toggle("active",next==="de");
-    for(const a of document.querySelectorAll("a[href^=\"/\"]")){const raw=a.getAttribute("href");if(raw==="/en"||raw==="/de"||raw.startsWith("/latest-version"))continue;a.setAttribute("href","/"+next+(raw==="/"?"":raw));}
+    document.getElementById("languageEN")?.setAttribute("aria-pressed",String(next==="en"));
+    document.getElementById("languageDE")?.setAttribute("aria-pressed",String(next==="de"));
     const status=document.getElementById("releaseStatus");
     if(status)status.textContent=next==="en"?"Checking latest releases …":"Prüfe die neuesten Veröffentlichungen …";
   }
