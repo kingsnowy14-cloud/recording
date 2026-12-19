@@ -59,10 +59,10 @@ function registerHotkeys(next = hotkeys) {
     } catch (e) { send('hotkey-error', { key, message: e.message }); }
   }
 }
-function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = screen.getPrimaryDisplay().workArea; overlayWin.setBounds({ x: area.x + area.width - 360, y: area.y + area.height - 116, width: 340, height: 92 }); }
+function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = screen.getPrimaryDisplay().workArea; overlayWin.setBounds({ x: area.x, y: area.y, width: area.width, height: area.height }); }
 function createOverlayWindow() {
   const area = screen.getPrimaryDisplay().workArea;
-  overlayWin = new BrowserWindow({ width: 340, height: 92, x: area.x + area.width - 360, y: area.y + area.height - 116, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  overlayWin = new BrowserWindow({ width: area.width, height: area.height, x: area.x, y: area.y, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
