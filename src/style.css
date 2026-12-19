@@ -634,3 +634,9 @@ body,body *{text-transform:none!important;font-variant:normal}
 .editor-segment{border-left:3px solid #52d5ff}
 .editor-segment:nth-child(even){border-left-color:#72f0c4}
 .editor-segment button{white-space:nowrap}
+
+/* Tutorial thank-you screen and project links; use a clear solid arrow. */
+.coach-arrow path{stroke:#8be3ff;stroke-width:4;stroke-dasharray:none;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(67,193,255,.75));animation:none}
+.coach-project-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:22px 0}
+.coach-project-links a{display:block;padding:15px 17px;border:1px solid rgba(139,227,255,.35);border-radius:12px;background:rgba(44,144,195,.12);color:#b9e8ff;text-decoration:none;font-weight:650}
+.coach-project-links a:hover{border-color:#8be3ff;background:rgba(44,144,195,.22)}
