@@ -1,5 +1,6 @@
 const http = require("node:http");
 const crypto = require("node:crypto");
+const zlib = require("node:zlib");
 const fs = require("node:fs");
 const path = require("node:path");
 const sharp = require("sharp");
@@ -231,14 +232,19 @@ const server=http.createServer(async(req,res)=>{
     fs.readFile(file,(err,data)=>{
       if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");
       const stat=fs.statSync(file);
-      const etag=String.fromCharCode(34)+crypto.createHash("sha1").update(data).digest("hex")+String.fromCharCode(34);
-      const lastModified=stat.mtime.toUTCString();
       const versioned=rel==="styles.css"&&url.searchParams.has("v");
       const cacheControl=rel.endsWith(".html")?"no-cache":versioned?"public, max-age=31536000, immutable":"public, max-age=3600, stale-while-revalidate=86400";
-      const headers={"content-type":types[path.extname(file)]||"application/octet-stream","cache-control":cacheControl,"etag":etag,"last-modified":lastModified};
+      const ext=path.extname(file).toLowerCase();
+      const compressible=[".html",".css",".js",".svg"].includes(ext);
+      const useGzip=compressible&&(req.headers["accept-encoding"]||"").includes("gzip");
+      const body=useGzip?zlib.gzipSync(data,{level:6}):data;
+      const etag=String.fromCharCode(34)+crypto.createHash("sha1").update(body).digest("hex")+String.fromCharCode(34);
+      const lastModified=stat.mtime.toUTCString();
+      const headers={"content-type":types[ext]||"application/octet-stream","cache-control":cacheControl,"etag":etag,"last-modified":lastModified,"vary":"Accept-Encoding"};
+      if(useGzip)headers["content-encoding"]="gzip";
       if(req.headers["if-none-match"]===etag||(!req.headers["if-none-match"]&&req.headers["if-modified-since"]&&new Date(req.headers["if-modified-since"])>=stat.mtime)){res.writeHead(304,{...securityHeaders,...headers});return res.end();}
-      headers["content-length"]=data.length;
-      send(res,200,headers,req.method==="HEAD"?undefined:data);
+      headers["content-length"]=body.length;
+      send(res,200,headers,req.method==="HEAD"?undefined:body);
     });
   }catch(e){
     console.error("Website request failed:",e.stack||e.message);
