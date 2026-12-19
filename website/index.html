@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
-  <span class="edition">WINDOWS + macOS <b>·</b> KSR</span>
+  <span class="edition">WINDOWS + macOS <b>·</b> KSR</span><button class="language-switch" id="languageSwitch" type="button" aria-label="Switch website language">DE</button>
   <a class="side-update" id="latestUpdate" href="/download" aria-label="Betriebssystem für Download auswählen"><span class="side-update-label">APP DOWNLOAD</span><strong>WINDOWS / APPLE</strong><span class="side-update-arrow">↓</span></a>
 </header>
 <main>
@@ -79,7 +79,7 @@
       if(macVersion)macVersion.textContent=version;
       if(windowsButton){windowsButton.href=data.windowsAvailable?"/download/windows":"#";windowsButton.classList.toggle("unavailable",!data.windowsAvailable);windowsButton.setAttribute("aria-disabled",String(!data.windowsAvailable));windowsButton.setAttribute("aria-label",data.windowsAvailable?"Windows aktualisieren auf "+version:"Windows-Update noch nicht verfügbar");}
       if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));macButton.setAttribute("aria-label",data.macAvailable?"Apple macOS aktualisieren auf "+version:"Apple-macOS-Update noch nicht verfügbar");}
-      if(status)status.textContent=(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
+      if(window.ksrSetReleaseStatus)window.ksrSetReleaseStatus(data);
     }catch(error){
       if(status)status.textContent="Versionsstatus gerade nicht erreichbar. Bitte später erneut versuchen.";
       if(windowsVersion)windowsVersion.textContent="Download prüfen";
@@ -92,5 +92,78 @@
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshRelease();});
 })();
 </script>
-</body>
+
+<script>
+(() => {
+  const translations = {
+    en: {
+      ".side-update-label":"APP DOWNLOAD",".side-update strong":"WINDOWS / APPLE",
+      ".hero h1":"Your moment.<br><em>Your recording.</em>",
+      ".hero .intro":"KingSnowy Recording is your streamlined workspace for screen, window and audio recording. Save important moments with Instant Replay — simply, quickly and locally on your computer.",
+      ".download span":"Download the app",".download-note":"ONE DOWNLOAD PAGE WITH WINDOWS AND APPLE OPTIONS",
+      ".version-downloads > .eyebrow":"LATEST VERSIONS",
+      "#windowsVersionButton span":"WINDOWS UPDATE","#macVersionButton span":"APPLE macOS UPDATE",
+      ".uninstall-link":"Uninstall or remove KSR",
+      ".intro-band h2":"Less distraction.<br><em>More control over your content.</em>",
+      ".intro-band > p:last-child":"All your essential tools in one place, with an interface focused on what matters.",
+      ".features article:nth-child(1) h3":"Flexible recording",".features article:nth-child(1) p":"Capture your entire monitor, a single window or a custom area. Audio-only recording is also available.",
+      ".features article:nth-child(2) h3":"Instant Replay",".features article:nth-child(2) p":"Save the last 5 to 180 seconds with a single hotkey. The replay buffer runs during an active recording.",
+      ".features article:nth-child(3) h3":"Audio your way",".features article:nth-child(3) p":"Combine your microphone with optional Windows system audio and choose your preferred input device.",
+      ".features article:nth-child(4) h3":"Your media library",".features article:nth-child(4) p":"Clips and screenshots stay locally on your computer. Open files, show them in Explorer or delete them directly.",
+      ".features article:nth-child(5) h3":"Quick controls",".features article:nth-child(5) p":"Control recording, replay and the app window with global hotkeys. You can customize the shortcuts.",
+      ".features article:nth-child(6) h3":"Always within reach",".features article:nth-child(6) p":"When closed, KSR can stay active in the system tray. Videos are saved as WebM and screenshots as PNG.",
+      ".specs h2":"Get started.<br><em>Work locally.</em>",
+      ".spec-copy p:first-child":"A Windows installer is available. The macOS version is provided as a DMG and supports both Intel and Apple Silicon Macs.",
+      ".spec-copy p:nth-child(2)":"Your recordings and screenshots are stored directly on your computer — with no automatic cloud uploads.",
+      ".trust-line":"01　KSR DESKTOP APP　 ·　 MADE FOR CREATORS",
+      "footer > span:last-child":"CAPTURE WHAT MATTERS.　© KSR",
+      ".hero-art img":""
+    },
+    de: {
+      ".side-update-label":"APP-DOWNLOAD",
+      ".hero h1":"Dein Moment.<br><em>Deine Aufnahme.</em>",
+      ".hero .intro":"KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.",
+      ".download span":"App herunterladen",".download-note":"EINE DOWNLOAD-SEITE MIT WINDOWS- UND APPLE-AUSWAHL",
+      ".version-downloads > .eyebrow":"AKTUELLE VERSIONEN",
+      "#windowsVersionButton span":"WINDOWS-UPDATE","#macVersionButton span":"APPLE macOS-UPDATE",
+      ".uninstall-link":"KSR deinstallieren oder entfernen",
+      ".intro-band h2":"Weniger Ablenkung.<br><em>Mehr Kontrolle über deinen Content.</em>",
+      ".intro-band > p:last-child":"Alle wichtigen Werkzeuge an einem Ort – mit einer Oberfläche, die sich auf das Wesentliche konzentriert.",
+      ".features article:nth-child(1) h3":"Flexible Aufnahmen",".features article:nth-child(1) p":"Nimm deinen gesamten Monitor, ein einzelnes Fenster oder einen festgelegten Bildbereich auf. Auch reine Audioaufnahmen sind möglich.",
+      ".features article:nth-child(2) h3":"Instant Replay",".features article:nth-child(2) p":"Sichere die letzten 5 bis 180 Sekunden mit einem Tastendruck. Der Replay-Puffer läuft während einer aktiven Aufnahme.",
+      ".features article:nth-child(3) h3":"Audio nach Bedarf",".features article:nth-child(3) p":"Kombiniere dein Mikrofon mit optionalem Windows-Systemton und wähle das gewünschte Eingabegerät.",
+      ".features article:nth-child(4) h3":"Deine Mediathek",".features article:nth-child(4) p":"Clips und Screenshots bleiben lokal auf deinem PC. Öffne Dateien, zeige sie im Explorer oder lösche sie direkt.",
+      ".features article:nth-child(5) h3":"Schnelle Steuerung",".features article:nth-child(5) p":"Steuere Aufnahme, Replay und App-Fenster über globale Hotkeys. Die Tastenkürzel kannst du anpassen.",
+      ".features article:nth-child(6) h3":"Immer griffbereit",".features article:nth-child(6) p":"Beim Schließen bleibt KSR im Infobereich aktiv. Videos werden als WebM und Screenshots als PNG gespeichert.",
+      ".specs h2":"Einfach starten.<br><em>Lokal arbeiten.</em>",
+      ".spec-copy p:first-child":"Für Windows gibt es einen Installer. Die macOS-Version wird als DMG bereitgestellt und unterstützt Intel- und Apple-Silicon-Macs.",
+      ".spec-copy p:nth-child(2)":"Deine Aufnahmen und Screenshots werden direkt auf deinem Computer gespeichert – ohne automatische Cloud-Übertragung.",
+      ".trust-line":"01　KSR DESKTOP APP　 ·　 MADE FOR CREATORS",
+      "footer > span:last-child":"CAPTURE WHAT MATTERS.　© KSR"
+    }
+  };
+  const button=document.getElementById("languageSwitch");
+  let language="en";
+  function applyLanguage(next){
+    language=next;document.documentElement.lang=next;
+    for(const [selector,value] of Object.entries(translations[next])){
+      const el=document.querySelector(selector);if(el&&value)el.innerHTML=value;
+    }
+    button.textContent=next==="en"?"DE":"EN";
+    button.setAttribute("aria-label",next==="en"?"Switch website to German":"Switch website to English");
+    const status=document.getElementById("releaseStatus");
+    if(status)status.textContent=next==="en"?"Checking latest releases …":"Prüfe die neuesten Veröffentlichungen …";
+    refreshRelease();
+  }
+  button.addEventListener("click",()=>applyLanguage(language==="en"?"de":"en"));
+  window.ksrLanguage=()=>language;
+  window.ksrSetReleaseStatus=(data)=>{
+    const s=document.getElementById("releaseStatus");if(!s)return;
+    s.textContent=language==="en"
+      ?(data.windowsAvailable?"Windows available":"Windows installer unavailable")+" · "+(data.macAvailable?"Apple macOS available":"Apple macOS build not published yet")
+      :(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
+  };
+  applyLanguage("en");
+})();
+</script></body>
 </html>
