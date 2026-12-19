@@ -27,7 +27,8 @@ jobs:
           node --check src/preload.cjs
           node --check src/renderer.js
           node --check src/i18n.js
-          node --check src/i18n.js
+          node --check src/onboarding.js
+          node --check src/onboarding.js
       - name: Install dependencies
         run: npm install
       - name: Prepare app icon from the Recording app bucket
