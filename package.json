@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never",
-    "release": "electron-builder --win nsis --publish never"
+    "release": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --universal --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.6.2"
@@ -52,6 +53,25 @@
       "createStartMenuShortcut": true,
       "shortcutName": "KingSnowy Recording",
       "uninstallDisplayName": "KingSnowy Recording"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "KSR-macOS-${version}.${ext}",
+      "icon": "build/ksr-icon.png",
+      "identity": null
     }
   },
   "appId": "com.kingsnowy.ksr"
