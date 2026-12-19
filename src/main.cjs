@@ -42,7 +42,7 @@ function registerHotkeys(next = hotkeys) {
   }
 }
 function createOverlayWindow() {
-  overlayWin = new BrowserWindow({ width: 340, height: 92, x: 24, y: 24, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: true, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { contextIsolation: true, nodeIntegration: false } });
+  overlayWin = new BrowserWindow({ width: 340, height: 92, x: 24, y: 24, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: true, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
