@@ -71,10 +71,13 @@
       const configure=(button,versionNode,available,url,label)=>{
         if(versionNode)versionNode.textContent=version;
         if(!button)return;
-        button.disabled=!available;
-        button.classList.toggle("unavailable",!available);
-        button.setAttribute("aria-label",available?label+" "+version:label+" not yet available");
-        button.onclick=()=>{if(available&&allowPlatform(button===windowsButton?"windows":"macos"))window.location.assign(url);};
+        const target=button===windowsButton?"windows":"macos";
+        const matches=devicePlatform()===target;
+        button.disabled=!available||!matches;
+        button.classList.toggle("unavailable",!available||!matches);
+        button.setAttribute("aria-disabled",String(!available||!matches));
+        button.setAttribute("aria-label",available?(matches?label+" "+version:label+" is for "+target+" only"):label+" not yet available");
+        button.onclick=()=>{if(available&&matches&&allowPlatform(target))window.location.assign(url);};
       };
       configure(windowsButton,document.getElementById("edgeWindowsVersion"),!!data.windowsAvailable,"/download/windows","Windows update");
       const windowsLabel=windowsButton?.querySelector("span"),macLabel=macButton?.querySelector("span");
