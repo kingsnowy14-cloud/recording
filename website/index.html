@@ -15,8 +15,9 @@
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
   <span class="edition">WINDOWS + macOS <b>·</b> KSR</span><button class="language-switch" id="languageSwitch" type="button" aria-label="Switch website language">DE</button>
-  <a class="side-update" id="latestUpdate" href="/download" aria-label="Betriebssystem für Download auswählen"><span class="side-update-label">APP DOWNLOAD</span><strong>WINDOWS / APPLE</strong><span class="side-update-arrow">↓</span></a>
+  <a class="header-download" href="/download"><span>APP DOWNLOAD</span><b>↓</b></a>
 </header>
+<nav class="edge-updates" aria-label="Direct platform updates"><a class="edge-update edge-windows" id="edgeWindowsUpdate" href="/download/windows"><span>WINDOWS UPDATE</span><b id="edgeWindowsVersion">LATEST</b><i>↓</i></a><a class="edge-update edge-macos" id="edgeMacUpdate" href="/download/macos"><span>APPLE macOS UPDATE</span><b id="edgeMacVersion">LATEST</b><i>↓</i></a></nav>
 <main>
   <section class="hero">
     <div class="hero-copy">
@@ -77,8 +78,14 @@
       const version=data.version||"Version unbekannt";
       if(windowsVersion)windowsVersion.textContent=version;
       if(macVersion)macVersion.textContent=version;
-      if(windowsButton){windowsButton.href=data.windowsAvailable?"/download/windows":"#";windowsButton.classList.toggle("unavailable",!data.windowsAvailable);windowsButton.setAttribute("aria-disabled",String(!data.windowsAvailable));windowsButton.setAttribute("aria-label",data.windowsAvailable?"Windows aktualisieren auf "+version:"Windows-Update noch nicht verfügbar");}
-      if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));macButton.setAttribute("aria-label",data.macAvailable?"Apple macOS aktualisieren auf "+version:"Apple-macOS-Update noch nicht verfügbar");}
+      const edgeWindows=document.getElementById("edgeWindowsUpdate"),edgeMac=document.getElementById("edgeMacUpdate");
+      const edgeWindowsVersion=document.getElementById("edgeWindowsVersion"),edgeMacVersion=document.getElementById("edgeMacVersion");
+      if(edgeWindowsVersion)edgeWindowsVersion.textContent=version;
+      if(edgeMacVersion)edgeMacVersion.textContent=version;
+      if(edgeWindows){edgeWindows.href=data.windowsAvailable?"/download/windows":"#";edgeWindows.classList.toggle("unavailable",!data.windowsAvailable);edgeWindows.setAttribute("aria-disabled",String(!data.windowsAvailable));}
+      if(edgeMac){edgeMac.href=data.macAvailable?"/download/macos":"#";edgeMac.classList.toggle("unavailable",!data.macAvailable);edgeMac.setAttribute("aria-disabled",String(!data.macAvailable));}
+      if(windowsButton){windowsButton.href=data.windowsAvailable?"/download/windows":"#";windowsButton.classList.toggle("unavailable",!data.windowsAvailable);windowsButton.setAttribute("aria-disabled",String(!data.windowsAvailable));windowsButton.setAttribute("aria-label",data.windowsAvailable?"Windows update "+version:"Windows update not yet available");}
+      if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));macButton.setAttribute("aria-label",data.macAvailable?"Apple macOS update "+version:"Apple macOS update not yet available");}
       if(window.ksrSetReleaseStatus)window.ksrSetReleaseStatus(data);
     }catch(error){
       if(status)status.textContent=window.ksrLanguage&&window.ksrLanguage()==="en"?"Release status is temporarily unavailable. Please try again later.":"Versionsstatus gerade nicht erreichbar. Bitte später erneut versuchen.";
@@ -86,7 +93,7 @@
       if(macVersion)macVersion.textContent="Download prüfen";
     }
   }
-  for(const button of [windowsButton,macButton])button?.addEventListener("click",event=>{if(button.getAttribute("aria-disabled")==="true")event.preventDefault();});
+  for(const button of [windowsButton,macButton,document.getElementById("edgeWindowsUpdate"),document.getElementById("edgeMacUpdate")])button?.addEventListener("click",event=>{if(button.getAttribute("aria-disabled")==="true")event.preventDefault();});
   refreshRelease();
   window.setInterval(refreshRelease,5*60*1000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshRelease();});
@@ -102,7 +109,7 @@
       ".hero .intro":"KingSnowy Recording is your streamlined workspace for screen, window and audio recording. Save important moments with Instant Replay — simply, quickly and locally on your computer.",
       ".download span":"Download the app",".download-note":"ONE DOWNLOAD PAGE WITH WINDOWS AND APPLE OPTIONS",
       ".version-downloads > .eyebrow":"LATEST VERSIONS",
-      "#windowsVersionButton span":"WINDOWS UPDATE","#macVersionButton span":"APPLE macOS UPDATE",
+      "#windowsVersionButton span":"WINDOWS UPDATE","#macVersionButton span":"APPLE macOS UPDATE",\n      "#edgeWindowsUpdate span":"WINDOWS UPDATE","#edgeMacUpdate span":"APPLE macOS UPDATE",
       ".uninstall-link":"Uninstall or remove KSR",
       ".intro-band h2":"Less distraction.<br><em>More control over your content.</em>",
       ".intro-band > p:last-child":"All your essential tools in one place, with an interface focused on what matters.",
@@ -125,7 +132,7 @@
       ".hero .intro":"KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.",
       ".download span":"App herunterladen",".download-note":"EINE DOWNLOAD-SEITE MIT WINDOWS- UND APPLE-AUSWAHL",
       ".version-downloads > .eyebrow":"AKTUELLE VERSIONEN",
-      "#windowsVersionButton span":"WINDOWS-UPDATE","#macVersionButton span":"APPLE macOS-UPDATE",
+      "#windowsVersionButton span":"WINDOWS-UPDATE","#macVersionButton span":"APPLE macOS-UPDATE",\n      "#edgeWindowsUpdate span":"WINDOWS AKTUALISIEREN","#edgeMacUpdate span":"APPLE macOS AKTUALISIEREN",
       ".uninstall-link":"KSR deinstallieren oder entfernen",
       ".intro-band h2":"Weniger Ablenkung.<br><em>Mehr Kontrolle über deinen Content.</em>",
       ".intro-band > p:last-child":"Alle wichtigen Werkzeuge an einem Ort – mit einer Oberfläche, die sich auf das Wesentliche konzentriert.",
