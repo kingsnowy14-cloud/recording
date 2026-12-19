@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('rec', {
  setHotkeys:k=>ipcRenderer.invoke('hotkeys:set',k), minimize:()=>ipcRenderer.invoke('app:minimize'), toggleMaximize:()=>ipcRenderer.invoke('app:maximize-toggle'),
  hide:()=>ipcRenderer.invoke('app:hide'), show:()=>ipcRenderer.invoke('app:show'), quit:()=>ipcRenderer.invoke('app:quit'),
  listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data), saveMediaAs:data=>ipcRenderer.invoke('library:save-as',data),
- openMedia:p=>ipcRenderer.invoke('library:open',p), revealMedia:p=>ipcRenderer.invoke('library:reveal',p),
+ readMedia:p=>ipcRenderer.invoke('library:read',p), openMedia:p=>ipcRenderer.invoke('library:open',p), revealMedia:p=>ipcRenderer.invoke('library:reveal',p),
  deleteMedia:p=>ipcRenderer.invoke('library:delete',p), openFolder:k=>ipcRenderer.invoke('library:folder',k),
  checkUpdates:()=>ipcRenderer.invoke('update:check'), downloadUpdate:()=>ipcRenderer.invoke('update:download'), installUpdate:()=>ipcRenderer.invoke('update:install'),
  on:(channel,cb)=>{if(['hotkey-toggle','hotkey-replay','hotkey-show','hotkey-screenshot','hotkey-error','update:status','window:maximized','overlay:update'].includes(channel))ipcRenderer.on(channel,(_e,data)=>cb(data));}
