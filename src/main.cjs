@@ -15,7 +15,7 @@ autoUpdater.on('update-not-available', info => updateStatus('latest', { version:
 autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
 autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
 autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
-let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };
+let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };\nlet hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };\nlet hotkeyPressWindow = 450;\nconst hotkeyPressState = new Map();
 function send(channel, payload) { if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload); }
 function libraryDir(kind) {
   const base = kind === 'screenshots' ? app.getPath('pictures') : app.getPath('videos');
@@ -23,19 +23,34 @@ function libraryDir(kind) {
   fs.mkdirSync(dir, { recursive: true }); return dir;
 }
 function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'), 'hotkeys.json'), JSON.stringify(hotkeys, null, 2)); } catch (e) { console.error(e); } }
+function fireHotkey(channel) {
+  if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } return; }
+  if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
+  send(channel);
+}
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
   hotkeys = { ...hotkeys, ...next };
-  const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot']];
+  const entries = [[hotkeys.toggle, 'hotkey-toggle', 'toggle'], [hotkeys.replay, 'hotkey-replay', 'replay'], [hotkeys.show, 'hotkey-show', 'show'], [hotkeys.screenshot, 'hotkey-screenshot', 'screenshot']];
   const seen = new Set();
-  for (const [key, channel] of entries) {
+  for (const [key, channel, action] of entries) {
     if (!key || seen.has(key)) continue;
     seen.add(key);
     try {
       const registered = globalShortcut.register(key, () => {
-        if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } return; }
-        if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
-        send(channel);
+        const mode = hotkeyBehavior[action] || 'single';
+        if (mode === 'single') { fireHotkey(channel); return; }
+        const state = hotkeyPressState.get(action) || { count: 0, timer: null };
+        state.count += 1;
+        if (state.timer) clearTimeout(state.timer);
+        const required = mode === 'triple' ? 3 : 2;
+        if (state.count >= required) {
+          clearTimeout(state.timer); hotkeyPressState.delete(action); fireHotkey(channel); return;
+        }
+        state.timer = setTimeout(() => {
+          hotkeyPressState.delete(action);
+        }, Math.max(200, Math.min(1500, Number(hotkeyPressWindow) || 450)));
+        hotkeyPressState.set(action, state);
       });
       if (!registered) send('hotkey-error', { key, message: 'Diese Taste ist bereits belegt oder doppelt vergeben.' });
     } catch (e) { send('hotkey-error', { key, message: e.message }); }
@@ -66,7 +81,7 @@ function createTray() {
   tray.setToolTip('KingSnowy Recording · Ein Klick öffnet REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavior, ...next }; try { fs.writeFileSync(path.join(app.getPath('userData'), 'behavior.json'), JSON.stringify(appBehavior, null, 2)); } catch {} registerHotkeys(); if (!appBehavior.desktopOverlay) { overlayWin?.hide(); } return appBehavior; });
@@ -74,7 +89,7 @@ ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverla
 ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error('Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
-ipcMain.handle('hotkeys:set',(_e,k)=>{const values=[k?.toggle,k?.replay,k?.show,k?.screenshot].filter(Boolean);if(new Set(values).size!==values.length)throw Error('Bitte für jede Funktion eine andere Taste festlegen.');registerHotkeys(k);saveHotkeys();return hotkeys;});
+ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const values=[k?.toggle,k?.replay,k?.show,k?.screenshot].filter(Boolean);if(new Set(values).size!==values.length)throw Error('Bitte für jede Funktion eine andere Taste festlegen.');hotkeyBehavior={...hotkeyBehavior,...(data?.behavior||{})};hotkeyPressWindow=Math.max(200,Math.min(1500,Number(data?.pressWindow)||450));registerHotkeys(k);try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow};});
 ipcMain.handle('library:list',()=>['clips','screenshots'].flatMap(kind=>fs.readdirSync(libraryDir(kind),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>{const p=path.join(libraryDir(kind),x.name),st=fs.statSync(p);return{name:x.name,path:p,kind,size:st.size,modified:st.mtimeMs};})).sort((a,b)=>b.modified-a.modified));
 ipcMain.handle('library:save-as',async(_e,{name,bytes,kind})=>{const safe=path.basename(String(name||'Export.bin')).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g,'_');const ext=path.extname(safe).toLowerCase();const filters=ext==='.png'?[{name:'PNG-Bild',extensions:['png']}]:ext==='.jpg'||ext==='.jpeg'?[{name:'JPEG-Bild',extensions:['jpg','jpeg']}]:[{name:'Medien-Datei',extensions:[ext.replace('.','')||'webm','mp4','mov','mkv']}];const result=await dialog.showSaveDialog(win,{title:'Export speichern',defaultPath:safe,filters});if(result.canceled||!result.filePath)return{canceled:true};fs.writeFileSync(result.filePath,Buffer.from(bytes));return{name:path.basename(result.filePath),path:result.filePath,kind:kind||'clips',size:fs.statSync(result.filePath).size,modified:Date.now()};});
 ipcMain.handle('library:save',(_e,{kind,name,bytes})=>{if(!['clips','screenshots'].includes(kind))throw Error('Ungültiger Medientyp.');const safe=path.basename(String(name||'Aufnahme.bin')).replace(/[<>:"/\\|?*\x00-\x1F]/g,'_');const dir=libraryDir(kind);let target=path.join(dir,safe);if(fs.existsSync(target)){const ext=path.extname(safe),stem=path.basename(safe,ext);target=path.join(dir,stem+'-'+Date.now()+ext);}fs.writeFileSync(target,Buffer.from(bytes));return{name:path.basename(target),path:target,kind,size:fs.statSync(target).size,modified:Date.now()};});
