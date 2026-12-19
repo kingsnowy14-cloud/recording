@@ -224,3 +224,22 @@ input[type=checkbox]{width:21px;height:21px}
 
 /* Independent sidebar navigation scrolling */
 aside{min-height:0;overflow:hidden}.side-nav-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2875a8 transparent;padding:0 2px 12px}.side-nav-scroll::-webkit-scrollbar{width:6px}.side-nav-scroll::-webkit-scrollbar-thumb{background:#2875a8;border-radius:8px}.side-nav-scroll .nav{flex-shrink:0}.side-bottom{flex:0 0 auto}
+
+
+/* Restored settings pages with independent navigation and content scrolling. */
+.settings-side-nav{display:flex;flex-direction:column;gap:4px;padding:12px 4px 14px;margin:12px 0 0;border-top:1px solid #1c416b;min-height:0;max-height:min(48vh,520px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2875a8 transparent}
+.settings-side-nav.hidden{display:none}
+.settings-side-nav .nav-label{padding:0 10px 8px;flex:0 0 auto}
+.settings-side-btn{flex:0 0 auto;width:100%;min-height:39px;padding:9px 11px;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;color:#9eb8d4;font:600 12px/1.35 "Segoe UI",Arial,sans-serif;cursor:pointer}
+.settings-side-btn:hover{background:#102a49;border-color:#28527d;color:#eaf7ff}
+.settings-side-btn.active{background:linear-gradient(110deg,#124b79,#102b4b);border-color:#318fc5;color:#effaff;box-shadow:inset 3px 0 #4bcaff}
+.content{height:calc(100vh - 70px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2875a8 transparent}
+.settings-layout{display:block;height:min(62vh,680px);min-height:360px;overflow:hidden}
+.settings-panels{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 5px 12px 0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2875a8 transparent}
+.settings-panel{display:none!important;margin:0}
+.settings-panel.active{display:block!important}
+.settings-panels::-webkit-scrollbar,.settings-side-nav::-webkit-scrollbar,.content::-webkit-scrollbar{width:7px}
+.settings-panels::-webkit-scrollbar-thumb,.settings-side-nav::-webkit-scrollbar-thumb,.content::-webkit-scrollbar-thumb{background:#2875a8;border-radius:8px}
+.settings-side-nav::-webkit-scrollbar-track,.settings-panels::-webkit-scrollbar-track,.content::-webkit-scrollbar-track{background:transparent}
+@media(max-width:900px){.settings-side-nav{max-height:34vh}.settings-layout{height:56vh;min-height:300px}.content{height:calc(100vh - 70px)}}
+@media(max-width:620px){.settings-side-nav{max-height:32vh}.settings-side-btn{min-height:42px}.settings-layout{height:58vh;min-height:280px}.content{height:calc(100vh - 70px)}}
