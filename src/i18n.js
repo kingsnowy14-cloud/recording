@@ -8,6 +8,28 @@ const pairs = [
 ["Keine Quelle gefunden","No source found"],["Deine Stimme wird aufgenommen.","Your voice is being recorded."],["Aufnahme wird gespeichert","Saving recording"],["Speichern fehlgeschlagen: ","Save failed: "],["Bereit","Ready"],["Für die Live-Vorschau bitte Bildschirm oder Fenster auswählen.","Select a screen or window for the live preview."],["■ Vorschau stoppen","■ Stop preview"],[" · Noch nicht gespeichert"," · Not saved yet"],["Ordner","Folder"],["Noch keine Medien. Importiere etwas im Clip Studio oder erstelle eine Aufnahme. Gespeichert wird nur nach deinem Export.","No media yet. Import something in Clip Studio or create a recording. Files are saved only when you export."],["Noch keine zusätzlichen Schnitte – IN und OUT setzen und hinzufügen.","No extra cuts yet – set IN and OUT, then add a segment."],[" · Aktualisieren"," · Refresh"],["CAPTURE YOUR MOMENT","Capture your moment"],["WEBM · OPUS","Webm · opus"],["30 FPS","30 FPS"],["60 FPS","60 FPS"],["250 ms","250 ms"],["450 ms","450 ms"],["700 ms","700 ms"],["1,5 Sekunden","1.5 seconds"],["0,0 s","0.0 s"],
 ["Keine Quelle gefunden","No source found"]];
 pairs.push(["Startseite","Home"],["Willkommen bei KingSnowy Recording.","Welcome to KingSnowy Recording."],["Dein persönlicher Startpunkt für Aufnahmen, Clips und alles Neue.","Your home for recordings, clips and the latest updates."],["Geführtes Tutorial starten","Start guided tutorial"],["Direkt zur Aufnahme","Go to recording"],["Neu in KingSnowy Recording","What’s new in KingSnowy Recording"],["Wer steckt hinter KSR?","Who is behind KSR?"],["Vollständige Anleitung im Browser ↗","Open the full guide in your browser ↗"],["Tour erneut ansehen","Replay the guided tour"],["Interaktive Schritt-für-Schritt-Tour","Interactive step-by-step tour"],["Ein zentraler Startpunkt","One central home screen"],["Interaktives Website-Tutorial","Interactive website tutorial"],["Entwickler · Projektinitiator","Developer · Project creator"],["UNABHÄNGIGES PROJEKT","Independent project"],["KOSTENLOS","Free"],["Alles bereit.","Everything is ready."],["Du gibst den Moment vor.","You decide what matters."],["Starte mit einer geführten Tour. Wir zeigen dir direkt in der App, wo du klicken musst – Schritt für Schritt mit Markierungen und Pfeilen.","Start a guided tour. We will show you where to click in the app, step by step with highlights and arrows."],["DIE NEUESTEN ÄNDERUNGEN","Latest updates"],["Interaktive Schritt-für-Schritt-Tour","Interactive step-by-step tour"],["Markierungen, Pfeile und klare Hinweise führen dich direkt zu den richtigen Schaltflächen.","Highlights, arrows and clear tips guide you to the right controls."],["Aufnahme, Neuigkeiten, Hilfe und Informationen über das Projekt sind jetzt auf einer Startseite erreichbar.","Recording, updates, help and project information are now together on one home screen."],["Die Anleitung erklärt die wichtigsten Schritte auch ohne geöffnete Desktop-App.","The guide explains the key steps even when the desktop app is not open."],["KingSnowy Recording ist ein unabhängiges, kostenloses Desktop-Projekt. Es wird von KingSnowy entwickelt, damit Bildschirmaufnahmen, Audio und Clips in einem übersichtlichen Workspace zusammenkommen. Danke, dass du KingSnowy Recording ausprobierst und mit Feedback besser machst.","KingSnowy Recording is a free, independent desktop project created by KingSnowy to bring screen recording, audio and clips together in one clear workspace. Thanks for trying KingSnowy Recording and helping improve it with your feedback."],["Tour überspringen","Skip tour"],["FERTIG","Done"],["WHAT’S NEW","Neuigkeiten"],["ABOUT THE CREATOR","Über den entwickler"],["KINGSNOWY RECORDING · KSR","Kingsnowy recording · KSR"],["DEIN WORKSPACE · DEINE MOMENTE","Your workspace · your moments"],["WIRD GELADEN","Loading"],["DIE NEUESTEN ÄNDERUNGEN","Latest updates"],["ENTWICKLER · PROJEKTINITIATOR","Developer · project creator"],["NEU","New"]);
+pairs.push(
+  ["Einstellungen","Settings"],
+  ["Allgemein","General"],
+  ["Sprache","Language"],
+  ["Aufnahme schnell einrichten","Quick recording setup"],
+  ["Deine Standardoptionen","Your default options"],
+  ["Aufnahme-Standard","Recording defaults"],
+  ["Presets","Presets"],
+  ["Audio-Mixer","Audio mixer"],
+  ["Für Aufnahme & Replay","For recording & replay"],
+  ["Aufnahmeformat","Recording format"],
+  ["Clip-Buffer","Clip buffer"],
+  ["Globale Hotkeys","Global hotkeys"],
+  ["Global · auch bei geschlossenem Fenster","Global · even when the window is hidden"],
+  ["Lokale Dateien","Local files"],
+  ["Dein PC","Your PC"],
+  ["App-Sprache","App language"],
+  ["App-Sprache","Application language"],
+  ["Sprache für die gesamte App auswählen.","Choose the language used throughout KingSnowy Recording."],
+  ["Wenn das App-Fenster geschlossen ist","When the app window is closed"],
+  ["Hintergrundbetrieb","Background behavior"]
+);
 const dictionaries = {
   en: Object.fromEntries(pairs),
   de: Object.fromEntries(pairs.map(([de,en]) => [en,de]))
