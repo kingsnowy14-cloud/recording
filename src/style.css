@@ -349,3 +349,13 @@ aside{width:226px;min-height:0}
 .settings-side-nav{max-height:min(52vh,620px)}
 @media(max-width:900px){main{height:auto;min-height:calc(100vh - 70px)}.content{height:auto;padding:24px 18px}.settings-layout{height:60vh;min-height:340px}}
 @media(max-width:620px){main{height:auto}.content{padding:18px 12px}.mode{min-height:112px;padding:14px}.panel{padding:14px}.settings-layout{height:58vh;min-height:300px}}
+
+
+/* Clear live microphone level meter in the standalone voice recorder. */
+.audio-level-wrap{grid-column:1/-1;background:#081a2e;border:1px solid #285071;border-radius:11px;padding:14px 16px}
+.audio-level-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;color:#e8f5ff;font-size:12px}
+.audio-level-head span{font-size:11px;color:#9ec3df}
+.audio-level-track{height:13px;border-radius:99px;background:#142b43;border:1px solid #2d5576;overflow:hidden}
+.audio-level-fill{width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#35bd92,#8bdb74,#ffca67);transition:width .08s linear}
+.audio-recorder-settings{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:720px){.audio-level-head{align-items:flex-start;flex-direction:column}}
