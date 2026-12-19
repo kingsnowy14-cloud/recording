@@ -3,7 +3,7 @@ const hotkeyTextSources=new WeakMap();
 let activeHotkeyLabels={toggle:'F8',replay:'F9',show:'F10',screenshot:'F12'};
 function refreshHotkeyText(){
  const defaults={F8:activeHotkeyLabels.toggle,F9:activeHotkeyLabels.replay,F10:activeHotkeyLabels.show,F12:activeHotkeyLabels.screenshot};
- const replace=value=>String(value).replace(/\\bF(?:8|9|10|12)\\b/g,token=>defaults[token]||token);
+ const replace=value=>String(value).replace(/\bF(?:8|9|10|12)\b/g,token=>defaults[token]||token);
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;
  while((node=walker.nextNode())){
