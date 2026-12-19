@@ -162,7 +162,7 @@ window.rec.setBehavior({}).then(saved=>{const b={...behaviorDefaults,...saved};$
  function lang(){return window.KSRI18n?.language==='de'?'de':'en';}
  function render(){
   const item=steps[step],l=lang();
-  $t('tutorialKicker').textContent=(l==='de'?'KSR · EINSTIEG':'KSR · GETTING STARTED');
+  $t('tutorialKicker').textContent=(l==='de'?'KSR · Einstieg':'KSR · Getting started');
   $t('tutorialTitle').textContent=item.title;$t('tutorialBody').textContent=item.body;$t('tutorialTip').textContent=item.tip;
   $t('tutorialProgress').innerHTML=steps.map((_,i)=>'<i class="'+(i<=step?'active':'')+'"></i>').join('');
   $t('tutorialBack').textContent=l==='de'?'Zurück':'Back';
