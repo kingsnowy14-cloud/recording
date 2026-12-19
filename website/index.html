@@ -15,7 +15,7 @@
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
   <span class="edition">WINDOWS + macOS <b>·</b> KSR</span>
-  <a class="side-update" id="latestUpdate" href="/download/windows" aria-label="Neueste Version herunterladen"><span class="side-update-label">NEUESTE VERSION</span><strong id="latestVersion">Version wird geladen …</strong><span class="side-update-arrow">↓</span></a>
+  <a class="side-update" id="latestUpdate" href="/download" aria-label="Betriebssystem für Download auswählen"><span class="side-update-label">NEUESTE VERSION</span><strong id="latestVersion">Version wird geladen …</strong><span class="side-update-arrow">↓</span></a>
 </header>
 <main>
   <section class="hero">
@@ -23,10 +23,14 @@
       <p class="eyebrow"><span></span> SCREEN CAPTURE / INSTANT REPLAY</p>
       <h1>Dein Moment.<br><em>Deine Aufnahme.</em></h1>
       <p class="intro">KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.</p>
-      <a class="download" href="/download/windows"><span>Windows-Version herunterladen</span><b>↓</b></a>
-      <p class="download-note">WINDOWS · INSTALLER · LOKALE SPEICHERUNG</p>
-      <a class="download mac-download" id="macDownload" href="/download/macos" hidden><span>macOS-Version herunterladen</span><b>↓</b></a>
-      <p class="download-note" id="releaseStatus" aria-live="polite">Prüfe die neuesten Veröffentlichungen …</p>
+      <a class="download" href="/download"><span>App herunterladen</span><b>↓</b></a>
+      <p class="download-note">WINDOWS ODER APPLE MACOS AUSWÄHLEN</p>
+      <section class="version-downloads" aria-label="Aktuelle Downloads">
+        <p class="eyebrow">AKTUELLE VERSION</p>
+        <a class="version-download" id="windowsVersionButton" href="/download/windows"><span>WINDOWS</span><strong id="windowsVersion">Version wird geladen …</strong><b>↓</b></a>
+        <a class="version-download" id="macVersionButton" href="/download/macos"><span>APPLE macOS</span><strong id="macVersion">Prüfe Version …</strong><b>↓</b></a>
+        <p class="download-note" id="releaseStatus" aria-live="polite">Prüfe die neuesten Veröffentlichungen …</p>
+      </section>
       <a class="uninstall-link" href="/uninstall">KSR deinstallieren oder entfernen</a>
       <div class="trust-line"><span>01</span> KSR DESKTOP APP <i></i> MADE FOR CREATORS</div>
     </div>
@@ -60,23 +64,29 @@
 <footer><a class="wordmark" href="/"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a><span>CAPTURE WHAT MATTERS. <b>© KSR</b></span></footer>
 <script>
 (() => {
-  const update=document.getElementById("latestUpdate");
-  const version=document.getElementById("latestVersion");
-  const mac=document.getElementById("macDownload");
+  const windowsButton=document.getElementById("windowsVersionButton");
+  const windowsVersion=document.getElementById("windowsVersion");
+  const macButton=document.getElementById("macVersionButton");
+  const macVersion=document.getElementById("macVersion");
   const status=document.getElementById("releaseStatus");
   async function refreshRelease(){
     try{
       const response=await fetch("/latest-version?ts="+Date.now(),{cache:"no-store"});
       if(!response.ok)throw new Error("Release-Prüfung fehlgeschlagen");
       const data=await response.json();
-      if(data.version&&version){version.textContent=data.version;update.href="/download/windows";update.setAttribute("aria-label","KingSnowy Recording "+data.version+" herunterladen");}
-      if(mac){mac.hidden=!data.macAvailable;if(data.macAvailable)mac.href="/download/macos";}
-      if(status)status.textContent=data.macAvailable?"Aktuelle Version "+(data.version||"")+" · Windows und macOS verfügbar":"Aktuelle Version "+(data.version||"")+" · Windows verfügbar · macOS-Build wird vorbereitet";
+      const version=data.version||"Version unbekannt";
+      if(windowsVersion)windowsVersion.textContent=version;
+      if(macVersion)macVersion.textContent=version;
+      if(windowsButton){windowsButton.href=data.windowsAvailable?"/download/windows":"#";windowsButton.classList.toggle("unavailable",!data.windowsAvailable);windowsButton.setAttribute("aria-disabled",String(!data.windowsAvailable));}
+      if(macButton){macButton.href=data.macAvailable?"/download/macos":"#";macButton.classList.toggle("unavailable",!data.macAvailable);macButton.setAttribute("aria-disabled",String(!data.macAvailable));}
+      if(status)status.textContent=(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
     }catch(error){
-      if(status)status.textContent="Versionsstatus gerade nicht erreichbar. Die Download-Links prüfen beim Öffnen die neueste Veröffentlichung.";
-      if(version&&version.textContent==="Version wird geladen …")version.textContent="Downloads";
+      if(status)status.textContent="Versionsstatus gerade nicht erreichbar. Bitte später erneut versuchen.";
+      if(windowsVersion)windowsVersion.textContent="Download prüfen";
+      if(macVersion)macVersion.textContent="Download prüfen";
     }
   }
+  for(const button of [windowsButton,macButton])button?.addEventListener("click",event=>{if(button.getAttribute("aria-disabled")==="true")event.preventDefault();});
   refreshRelease();
   window.setInterval(refreshRelease,5*60*1000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshRelease();});
