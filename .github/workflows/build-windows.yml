@@ -34,7 +34,9 @@ jobs:
           New-Item -ItemType Directory -Force build | Out-Null
           Invoke-WebRequest -Uri 'https://rec-studio-media-api-production.up.railway.app/api/icon?v=1.0.9' -OutFile 'build/ksr-icon.png'
           if ((Get-Item 'build/ksr-icon.png').Length -lt 1000) { throw 'Bucket app icon could not be downloaded' }
-          node -e "require('png-to-ico')('build/ksr-icon.png').then(b=>require('fs').writeFileSync('build/icon.ico',b))"
+          npm install --no-save pngjs
+          node -e "const fs=require('fs');const {PNG}=require('pngjs');const src=PNG.sync.read(fs.readFileSync('build/ksr-icon.png'));const size=256;const out=new PNG({width:size,height:size});const scale=Math.min(size/src.width,size/src.height);const w=Math.round(src.width*scale),h=Math.round(src.height*scale),ox=Math.floor((size-w)/2),oy=Math.floor((size-h)/2);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const sx=Math.min(src.width-1,Math.floor(x/scale)),sy=Math.min(src.height-1,Math.floor(y/scale));src.data.copy(out.data,((oy+y)*size+ox+x)*4,(sy*src.width+sx)*4,(sy*src.width+sx)*4+4)}fs.writeFileSync('build/ksr-icon-square.png',PNG.sync.write(out));"
+          node -e "require('png-to-ico')('build/ksr-icon-square.png').then(b=>require('fs').writeFileSync('build/icon.ico',b))"
       - name: Verify updater dependency
         run: npm ls electron-updater --depth=0
       - name: Build Windows installer
