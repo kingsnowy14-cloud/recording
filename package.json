@@ -74,7 +74,8 @@
       "extendInfo": {
         "NSMicrophoneUsageDescription": "KingSnowy Recording benötigt Zugriff auf dein Mikrofon für Audioaufnahmen.",
         "NSScreenCaptureUsageDescription": "KingSnowy Recording benötigt Bildschirmaufnahme-Zugriff, um deinen Bildschirm oder Fenster aufzuzeichnen."
-      }
+      },
+      "icon": "build/icon.icns"
     }
   },
   "appId": "com.kingsnowy.ksr"
