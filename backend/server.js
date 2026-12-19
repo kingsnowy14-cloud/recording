@@ -12,7 +12,7 @@ const server=http.createServer(async(req,res)=>{
 
  if(url.pathname==="/api/watermark"&&req.method==="GET"){
   if(!s3){res.writeHead(503,cors);return res.end("Image storage unavailable");}
-  try{const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:"desktop/watermark"}));res.writeHead(200,{...cors,"content-type":obj.ContentType||"image/png","cache-control":"no-store"});obj.Body.pipe(res);return;}catch(e){res.writeHead(404,cors);return res.end("No watermark uploaded");}
+  for(const key of ["desktop/watermark.png","desktop/watermark.webp","desktop/watermark.jpg","desktop/watermark.jpeg","desktop/watermark"]){try{const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_APP_BUCKET,Key:key}));const ext=key.split(".").pop().toLowerCase();const type=obj.ContentType||({png:"image/png",webp:"image/webp",jpg:"image/jpeg",jpeg:"image/jpeg"}[ext]||"image/png");res.writeHead(200,{...cors,"content-type":type,"cache-control":"no-store"});obj.Body.pipe(res);return;}catch{}}res.writeHead(404,cors);return res.end("No watermark uploaded");
  }
  if(url.pathname==="/api/icon"){
   if(!s3){res.writeHead(503);return res.end("Image storage unavailable");}
