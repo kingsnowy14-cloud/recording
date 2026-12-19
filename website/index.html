@@ -109,7 +109,8 @@
       ".hero .intro":"KingSnowy Recording is your streamlined workspace for screen, window and audio recording. Save important moments with Instant Replay — simply, quickly and locally on your computer.",
       ".download span":"Download the app",".download-note":"ONE DOWNLOAD PAGE WITH WINDOWS AND APPLE OPTIONS",
       ".version-downloads > .eyebrow":"LATEST VERSIONS",
-      "#windowsVersionButton span":"WINDOWS UPDATE","#macVersionButton span":"APPLE macOS UPDATE",\n      "#edgeWindowsUpdate span":"WINDOWS UPDATE","#edgeMacUpdate span":"APPLE macOS UPDATE",
+      "#windowsVersionButton span":"WINDOWS UPDATE","#macVersionButton span":"APPLE macOS UPDATE",
+      "#edgeWindowsUpdate span":"WINDOWS UPDATE","#edgeMacUpdate span":"APPLE macOS UPDATE",
       ".uninstall-link":"Uninstall or remove KSR",
       ".intro-band h2":"Less distraction.<br><em>More control over your content.</em>",
       ".intro-band > p:last-child":"All your essential tools in one place, with an interface focused on what matters.",
@@ -132,7 +133,8 @@
       ".hero .intro":"KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.",
       ".download span":"App herunterladen",".download-note":"EINE DOWNLOAD-SEITE MIT WINDOWS- UND APPLE-AUSWAHL",
       ".version-downloads > .eyebrow":"AKTUELLE VERSIONEN",
-      "#windowsVersionButton span":"WINDOWS-UPDATE","#macVersionButton span":"APPLE macOS-UPDATE",\n      "#edgeWindowsUpdate span":"WINDOWS AKTUALISIEREN","#edgeMacUpdate span":"APPLE macOS AKTUALISIEREN",
+      "#windowsVersionButton span":"WINDOWS-UPDATE","#macVersionButton span":"APPLE macOS-UPDATE",
+      "#edgeWindowsUpdate span":"WINDOWS AKTUALISIEREN","#edgeMacUpdate span":"APPLE macOS AKTUALISIEREN",
       ".uninstall-link":"KSR deinstallieren oder entfernen",
       ".intro-band h2":"Weniger Ablenkung.<br><em>Mehr Kontrolle über deinen Content.</em>",
       ".intro-band > p:last-child":"Alle wichtigen Werkzeuge an einem Ort – mit einer Oberfläche, die sich auf das Wesentliche konzentriert.",
@@ -169,7 +171,8 @@
       ?(data.windowsAvailable?"Windows available":"Windows installer unavailable")+" · "+(data.macAvailable?"Apple macOS available":"Apple macOS build not published yet")
       :(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
   };
-  let initialLanguage="en";try{initialLanguage=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}\n  applyLanguage(initialLanguage);
+  let initialLanguage="en";try{initialLanguage=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}
+  applyLanguage(initialLanguage);
 })();
 </script></body>
 </html>
