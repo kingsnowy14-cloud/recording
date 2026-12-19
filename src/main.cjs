@@ -91,7 +91,7 @@ ipcMain.handle('library:open',(_e,p)=>shell.openPath(p));
 ipcMain.handle('library:reveal',(_e,p)=>shell.showItemInFolder(p));
 ipcMain.handle('library:delete',(_e,p)=>{const roots=['clips','screenshots'].map(k=>libraryDir(k));const resolved=path.resolve(p);if(!roots.some(d=>resolved.startsWith(d+path.sep)))throw Error('Ungültiger Speicherpfad.');if(fs.existsSync(resolved))fs.unlinkSync(resolved);return true;});
 ipcMain.handle('library:folder',(_e,kind)=>shell.openPath(libraryDir(kind)));
-ipcMain.handle('app:minimize',()=>win?.minimize());ipcMain.handle('app:maximize-toggle',()=>{if(win?.isMaximized())win.unmaximize();else win?.maximize();});ipcMain.handle('app:hide',()=>win?.hide());ipcMain.handle('app:show',()=>{win?.show();win?.focus();});ipcMain.handle('app:quit',()=>{isQuitting=true;app.quit();});
+ipcMain.handle('app:minimize',()=>win?.minimize());ipcMain.handle('app:maximize-toggle',()=>{if(win?.isMaximized())win.unmaximize();else win?.maximize();});ipcMain.handle('app:hide',()=>{if(appBehavior.closeToTray)win?.hide();else{isQuitting=true;app.quit();}});ipcMain.handle('app:show',()=>{win?.show();win?.focus();});ipcMain.handle('app:quit',()=>{isQuitting=true;app.quit();});
 
 ipcMain.handle('update:check',async()=>{if(!app.isPackaged){updateStatus('dev');return{status:'dev'};}try{await autoUpdater.checkForUpdates();return{status:'checking'};}catch(e){updateStatus('error',{message:e.message});return{status:'error',message:e.message};}});
 ipcMain.handle('update:download',async()=>{try{await autoUpdater.downloadUpdate();return{status:'downloading'};}catch(e){updateStatus('error',{message:e.message});return{status:'error',message:e.message};}});
