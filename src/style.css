@@ -676,3 +676,15 @@ input,select,textarea{accent-color:var(--ksr-accent)}
 .coach-project-links a{transition:transform .16s ease,border-color .16s ease,background .16s ease}
 .coach-project-links a:hover{transform:translateY(-2px)}
 @media(max-width:720px){.heading{margin-bottom:18px}.panel{border-radius:12px}.toast{left:12px;right:12px;bottom:12px;max-width:none}}
+
+/* Responsive tutorial sizing and a clear, straight arrow. */
+.coach-card{width:min(760px,calc(100vw - 32px));padding:clamp(16px,2.8vw,32px);transition:top .22s ease,bottom .22s ease,max-height .22s ease;overscroll-behavior:contain}
+.coach-card h2{font-size:clamp(20px,2.5vw,32px);line-height:1.2;margin:clamp(8px,1.4vw,16px) 0}
+.coach-card>p,.coach-language-picker p,#coachThanksBody{font-size:clamp(13px,1.25vw,16px);line-height:1.6}
+.coach-tip{font-size:clamp(11px,1.05vw,13px);line-height:1.55;padding:clamp(9px,1.3vw,14px)}
+.coach-step-count,.coach-card-top{font-size:clamp(9px,.9vw,11px)}
+.coach-controls{margin-top:clamp(12px,1.8vw,22px)}
+.coach-controls button{min-width:clamp(86px,11vw,120px);min-height:42px}
+.coach-arrow path{stroke:#8be3ff;stroke-width:3;stroke-dasharray:none;animation:none}
+@media(max-height:700px){.coach-card{padding:14px 18px}.coach-card h2{font-size:clamp(18px,2vw,25px);margin:7px 0}.coach-card>p,.coach-language-picker p,#coachThanksBody{font-size:12px;line-height:1.45}.coach-tip{font-size:11px;line-height:1.4;margin-top:8px;padding:8px 10px}.coach-progress{margin:8px 0}.coach-controls{margin-top:10px}.coach-skip{margin-top:6px}}
+@media(max-width:560px){.coach-card{width:calc(100vw - 20px);padding:14px}.coach-card h2{font-size:21px}.coach-language-picker h2{font-size:24px}.coach-language-actions{margin-top:14px}.coach-language-actions button{min-height:46px}}
