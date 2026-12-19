@@ -444,3 +444,5 @@ input[type=range]{accent-color:#4bcaff}
 @media(max-width:620px){.editor-timecode{width:100%;margin-left:0}.editor-segments-head{align-items:flex-start;flex-direction:column}.editor-segment{flex-wrap:wrap}.editor-segment span{flex-basis:100%}}
 
 .hotkey-behavior{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.hotkey-behavior .panel-head{margin-bottom:10px}.hotkey-behavior select{min-width:190px;max-width:220px}
+
+.settings-panel[data-settings-panel="language"] .setting-row{align-items:center}.settings-panel[data-settings-panel="language"] select{min-width:180px}
