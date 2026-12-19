@@ -446,3 +446,16 @@ input[type=range]{accent-color:#4bcaff}
 .hotkey-behavior{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.hotkey-behavior .panel-head{margin-bottom:10px}.hotkey-behavior select{min-width:190px;max-width:220px}
 
 .settings-panel[data-settings-panel="language"] .setting-row{align-items:center}.settings-panel[data-settings-panel="language"] select{min-width:180px}
+
+/* Clearer settings hierarchy and comfortable controls */
+.quick-settings{padding:22px;border-color:#4b4c42;background:linear-gradient(145deg,#292a24,#20211d)}
+.quick-grid label{gap:9px;color:#d4d0c4;font-size:13px}
+.quick-grid select{min-height:50px;border-color:#66675a;background:#171813;color:#f5f2e9}
+.settings-side-btn{min-height:44px;font-size:13px;padding:10px 12px}
+.setting-row{gap:22px;padding:16px 2px}
+.setting-row b{font-size:13px;line-height:1.4}
+.setting-row small{font-size:12px;line-height:1.5;max-width:620px}
+.setting-row select{min-height:46px}
+.settings-note{font-size:12px;line-height:1.65;padding:14px 15px}
+.settings-panel .panel{padding:22px}
+@media(max-width:850px){.setting-row{gap:12px}.setting-row>span:first-child{flex:1}.setting-row select{max-width:48%}}
