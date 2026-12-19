@@ -481,7 +481,7 @@ input[type=range]{accent-color:#4bcaff}
 @media(max-width:600px){.tutorial-modal{padding:22px}.tutorial-modal>p{min-height:120px}.tutorial-footer{align-items:flex-start;flex-direction:column}}
 
 
-/* REC Studio visual system refresh — cohesive, restrained desktop-product styling */
+/* KingSnowy Recording visual system refresh — cohesive, restrained desktop-product styling */
 :root{
  --ksr-bg:#080f1b;--ksr-surface:#101b2b;--ksr-surface-2:#142338;--ksr-surface-3:#192b42;
  --ksr-border:#263b55;--ksr-border-strong:#35516f;--ksr-text:#edf4fc;--ksr-muted:#91a5bd;
@@ -608,3 +608,21 @@ body,body *{text-transform:none!important;font-variant:normal}
 
 /* Full-bleed circular KSR artwork and polished, interactive coach overlay. */
 .orbit-core{overflow:hidden;padding:0;position:relative;background:#07172d}.orbit-core img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:saturate(1.08)}.orbit-core:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(145,220,255,.7),inset 0 -18px 28px rgba(1,10,24,.2);pointer-events:none}.creator-avatar{position:relative}.creator-avatar img{object-fit:cover}.coach-backdrop{pointer-events:none}.coach-spotlight{pointer-events:none;outline:1px solid rgba(135,226,255,.3);box-shadow:0 0 0 9999px rgba(2,8,18,.68),0 0 0 5px rgba(92,207,255,.12),0 0 34px rgba(73,199,255,.62)}.coach-arrow path{stroke:#8be3ff;stroke-width:3.5;stroke-dasharray:10 7;filter:drop-shadow(0 0 4px rgba(67,193,255,.75));animation:coachArrowFlow 1.2s linear infinite}@keyframes coachArrowFlow{to{stroke-dashoffset:-34}}.coach-card{backdrop-filter:blur(16px);border-color:rgba(139,227,255,.58)}.coach-tip{border-radius:0 9px 9px 0}.coach-card button{cursor:pointer}
+
+/* KingSnowy Recording: expanded full-screen first-run tutorial */
+.coach-backdrop{position:fixed;inset:0;z-index:1000;pointer-events:none}
+.coach-card{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(900px,calc(100vw - 64px));max-height:calc(100vh - 64px);overflow:auto;padding:clamp(26px,4vw,48px);border-radius:24px;box-shadow:0 30px 110px #000b,0 0 0 1px #8be3ff22;pointer-events:auto}
+.coach-card h2{font-size:clamp(27px,3vw,38px);line-height:1.16;margin:16px 0 14px}
+.coach-card>p{font-size:16px;line-height:1.85;max-width:780px}
+.coach-tip{font-size:14px;line-height:1.8;padding:16px 18px;margin-top:22px}
+.coach-progress{gap:4px;margin:18px 0 14px}
+.coach-progress i{height:5px}
+.coach-controls{margin-top:24px}
+.coach-controls button{min-width:132px;min-height:46px;font-size:13px}
+.coach-skip{font-size:12px;margin-top:16px}
+.coach-language-picker{padding:24px 0 8px}
+.coach-language-picker h2{font-size:clamp(32px,4vw,48px);margin:18px 0 12px}
+.coach-language-picker p{font-size:17px;line-height:1.8;max-width:680px}
+.coach-language-actions{gap:16px;margin-top:30px}
+.coach-language-actions button{min-width:180px;min-height:58px;font-size:16px}
+@media(max-width:700px){.coach-card{width:calc(100vw - 24px);max-height:calc(100vh - 24px);padding:22px}.coach-card>p{font-size:14px}.coach-language-actions{flex-direction:column}.coach-language-actions button{width:100%}}
