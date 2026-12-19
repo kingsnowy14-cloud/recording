@@ -322,3 +322,30 @@ select option{background:#0b1d32;color:#f0f8ff}
 
 .mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:720px){.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Expanded desktop layout: use the available window instead of leaving dead space. */
+html,body{width:100%;min-width:0;min-height:100%;margin:0}
+.shell{width:100%;min-height:100vh}
+main{min-height:calc(100vh - 70px);height:calc(100vh - 70px)}
+aside{width:226px;min-height:0}
+.content{flex:1;min-width:0;max-width:none;width:auto;height:100%;margin:0;padding:clamp(24px,3vw,48px) clamp(22px,3vw,52px);overflow-y:auto}
+.page{width:100%;max-width:1580px;margin:0 auto}
+.heading h1{font-size:clamp(30px,2.7vw,40px)}
+.heading p{font-size:15px}
+.mode-grid{gap:14px;margin-bottom:18px}
+.mode{min-height:138px;padding:20px}
+.mode b{font-size:14px}
+.mode small{font-size:12px}
+.panel{padding:20px;margin-bottom:16px}
+.two-col{gap:16px}
+.preview-panel{min-height:220px}
+.capture-preview{max-height:min(42vh,480px);min-height:180px}
+.preview-hint{min-height:160px;display:grid;place-items:center;text-align:center}
+.control-bar{padding:20px;margin-top:18px}
+.primary,.secondary{min-height:44px;font-size:13px}
+.settings-layout{height:min(68vh,780px);min-height:420px}
+.settings-panels{padding-right:10px}
+.settings-side-nav{max-height:min(52vh,620px)}
+@media(max-width:900px){main{height:auto;min-height:calc(100vh - 70px)}.content{height:auto;padding:24px 18px}.settings-layout{height:60vh;min-height:340px}}
+@media(max-width:620px){main{height:auto}.content{padding:18px 12px}.mode{min-height:112px;padding:14px}.panel{padding:14px}.settings-layout{height:58vh;min-height:300px}}
