@@ -33,16 +33,19 @@ function registerHotkeys(next = hotkeys) {
     seen.add(key);
     try {
       const registered = globalShortcut.register(key, () => {
+        if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } return; }
         if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
-        if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { win.show(); win.focus(); } return; }
         send(channel);
       });
       if (!registered) send('hotkey-error', { key, message: 'Diese Taste ist bereits belegt oder doppelt vergeben.' });
     } catch (e) { send('hotkey-error', { key, message: e.message }); }
   }
 }
+function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = screen.getPrimaryDisplay().workArea; overlayWin.setBounds({ x: area.x + area.width - 360, y: area.y + area.height - 116, width: 340, height: 92 }); }
 function createOverlayWindow() {
-  overlayWin = new BrowserWindow({ width: 340, height: 92, x: 24, y: 24, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: true, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  const area = screen.getPrimaryDisplay().workArea;
+  overlayWin = new BrowserWindow({ width: 340, height: 92, x: area.x + area.width - 360, y: area.y + area.height - 116, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
@@ -50,7 +53,7 @@ function createOverlayWindow() {
 function createWindow() {
   win = new BrowserWindow({width:1180,height:820,minWidth:760,minHeight:560,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.loadFile(path.join(__dirname,'index.html'));
-  win.on('close', event => { if (!isQuitting && appBehavior.closeToTray) { event.preventDefault(); win.hide(); } });
+  win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
   win.once('ready-to-show',()=>{win.show();win.focus();});
   win.once('ready-to-show',()=>registerHotkeys());
   win.on('maximize',()=>send('window:maximized',true));win.on('unmaximize',()=>send('window:maximized',false));
