@@ -96,6 +96,7 @@ jobs:
           mkdir -p build
           curl -fsSL 'https://rec-studio-media-api-production.up.railway.app/api/icon?v=1.0.9' -o build/ksr-icon.png
           test "$(wc -c < build/ksr-icon.png)" -gt 1000
+          cp build/ksr-icon.png build/icon.png
       - name: Build universal macOS app (Intel + Apple Silicon)
         run: npm run dist:mac
       - name: Verify macOS packages
