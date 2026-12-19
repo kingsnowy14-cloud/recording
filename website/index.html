@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#07172d">
-  <meta name="description" content="KingSnowy Recording (KSR) – Bildschirmaufnahme und Instant Replay für Windows.">
+  <meta name="description" content="KingSnowy Recording (KSR) – Bildschirmaufnahme, Instant Replay und Clip Studio für Windows und macOS.">
   <title>KingSnowy Recording — KSR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,8 +14,8 @@
 <body>
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
-  <span class="edition">WINDOWS DESKTOP SOFTWARE <b>·</b> KSR</span>
-  <a class="side-update" href="/download" aria-label="Aktuellste Version herunterladen"><span class="side-update-label">UPDATE</span><strong id="latestVersion">Aktuelle Version</strong><span class="side-update-arrow">↓</span></a>
+  <span class="edition">WINDOWS + macOS <b>·</b> KSR</span>
+  <a class="side-update" id="latestUpdate" href="/download/windows" aria-label="Neueste Version herunterladen"><span class="side-update-label">NEUESTE VERSION</span><strong id="latestVersion">Version wird geladen …</strong><span class="side-update-arrow">↓</span></a>
 </header>
 <main>
   <section class="hero">
@@ -23,8 +23,10 @@
       <p class="eyebrow"><span></span> SCREEN CAPTURE / INSTANT REPLAY</p>
       <h1>Dein Moment.<br><em>Deine Aufnahme.</em></h1>
       <p class="intro">KingSnowy Recording ist dein aufgeräumter Workspace für Bildschirm-, Fenster- und Audioaufnahmen. Sichere wichtige Momente mit Instant Replay – einfach, schnell und lokal auf deinem PC.</p>
-      <a class="download" href="/download"><span>Windows-Version herunterladen</span><b>↓</b></a>
+      <a class="download" href="/download/windows"><span>Windows-Version herunterladen</span><b>↓</b></a>
       <p class="download-note">WINDOWS · INSTALLER · LOKALE SPEICHERUNG</p>
+      <a class="download mac-download" id="macDownload" href="/download/macos" hidden><span>macOS-Version herunterladen</span><b>↓</b></a>
+      <p class="download-note" id="releaseStatus" aria-live="polite">Prüfe die neuesten Veröffentlichungen …</p>
       <a class="uninstall-link" href="/uninstall">KSR deinstallieren oder entfernen</a>
       <div class="trust-line"><span>01</span> KSR DESKTOP APP <i></i> MADE FOR CREATORS</div>
     </div>
@@ -51,13 +53,34 @@
     <article><span class="number">06 / DESKTOP</span><h3>Immer griffbereit</h3><p>Beim Schließen bleibt KSR im Infobereich aktiv. Videos werden als WebM und Screenshots als PNG gespeichert.</p></article>
   </section>
   <section class="specs">
-    <div><p class="eyebrow">DESIGNED FOR WINDOWS</p><h2>Einfach starten.<br><em>Lokal arbeiten.</em></h2></div>
-    <div class="spec-copy"><p>Der Windows-Installer erstellt auf Wunsch Verknüpfungen auf dem Desktop und im Startmenü. Den Installationsort kannst du selbst festlegen.</p><p>Deine Aufnahmen und Screenshots werden direkt auf deinem Computer gespeichert – ohne automatische Cloud-Übertragung.</p><span class="spec-tag">KSR · KING SNOWY RECORDING</span></div>
+    <div><p class="eyebrow">DESIGNED FOR DESKTOP</p><h2>Einfach starten.<br><em>Lokal arbeiten.</em></h2></div>
+    <div class="spec-copy"><p>Für Windows gibt es einen Installer. Die macOS-Version wird als DMG bereitgestellt und unterstützt Intel- und Apple-Silicon-Macs.</p><p>Deine Aufnahmen und Screenshots werden direkt auf deinem Computer gespeichert – ohne automatische Cloud-Übertragung.</p><span class="spec-tag">KSR · KING SNOWY RECORDING</span></div>
   </section>
 </main>
 <footer><a class="wordmark" href="/"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a><span>CAPTURE WHAT MATTERS. <b>© KSR</b></span></footer>
 <script>
-fetch("/latest-version",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Version nicht verfügbar");return r.json()}).then(data=>{const el=document.getElementById("latestVersion");if(el&&data.version)el.textContent="Version "+data.version;}).catch(()=>{});
+(() => {
+  const update=document.getElementById("latestUpdate");
+  const version=document.getElementById("latestVersion");
+  const mac=document.getElementById("macDownload");
+  const status=document.getElementById("releaseStatus");
+  async function refreshRelease(){
+    try{
+      const response=await fetch("/latest-version?ts="+Date.now(),{cache:"no-store"});
+      if(!response.ok)throw new Error("Release-Prüfung fehlgeschlagen");
+      const data=await response.json();
+      if(data.version&&version){version.textContent=data.version;update.href="/download/windows";update.setAttribute("aria-label","KingSnowy Recording "+data.version+" herunterladen");}
+      if(mac){mac.hidden=!data.macAvailable;if(data.macAvailable)mac.href="/download/macos";}
+      if(status)status.textContent=data.macAvailable?"Aktuelle Version "+(data.version||"")+" · Windows und macOS verfügbar":"Aktuelle Version "+(data.version||"")+" · Windows verfügbar · macOS-Build wird vorbereitet";
+    }catch(error){
+      if(status)status.textContent="Versionsstatus gerade nicht erreichbar. Die Download-Links prüfen beim Öffnen die neueste Veröffentlichung.";
+      if(version&&version.textContent==="Version wird geladen …")version.textContent="Downloads";
+    }
+  }
+  refreshRelease();
+  window.setInterval(refreshRelease,5*60*1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshRelease();});
+})();
 </script>
 </body>
 </html>
