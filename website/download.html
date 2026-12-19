@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="download-page">
-<header class="top"><a class="wordmark" href="/"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a><span class="edition">DOWNLOAD CENTER · KSR</span></header>
+<header class="top"><a class="wordmark" href="/"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a><span class="edition">DOWNLOAD CENTER · KSR</span><button class="language-switch" id="languageSwitch" type="button" aria-label="Switch website language">DE</button></header>
 <main>
   <section class="download-choice">
     <p class="eyebrow"><span></span> KSR DESKTOP APP</p>
@@ -60,5 +60,46 @@
   refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 })();
 </script>
-</body>
+
+<script>
+(() => {
+ const button=document.getElementById("languageSwitch"),title=document.querySelector(".download-choice h1"),intro=document.querySelector(".download-choice .intro"),status=document.getElementById("releaseStatus"),back=document.querySelector(".back-link");
+ const w=document.getElementById("windowsCard"),m=document.getElementById("macCard"),ma=document.getElementById("macAction"),mn=document.getElementById("macNote");
+ let language="en",latest=null;
+ function apply(next){
+  language=next;document.documentElement.lang=next;
+  title.innerHTML=next==="en"?"Choose your<br><em>platform.</em>":"Wähle dein<br><em>Betriebssystem.</em>";
+  intro.textContent=next==="en"?"Choose the version for your computer. Version numbers are automatically matched with the latest release.":"Wähle die passende Version für deinen Computer. Die Versionsnummern werden automatisch mit der neuesten Veröffentlichung abgeglichen.";
+  w.querySelector(".platform-action").innerHTML=next==="en"?'Download Windows installer <b>↓</b>':'Windows-Installer herunterladen <b>↓</b>';
+  m.querySelector(".platform-name").textContent=next==="en"?"APPLE macOS":"APPLE macOS";
+  mn.textContent=next==="en"?"Intel and Apple Silicon · DMG":"Intel und Apple Silicon · DMG";
+  back.textContent=next==="en"?"← Back to website":"← Zurück zur Website";
+  button.textContent=next==="en"?"DE":"EN";
+  button.setAttribute("aria-label",next==="en"?"Switch website to German":"Switch website to English");
+  if(latest)updateStatus(latest);
+  else status.textContent=next==="en"?"Checking latest releases …":"Prüfe aktuelle Veröffentlichungen …";
+ }
+ function updateStatus(d){
+  status.textContent=language==="en"
+   ?(d.windowsAvailable?"Windows available":"Windows installer not available yet")+" · "+(d.macAvailable?"Apple macOS available":"Apple macOS not published yet")
+   :(d.windowsAvailable?"Windows verfügbar":"Windows-Installer noch nicht verfügbar")+" · "+(d.macAvailable?"Apple macOS verfügbar":"Apple macOS noch nicht veröffentlicht");
+  ma.innerHTML=d.macAvailable?(language==="en"?'Download macOS version <b>↓</b>':'macOS-Version herunterladen <b>↓</b>'):(language==="en"?"macOS build coming soon":"macOS-Build wird veröffentlicht");
+  mn.textContent=d.macAvailable?(language==="en"?"Intel and Apple Silicon · DMG":"Intel und Apple Silicon · DMG"):(language==="en"?"The Apple download will be enabled here once the DMG is published.":"Der Apple-Download wird hier aktiviert, sobald die DMG veröffentlicht ist.");
+ }
+ button.addEventListener("click",()=>apply(language==="en"?"de":"en"));
+ async function refresh(){
+  try{
+   const r=await fetch("/latest-version?ts="+Date.now(),{cache:"no-store"});
+   if(!r.ok)throw new Error("Version unavailable");
+   const d=await r.json();latest=d;const v=d.version||"Unknown";
+   document.getElementById("windowsVersion").textContent=v;document.getElementById("macVersion").textContent=v;
+   w.href=d.windowsAvailable?"/download/windows":"#";w.classList.toggle("unavailable",!d.windowsAvailable);w.setAttribute("aria-disabled",String(!d.windowsAvailable));
+   m.href=d.macAvailable?"/download/macos":"#";m.classList.toggle("unavailable",!d.macAvailable);m.setAttribute("aria-disabled",String(!d.macAvailable));
+   updateStatus(d);
+  }catch(e){status.textContent=language==="en"?"The latest version could not be loaded. Please refresh the page.":"Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";document.getElementById("windowsVersion").textContent="Unavailable";document.getElementById("macVersion").textContent="Unavailable";}
+ }
+ for(const a of [w,m])a.addEventListener("click",e=>{if(a.getAttribute("aria-disabled")==="true")e.preventDefault();});
+ apply("en");refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+})();
+</script></body>
 </html>
