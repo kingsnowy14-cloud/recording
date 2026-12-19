@@ -252,4 +252,4 @@ const server=http.createServer(async(req,res)=>{
     else res.destroy(e);
   }
 });
-server.listen(process.env.PORT||3000,"0.0.0.0");
+server.listen(process.env.PORT||3000,"0.0.0.0",()=>{if(s3Ready)getHeroWebp(heroKey,960).catch(()=>getHeroWebp(fallbackHeroKey,960)).catch(error=>console.error("Hero image warmup:",error.message));});
