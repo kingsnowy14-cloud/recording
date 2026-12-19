@@ -38,8 +38,22 @@ function fireHotkey(channel) {
 }
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
+  hotkeyPressState.forEach(state => { if (state.timer) clearTimeout(state.timer); });
+  hotkeyPressState.clear();
   hotkeys = { ...hotkeys, ...next };
-  const normalizeAccelerator = value => String(value || '').trim().replace(/Control\+/gi, 'Ctrl+').replace(/Command\+/gi, 'Super+').replace(/Windows\+/gi, 'Super+');
+  const normalizeAccelerator = value => {
+    const aliases = { CONTROL: 'Ctrl', CTRL: 'Ctrl', COMMAND: 'Super', WINDOWS: 'Super', CMD: 'Super', ESCAPE: 'Esc', RETURN: 'Enter', ARROWUP: 'Up', ARROWDOWN: 'Down', ARROWLEFT: 'Left', ARROWRIGHT: 'Right', PAGEUP: 'PageUp', PAGEDOWN: 'PageDown' };
+    const parts = String(value || '').trim().split('+').map(part => part.trim()).filter(Boolean);
+    if (!parts.length) return '';
+    const modifiers = [];
+    let key = parts.pop();
+    for (const part of parts) {
+      const canonical = aliases[part.toUpperCase()] || part;
+      if (['Ctrl','Alt','Shift','Super'].includes(canonical) && !modifiers.includes(canonical)) modifiers.push(canonical);
+    }
+    const canonicalKey = aliases[key.toUpperCase()] || (key.length === 1 ? key.toUpperCase() : key);
+    return [...modifiers, canonicalKey].join('+');
+  };
   const entries = [[hotkeys.toggle, 'hotkey-toggle', 'toggle'], [hotkeys.replay, 'hotkey-replay', 'replay'], [hotkeys.show, 'hotkey-show', 'show'], [hotkeys.screenshot, 'hotkey-screenshot', 'screenshot']];
   const seen = new Set();
   for (const [rawKey, channel, action] of entries) {
