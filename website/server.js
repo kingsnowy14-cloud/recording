@@ -28,10 +28,7 @@ const server=http.createServer(async(req,res)=>{
     const locale=localeMatch?localeMatch[1]:"en";
     const routePath=localeMatch?(url.pathname.slice(localeMatch[0].length)||"/"):url.pathname;
     if(url.pathname==="/health") return send(res,200,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"ok");
-    if(routePath==="/tutorial"){
-      const file=path.join(root,"tutorial.html");
-      return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Tutorial not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-cache"},req.method==="HEAD"?undefined:data);});
-    }
+    if(routePath==="/tutorial") return res.writeHead(302,{...securityHeaders,location:"/", "cache-control":"no-store"}).end();
     if(routePath==="/uninstall"){
       const file=path.join(root,"uninstall.html");
       return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},req.method==="HEAD"?undefined:data);});
