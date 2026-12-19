@@ -23,7 +23,7 @@ function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
   hotkeys = { ...hotkeys, ...next };
-  if (!win || win.isDestroyed() || !win.isVisible() || win.webContents.isDestroyed()) return;
+  if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
   const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show']];
   const seen = new Set();
   for (const [key, channel] of entries) {
@@ -31,8 +31,8 @@ function registerHotkeys(next = hotkeys) {
     seen.add(key);
     try {
       const registered = globalShortcut.register(key, () => {
-        if (!win || win.isDestroyed() || !win.isVisible() || win.webContents.isDestroyed()) return;
-        if (channel === 'hotkey-show') { win.hide(); return; }
+        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+        if (channel === 'hotkey-show') { win.show(); win.focus(); return; }
         send(channel);
       });
       if (!registered) send('hotkey-error', { key, message: 'Diese Taste ist bereits belegt oder doppelt vergeben.' });
@@ -40,11 +40,10 @@ function registerHotkeys(next = hotkeys) {
   }
 }
 function createWindow() {
-  win = new BrowserWindow({width:1120,height:760,minWidth:850,minHeight:620,backgroundColor:'#191a17',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:true,skipTaskbar:true,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
+  win = new BrowserWindow({width:1120,height:760,minWidth:850,minHeight:620,backgroundColor:'#191a17',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:true,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.loadFile(path.join(__dirname,'index.html'));
   win.once('ready-to-show',()=>{win.show();win.focus();});
-  win.on('show',()=>registerHotkeys());
-  win.on('hide',()=>globalShortcut.unregisterAll());
+  win.once('ready-to-show',()=>registerHotkeys());
   win.on('close',e=>{if(!isQuitting){e.preventDefault();win.hide();}});
 }
 function createTray() {
@@ -52,7 +51,7 @@ function createTray() {
   const iconPath=path.join(__dirname,'../build/ksr-icon.png');
   const bucketIcon=nativeImage.createFromPath(iconPath);
   tray=new Tray(bucketIcon.isEmpty()?nativeImage.createFromDataURL('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)):bucketIcon);
-  tray.setToolTip('KingSnowy Recording · Ein Klick öffnet das Overlay'); tray.setContextMenu(Menu.buildFromTemplate([{label:'KingSnowy Recording öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
+  tray.setToolTip('KingSnowy Recording · Ein Klick öffnet REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
   tray.on('click',()=>{if(win?.isVisible())win.hide();else{win?.show();win?.focus();}});
 }
 app.whenReady().then(()=>{try{hotkeys={...hotkeys,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'))};}catch{} createWindow();createTray();if(app.isPackaged){setTimeout(()=>autoUpdater.checkForUpdates().catch(e=>updateStatus('error',{message:e.message})),3000);}app.on('activate',()=>{win?.show();win?.focus();});});
