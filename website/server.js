@@ -8,6 +8,8 @@ const fallbackHeroKey = "website/hero";
 const s3Ready = Boolean(process.env.REC_STUDIO_WEB_ENDPOINT && process.env.REC_STUDIO_WEB_BUCKET && process.env.REC_STUDIO_WEB_ACCESS_KEY_ID && process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY);
 const s3 = s3Ready ? new S3Client({region:process.env.REC_STUDIO_WEB_REGION || "ams",endpoint:process.env.REC_STUDIO_WEB_ENDPOINT,forcePathStyle:false,credentials:{accessKeyId:process.env.REC_STUDIO_WEB_ACCESS_KEY_ID,secretAccessKey:process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY}}) : null;
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
+const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg"]);
+const securityHeaders={"x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()"};
 if(s3Ready){
   (async()=>{
     try{await s3.send(new HeadObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:heroKey}));}
@@ -17,45 +19,57 @@ if(s3Ready){
     }
   })().catch(e=>console.error("Default website image:",e.message));
 }
+const send=(res,status,headers,body)=>{res.writeHead(status,{...securityHeaders,...headers});res.end(body);};
 const server=http.createServer(async(req,res)=>{
-  const url=new URL(req.url,"http://localhost");
-  if(url.pathname==="/health"){res.writeHead(200,{"content-type":"text/plain"});return res.end("ok");}
-  if(url.pathname==="/uninstall"){
-    const file=path.join(root,"uninstall.html");
-    fs.readFile(file,(err,data)=>{if(err){res.writeHead(404);return res.end("Not found");}res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"});res.end(data);});
-    return;
-  }
-  if(url.pathname==="/download"){
-    try{
-      const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
-      if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
-      const release=await response.json();
-      const installer=(release.assets||[]).find(asset=>/^KSR-Setup-.*\.exe$/i.test(asset.name));
-      if(!installer) throw new Error("No Windows installer asset found in latest release");
-      res.writeHead(302,{"location":installer.browser_download_url,"cache-control":"no-store"});
-      return res.end();
-    }catch(e){
-      console.error("Installer redirect:",e.message);
-      res.writeHead(503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"});
-      return res.end("Der aktuelle Windows-Installer ist gerade nicht erreichbar. Bitte versuche es gleich erneut.");
+  try{
+    if(req.method!=="GET"&&req.method!=="HEAD") return send(res,405,{"content-type":"text/plain; charset=utf-8","allow":"GET, HEAD","cache-control":"no-store"},"Method not allowed");
+    const url=new URL(req.url,"http://localhost");
+    if(url.pathname==="/health") return send(res,200,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"ok");
+    if(url.pathname==="/uninstall"){
+      const file=path.join(root,"uninstall.html");
+      return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},req.method==="HEAD"?undefined:data);});
     }
-  }
-  if(url.pathname==="/media/hero"){
-    if(!s3){res.writeHead(404);return res.end("Image not configured");}
-    for(const key of [heroKey,fallbackHeroKey]){
+    if(url.pathname==="/download"){
       try{
-        const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
-        const ext=path.extname(key).toLowerCase();
-        const contentType=obj.ContentType||({".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml"}[ext]||"application/octet-stream");
-        res.writeHead(200,{"content-type":contentType,"cache-control":"public, max-age=300"});
-        obj.Body.pipe(res);return;
-      }catch{}
+        const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
+        if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
+        const release=await response.json();
+        const installer=(release.assets||[]).find(asset=>/^KSR-Setup-.*\.exe$/i.test(asset.name));
+        if(!installer) throw new Error("No Windows installer asset found in latest release");
+        return send(res,302,{"location":installer.browser_download_url,"cache-control":"no-store"},"");
+      }catch(e){
+        console.error("Installer redirect:",e.message);
+        return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Der aktuelle Windows-Installer ist gerade nicht erreichbar. Bitte versuche es gleich erneut.");
+      }
     }
-    res.writeHead(404);return res.end("Hero image not uploaded");
+    if(url.pathname==="/media/hero"){
+      if(!s3) return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Image not configured");
+      for(const key of [heroKey,fallbackHeroKey]){
+        try{
+          const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
+          const ext=path.extname(key).toLowerCase();
+          const contentType=obj.ContentType||({".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml"}[ext]||"application/octet-stream");
+          res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":"public, max-age=300"});
+          if(req.method==="HEAD"){obj.Body.destroy();return res.end();}
+          obj.Body.on("error",e=>{console.error("Hero image stream:",e.message);res.destroy(e);});
+          return obj.Body.pipe(res);
+        }catch(e){if(key===fallbackHeroKey)console.error("Hero image unavailable:",e.message);}
+      }
+      return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Hero image not uploaded");
+    }
+    let rel;
+    try{rel=url.pathname==="/"?"index.html":decodeURIComponent(url.pathname.slice(1));}
+    catch{return send(res,400,{"content-type":"text/plain; charset=utf-8"},"Bad request");}
+    if(!staticFiles.has(rel)) return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Not found");
+    const file=path.join(root,rel);
+    fs.readFile(file,(err,data)=>{
+      if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");
+      send(res,200,{"content-type":types[path.extname(file)]||"application/octet-stream","cache-control":rel.endsWith(".html")?"no-cache":"public, max-age=300"},req.method==="HEAD"?undefined:data);
+    });
+  }catch(e){
+    console.error("Website request failed:",e.stack||e.message);
+    if(!res.headersSent) send(res,500,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Interner Fehler. Bitte versuche es erneut.");
+    else res.destroy(e);
   }
-  const rel=url.pathname==="/"?"index.html":decodeURIComponent(url.pathname.slice(1));
-  const file=path.resolve(root,rel);
-  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end("Forbidden");}
-  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404);return res.end("Not found");}res.writeHead(200,{"content-type":types[path.extname(file)]||"application/octet-stream","cache-control":"public, max-age=300"});res.end(data);});
 });
 server.listen(process.env.PORT||3000,"0.0.0.0");
