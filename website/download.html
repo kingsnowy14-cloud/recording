@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07172d">
+  <meta name="description" content="KingSnowy Recording herunterladen – Windows oder Apple macOS auswählen.">
+  <title>Download auswählen — KingSnowy Recording</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="download-page">
+<header class="top"><a class="wordmark" href="/"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a><span class="edition">DOWNLOAD CENTER · KSR</span></header>
+<main>
+  <section class="download-choice">
+    <p class="eyebrow"><span></span> KSR DESKTOP APP</p>
+    <h1>Wähle dein<br><em>Betriebssystem.</em></h1>
+    <p class="intro">Wähle die passende Version für deinen Computer. Die Versionsnummern werden automatisch mit der neuesten Veröffentlichung abgeglichen.</p>
+    <div class="platform-grid">
+      <a class="platform-card" id="windowsCard" href="/download/windows">
+        <span class="platform-icon">⊞</span><span class="platform-name">WINDOWS</span>
+        <strong id="windowsVersion">Version wird geladen …</strong>
+        <span class="platform-action">Windows-Installer herunterladen <b>↓</b></span>
+        <small>Windows 10 / 11 · EXE-Installer</small>
+      </a>
+      <a class="platform-card" id="macCard" href="/download/macos" aria-disabled="true">
+        <span class="platform-icon">⌘</span><span class="platform-name">APPLE macOS</span>
+        <strong id="macVersion">Version wird geladen …</strong>
+        <span class="platform-action" id="macAction">macOS-Version prüfen <b>↓</b></span>
+        <small id="macNote">Intel und Apple Silicon · DMG</small>
+      </a>
+    </div>
+    <p class="release-status" id="releaseStatus" aria-live="polite">Prüfe aktuelle Veröffentlichungen …</p>
+    <a class="back-link" href="/">← Zurück zur Website</a>
+  </section>
+</main>
+<script>
+(() => {
+  const w=document.getElementById("windowsCard"),m=document.getElementById("macCard");
+  const wv=document.getElementById("windowsVersion"),mv=document.getElementById("macVersion");
+  const ma=document.getElementById("macAction"),mn=document.getElementById("macNote"),s=document.getElementById("releaseStatus");
+  async function refresh(){
+    try{
+      const r=await fetch("/latest-version?ts="+Date.now(),{cache:"no-store"});
+      if(!r.ok)throw new Error("Version nicht verfügbar");
+      const d=await r.json(),v=d.version||"Unbekannt";
+      wv.textContent=v;mv.textContent=v;
+      w.href=d.windowsAvailable?"/download/windows":"#";
+      w.classList.toggle("unavailable",!d.windowsAvailable);w.setAttribute("aria-disabled",String(!d.windowsAvailable));
+      m.href=d.macAvailable?"/download/macos":"#";
+      m.classList.toggle("unavailable",!d.macAvailable);m.setAttribute("aria-disabled",String(!d.macAvailable));
+      ma.innerHTML=d.macAvailable?'macOS-Version herunterladen <b>↓</b>':'macOS-Build wird veröffentlicht';
+      mn.textContent=d.macAvailable?'Intel und Apple Silicon · DMG':'Der Apple-Download wird hier aktiviert, sobald die DMG veröffentlicht ist.';
+      s.textContent=(d.windowsAvailable?'Windows verfügbar':'Windows-Installer noch nicht verfügbar')+' · '+(d.macAvailable?'Apple macOS verfügbar':'Apple macOS noch nicht veröffentlicht');
+    }catch(e){s.textContent="Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";wv.textContent="Nicht verfügbar";mv.textContent="Nicht verfügbar";}
+  }
+  for(const a of [w,m])a.addEventListener("click",e=>{if(a.getAttribute("aria-disabled")==="true")e.preventDefault();});
+  refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+})();
+</script>
+</body>
+</html>
