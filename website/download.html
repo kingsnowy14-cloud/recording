@@ -96,12 +96,19 @@
    if(!r.ok)throw new Error("Version unavailable");
    const d=await r.json();latest=d;const v=d.version||"Unknown";
    document.getElementById("windowsVersion").textContent=v;document.getElementById("macVersion").textContent=v;
-   w.href=d.windowsAvailable?"/download/windows":"#";w.classList.toggle("unavailable",!d.windowsAvailable);w.setAttribute("aria-disabled",String(!d.windowsAvailable));
-   m.href=d.macAvailable?"/download/macos":"#";m.classList.toggle("unavailable",!d.macAvailable);m.setAttribute("aria-disabled",String(!d.macAvailable));
+   const actual=devicePlatform();
+   const windowsAllowed=d.windowsAvailable&&actual==="windows";
+   const macAllowed=d.macAvailable&&actual==="macos";
+   w.href=windowsAllowed?"/download/windows":"#";w.classList.toggle("unavailable",!windowsAllowed);w.setAttribute("aria-disabled",String(!windowsAllowed));
+   m.href=macAllowed?"/download/macos":"#";m.classList.toggle("unavailable",!macAllowed);m.setAttribute("aria-disabled",String(!macAllowed));
    updateStatus(d);
+   if(actual==="windows")mn.textContent=language==="en"?"This Apple download is disabled on Windows. Open this page on a Mac.":"Der Apple-Download ist auf Windows gesperrt. Öffne diese Seite auf einem Mac.";
+   else if(actual==="macos")document.querySelector("#windowsCard small").textContent=language==="en"?"Windows only · EXE installer (disabled on this Mac)":"Nur Windows · EXE-Installer (auf diesem Mac gesperrt)";
+   else mn.textContent=language==="en"?"Open this page on a Mac to download the Apple version.":"Öffne diese Seite auf einem Mac für den Apple-Download.";
   }catch(e){status.textContent=language==="en"?"The latest version could not be loaded. Please refresh the page.":"Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";document.getElementById("windowsVersion").textContent="Unavailable";document.getElementById("macVersion").textContent="Unavailable";}
  }
- for(const a of [w,m])a.addEventListener("click",e=>{if(a.getAttribute("aria-disabled")==="true")e.preventDefault();});
+ function devicePlatform(){const p=(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"").toLowerCase();if(p.includes("win"))return "windows";if(/mac|iphone|ipad|ipod/.test(p))return "macos";return "other";}
+ for(const a of [w,m])a.addEventListener("click",e=>{const target=a===w?"windows":"macos";if(a.getAttribute("aria-disabled")==="true"||devicePlatform()!==target){e.preventDefault();status.textContent=language==="en"?"This download is disabled for your current device.":"Dieser Download ist für dein aktuelles Gerät gesperrt.";}});
  apply(location.pathname.startsWith("/de")?"de":"en");refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 })();
 </script></body>
