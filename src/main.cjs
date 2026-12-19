@@ -2,9 +2,9 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
-let win, tray, overlayWin, isQuitting = false;
+let win, tray, overlayWin, isQuitting = false, appLanguage = 'en';
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
-function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', data); }
+function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
@@ -55,7 +55,7 @@ function registerHotkeys(next = hotkeys) {
         }, Math.max(200, Math.min(1500, Number(hotkeyPressWindow) || 450)));
         hotkeyPressState.set(action, state);
       });
-      if (!registered) send('hotkey-error', { key, message: 'Diese Taste ist bereits belegt oder doppelt vergeben.' });
+      if (!registered) send('hotkey-error', { key, message: appLanguage==='en'?'This key is already in use or assigned more than once.':'Diese Taste ist bereits belegt oder doppelt vergeben.' });
     } catch (e) { send('hotkey-error', { key, message: e.message }); }
   }
 }
@@ -76,22 +76,35 @@ function createWindow() {
   win.once('ready-to-show',()=>registerHotkeys());
   win.on('maximize',()=>send('window:maximized',true));win.on('unmaximize',()=>send('window:maximized',false));
 }
+function updateTrayMenu() {
+  if (!tray) return;
+  const en = appLanguage === 'en';
+  tray.setToolTip(en ? 'KingSnowy Recording · Click to open REC Studio' : 'KingSnowy Recording · Ein Klick öffnet REC Studio');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    {label:en?'Open REC Studio':'REC Studio öffnen',click:()=>{win?.show();win?.focus();}},
+    {label:en?'Start / stop recording (F8)':'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},
+    {label:en?'Save replay clip (F9)':'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},
+    {type:'separator'},
+    {label:en?'Quit':'Beenden',click:()=>{isQuitting=true;app.quit();}}
+  ]));
+}
 function createTray() {
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="8" fill="#df4053"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>';
   const iconPath=path.join(__dirname,'../build/ksr-icon.png');
   const bucketIcon=nativeImage.createFromPath(iconPath);
   tray=new Tray(bucketIcon.isEmpty()?nativeImage.createFromDataURL('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)):bucketIcon);
-  tray.setToolTip('KingSnowy Recording · Ein Klick öffnet REC Studio'); tray.setContextMenu(Menu.buildFromTemplate([{label:'REC Studio öffnen',click:()=>{win.show();win.focus();}},{label:'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},{label:'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},{type:'separator'},{label:'Beenden',click:()=>{isQuitting=true;app.quit();}}]));
+  updateTrayMenu();
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'de' ? 'de' : 'en'; try { fs.writeFileSync(path.join(app.getPath('userData'), 'app-language.json'), JSON.stringify({language:appLanguage}, null, 2)); } catch {} updateTrayMenu(); return appLanguage; });
 ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavior, ...next }; try { fs.writeFileSync(path.join(app.getPath('userData'), 'behavior.json'), JSON.stringify(appBehavior, null, 2)); } catch {} registerHotkeys(); if (!appBehavior.desktopOverlay) { overlayWin?.hide(); } return appBehavior; });
 ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay) return; overlayUpdate(data); if (data.visible) { if (overlayWin && !overlayWin.isVisible()) overlayWin.showInactive(); } else if (overlayWin?.isVisible() && !data.recording && !data.message) overlayWin.hide(); });
 ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
-ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error('Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
+ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error(appLanguage==='en'?'Recording source not found.':'Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
 ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow}));
 ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const values=[k?.toggle,k?.replay,k?.show,k?.screenshot].filter(Boolean);if(new Set(values).size!==values.length)throw Error('Bitte für jede Funktion eine andere Taste festlegen.');hotkeyBehavior={...hotkeyBehavior,...(data?.behavior||{})};hotkeyPressWindow=Math.max(200,Math.min(1500,Number(data?.pressWindow)||450));registerHotkeys(k);try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow};});
 ipcMain.handle('library:list',()=>['clips','screenshots'].flatMap(kind=>fs.readdirSync(libraryDir(kind),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>{const p=path.join(libraryDir(kind),x.name),st=fs.statSync(p);return{name:x.name,path:p,kind,size:st.size,modified:st.mtimeMs};})).sort((a,b)=>b.modified-a.modified));
