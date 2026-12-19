@@ -3,7 +3,7 @@ contextBridge.exposeInMainWorld('rec', {
  loadBackground:()=>ipcRenderer.invoke('background:load'), getVersion:()=>ipcRenderer.invoke('app:version'), setBehavior:data=>ipcRenderer.invoke('app:behavior',data), overlayUpdate:data=>ipcRenderer.send('overlay:update',data), sources:()=>ipcRenderer.invoke('capture:sources'), source:id=>ipcRenderer.invoke('capture:source',id),
  setHotkeys:k=>ipcRenderer.invoke('hotkeys:set',k), minimize:()=>ipcRenderer.invoke('app:minimize'), toggleMaximize:()=>ipcRenderer.invoke('app:maximize-toggle'),
  hide:()=>ipcRenderer.invoke('app:hide'), show:()=>ipcRenderer.invoke('app:show'), quit:()=>ipcRenderer.invoke('app:quit'),
- listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data),
+ listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data), saveMediaAs:data=>ipcRenderer.invoke('library:save-as',data),
  openMedia:p=>ipcRenderer.invoke('library:open',p), revealMedia:p=>ipcRenderer.invoke('library:reveal',p),
  deleteMedia:p=>ipcRenderer.invoke('library:delete',p), openFolder:k=>ipcRenderer.invoke('library:folder',k),
  checkUpdates:()=>ipcRenderer.invoke('update:check'), downloadUpdate:()=>ipcRenderer.invoke('update:download'), installUpdate:()=>ipcRenderer.invoke('update:install'),
