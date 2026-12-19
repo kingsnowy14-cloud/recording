@@ -109,9 +109,9 @@ function createWindow() {
 function updateTrayMenu() {
   if (!tray) return;
   const en = appLanguage === 'en';
-  tray.setToolTip(en ? 'KingSnowy Recording · Click to open REC Studio' : 'KingSnowy Recording · Ein Klick öffnet REC Studio');
+  tray.setToolTip(en ? 'KingSnowy Recording · Click to open KingSnowy Recording' : 'KingSnowy Recording · Ein Klick öffnet KingSnowy Recording');
   tray.setContextMenu(Menu.buildFromTemplate([
-    {label:en?'Open REC Studio':'REC Studio öffnen',click:()=>{win?.show();win?.focus();}},
+    {label:en?'Open KingSnowy Recording':'KingSnowy Recording öffnen',click:()=>{win?.show();win?.focus();}},
     {label:en?'Start / stop recording (F8)':'Aufnahme starten / stoppen (F8)',click:()=>send('hotkey-toggle')},
     {label:en?'Save replay clip (F9)':'Replay-Clip speichern (F9)',click:()=>send('hotkey-replay')},
     {type:'separator'},
