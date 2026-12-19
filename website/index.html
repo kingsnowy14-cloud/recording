@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#07172d">
   <meta name="description" content="KingSnowy Recording (KSR) – Bildschirmaufnahme, Instant Replay und Clip Studio für Windows und macOS.">
   <title>KingSnowy Recording — KSR</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://rec-studio-media-api-production.up.railway.app"><link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=1.1.29">
 </head>
 <body>
 <header class="top">
@@ -67,7 +67,7 @@
   document.getElementById("appDownloadButton")?.addEventListener("click",()=>window.location.assign("/download"));
   async function refreshRelease(){
     try{
-      const response=await fetch("/latest-version?ts="+Date.now(),{cache:"no-store"});
+      const response=await fetch("/latest-version");
       if(!response.ok)throw new Error("Release check failed");
       const data=await response.json();
       const version=data.version||"LATEST";
