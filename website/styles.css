@@ -160,3 +160,8 @@ a:focus-visible{outline:2px solid #8cddff;outline-offset:4px}
 .release-status{margin:22px 0 0;color:var(--muted);font:10px 'DM Mono',monospace;letter-spacing:.05em}
 .back-link{display:inline-block;margin-top:26px;color:var(--muted);font-size:12px;text-underline-offset:4px}
 @media(max-width:600px){.platform-grid{grid-template-columns:1fr}.download-choice{padding:52px 0}.platform-card{min-height:220px}.version-downloads{padding:14px}.version-download{grid-template-columns:1fr auto;}.version-download>b{display:none}}
+
+.language-switch{margin-left:18px;min-width:48px;height:36px;padding:0 12px;border:1px solid var(--accent-dark);border-radius:3px;background:transparent;color:var(--accent);font:500 11px 'DM Mono',monospace;letter-spacing:.12em;cursor:pointer;transition:background .2s,color .2s}
+.language-switch:hover{background:var(--accent);color:#20211d}
+.top{gap:16px}
+@media(max-width:620px){.top{padding:0 5vw;gap:8px}.language-switch{margin-left:auto;min-width:42px;padding:0 8px}.edition{display:none}}
