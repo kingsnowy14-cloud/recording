@@ -178,3 +178,40 @@ main{min-height:calc(100vh - 70px)}
 .settings-nav .settings-tab{justify-content:flex-start;text-align:left}
 @media(max-width:900px){.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.quick-grid{grid-template-columns:1fr}}
+
+
+/* Final usability pass: larger, consistent controls and clearer hierarchy. */
+button{font-size:14px}
+.primary,.secondary,.subtle,.settings-tab,.clip-actions button{
+  min-height:46px;padding:12px 20px;font-size:14px;font-weight:700;border-radius:10px
+}
+.mode{min-height:148px;padding:20px}
+.mode-icon{font-size:26px;margin-bottom:12px}
+.mode b{font-size:15px}.mode small{font-size:12px;line-height:1.45}
+.nav{min-height:48px;padding:12px 14px;font-size:14px}
+.panel{padding:20px}
+.panel-head>b{font-size:12px}
+.panel-head small,.hint,.footnote{font-size:12px;line-height:1.5}
+.source-row select,.field select,.setting-row select,select{
+  min-height:48px;padding:12px 14px;font-size:14px
+}
+.toggle-row{min-height:58px;padding:12px 4px}
+.toggle-row b,.setting-row b,.hotkey-row b{font-size:14px}
+.toggle-row small,.setting-row small,.hotkey-row small{font-size:12px;line-height:1.45}
+input[type=checkbox]{width:21px;height:21px}
+.hotkey-row input{min-height:44px;width:104px;font-size:14px}
+.settings-tab{min-height:48px}
+.quick-grid label{font-size:13px}
+.quick-grid select{min-height:48px}
+.window-btn{min-width:42px;min-height:38px;width:42px;height:38px;font-size:20px}
+.heading h1{font-size:32px}
+.heading p{font-size:14px}
+.record-state b{font-size:15px}.record-state small{font-size:12px}
+.controls button{min-height:50px;font-size:14px}
+.clip-actions button{min-height:44px;padding:10px 15px}
+@media(max-width:720px){
+ .primary,.secondary,.subtle,.settings-tab,.clip-actions button{min-height:48px;padding:12px 14px}
+ .mode{min-height:132px;padding:15px}
+ .panel{padding:15px}
+ .heading h1{font-size:27px}
+}
