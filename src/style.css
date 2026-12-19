@@ -78,3 +78,5 @@ input[type=range]{cursor:pointer;min-height:24px}
 
 /* Normales App-Fenster mit integrierter Vorschau und Aufnahmetimer. */
 .preview-panel{position:relative}.capture-preview{display:block;width:100%;max-height:300px;object-fit:contain;background:#090a08;border:1px solid #55564b;border-radius:8px}.preview-panel{position:relative}.record-timer{position:absolute;top:48px;left:28px;padding:7px 11px;background:rgba(12,13,11,.88);border:1px solid #d96a6a;border-radius:7px;color:#fff;font:700 15px/1.2 'Segoe UI',sans-serif;letter-spacing:1px;pointer-events:none}.record-timer.hidden{display:none}
+
+.heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.heading-actions .primary{white-space:nowrap}@media(max-width:720px){.heading-actions{align-items:flex-end;flex-direction:column}.heading-actions .live-pill{display:none}}
