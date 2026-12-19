@@ -58,6 +58,8 @@
 <script>
 (() => {
   const windowsButton=document.getElementById("edgeWindowsUpdate");
+  function devicePlatform(){const p=(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"").toLowerCase();if(p.includes("win"))return "windows";if(/mac|iphone|ipad|ipod/.test(p))return "macos";return "other";}
+  function allowPlatform(target){const actual=devicePlatform();if(actual===target)return true;const msg=actual==="other"?"Your device could not be identified. Please open the download page and choose the correct installer.":target==="windows"?"This is the Windows installer, but your device appears to be a Mac. Please choose Apple macOS.":"This is the Apple macOS installer, but your device appears to be running Windows. Please choose Windows.";alert(msg);return false;}
   const macButton=document.getElementById("edgeMacUpdate");
   document.getElementById("appDownloadButton")?.addEventListener("click",()=>window.location.assign("/download"));
   async function refreshRelease(){
@@ -72,7 +74,7 @@
         button.disabled=!available;
         button.classList.toggle("unavailable",!available);
         button.setAttribute("aria-label",available?label+" "+version:label+" not yet available");
-        button.onclick=()=>{if(available)window.location.assign(url);};
+        button.onclick=()=>{if(available&&allowPlatform(button===windowsButton?"windows":"macos"))window.location.assign(url);};
       };
       configure(windowsButton,document.getElementById("edgeWindowsVersion"),!!data.windowsAvailable,"/download/windows","Windows update");
       const windowsLabel=windowsButton?.querySelector("span"),macLabel=macButton?.querySelector("span");
