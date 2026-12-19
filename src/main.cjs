@@ -2,7 +2,8 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
-let win, tray, overlayWin, isQuitting = false, appLanguage = 'en';
+let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false;
+const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -19,7 +20,11 @@ let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };
 let hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };
 let hotkeyPressWindow = 450;
 const hotkeyPressState = new Map();
-function send(channel, payload) { if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload); }
+function send(channel, payload) {
+  if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+  if (channel.startsWith('hotkey-') && !rendererReady) { pendingHotkeyActions.push([channel, payload]); return; }
+  if (rendererReady) win.webContents.send(channel, payload);
+}
 function libraryDir(kind) {
   const base = kind === 'screenshots' ? app.getPath('pictures') : app.getPath('videos');
   const dir = path.join(base, 'KingSnowy Recording', kind === 'screenshots' ? 'Screenshots' : 'Clips');
@@ -34,9 +39,11 @@ function fireHotkey(channel) {
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
   hotkeys = { ...hotkeys, ...next };
+  const normalizeAccelerator = value => String(value || '').trim().replace(/Control\+/gi, 'Ctrl+').replace(/Command\+/gi, 'Super+').replace(/Windows\+/gi, 'Super+');
   const entries = [[hotkeys.toggle, 'hotkey-toggle', 'toggle'], [hotkeys.replay, 'hotkey-replay', 'replay'], [hotkeys.show, 'hotkey-show', 'show'], [hotkeys.screenshot, 'hotkey-screenshot', 'screenshot']];
   const seen = new Set();
-  for (const [key, channel, action] of entries) {
+  for (const [rawKey, channel, action] of entries) {
+    const key = normalizeAccelerator(rawKey);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     try {
