@@ -91,12 +91,21 @@ jobs:
           node --check src/renderer.js
       - name: Install dependencies
         run: npm install
-      - name: Prepare app icon
+      - name: Prepare macOS app icon
         run: |
-          mkdir -p build
+          mkdir -p build/icon.iconset
           curl -fsSL 'https://rec-studio-media-api-production.up.railway.app/api/icon?v=1.0.9' -o build/ksr-icon.png
           test "$(wc -c < build/ksr-icon.png)" -gt 1000
-          cp build/ksr-icon.png build/icon.png
+          for size in 16 32 64 128 256 512 1024; do
+            sips -z "$size" "$size" build/ksr-icon.png --out "build/icon.iconset/icon_${size}x${size}.png" >/dev/null
+          done
+          cp build/icon.iconset/icon_32x32.png build/icon.icon.iconset.tmp.png
+          cp build/icon.iconset/icon_64x64.png build/icon.icon.iconset/icon_32x32@2x.png
+          cp build/icon.iconset/icon_256x256.png build/icon.icon.iconset/icon_128x128@2x.png
+          cp build/icon.iconset/icon_512x512.png build/icon.icon.iconset/icon_256x256@2x.png
+          cp build/icon.iconset/icon_1024x1024.png build/icon.iconset/icon_512x512@2x.png
+          iconutil -c icns build/icon.iconset -o build/icon.icns
+          test -s build/icon.icns
       - name: Build universal macOS app (Intel + Apple Silicon)
         run: npm run dist:mac
       - name: Verify macOS packages
