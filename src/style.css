@@ -243,3 +243,9 @@ aside{min-height:0;overflow:hidden}.side-nav-scroll{flex:1 1 auto;min-height:0;o
 .settings-side-nav::-webkit-scrollbar-track,.settings-panels::-webkit-scrollbar-track,.content::-webkit-scrollbar-track{background:transparent}
 @media(max-width:900px){.settings-side-nav{max-height:34vh}.settings-layout{height:56vh;min-height:300px}.content{height:calc(100vh - 70px)}}
 @media(max-width:620px){.settings-side-nav{max-height:32vh}.settings-side-btn{min-height:42px}.settings-layout{height:58vh;min-height:280px}.content{height:calc(100vh - 70px)}}
+
+@media(max-width:620px){
+  aside:has(#settingsSideNav:not(.hidden)){width:188px}
+  aside:has(#settingsSideNav:not(.hidden)) .settings-side-btn{font-size:12px;padding-left:12px}
+  aside:has(#settingsSideNav:not(.hidden)) .settings-side-nav{max-height:42vh}
+}
