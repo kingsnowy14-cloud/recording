@@ -72,3 +72,36 @@ footer{gap:20px}
 @media(max-width:850px){.hero{min-height:0}.hero-art{max-width:none}.art-frame{border-radius:8px}}
 @media(max-width:520px){.edition{max-width:130px;text-align:right;line-height:1.6}.download{width:100%;min-width:0;gap:14px}.uninstall-link{min-height:44px}.art-frame{height:290px}}
 @media(prefers-reduced-motion:reduce){.art-frame img{transition:none}}
+
+
+/* KSR FUTURE BLUE — website visual refresh */
+:root{color-scheme:dark;--bg:#050b18;--panel:#0b1730;--panel2:#102142;--text:#edf6ff;--muted:#a5bad4;--soft:#7893b5;--line:#1c3964;--accent:#39b9ff;--accent-dark:#168de0;--accent-bright:#8cddff}
+body{background:radial-gradient(ellipse at 78% 12%,#123b7866 0,transparent 34%),radial-gradient(ellipse at 12% 58%,#073d6344 0,transparent 32%),#050b18;color:var(--text);background-attachment:fixed}
+.top,footer{background:rgba(5,12,27,.88);border-color:#1a3761;backdrop-filter:blur(18px)}
+.top:after{background:linear-gradient(90deg,transparent,#39b9ff99,transparent)}
+.wordmark{color:#f3f9ff}.mark{border:1px solid #42bfff;background:linear-gradient(145deg,#123c70,#07172e);color:#8cddff;box-shadow:0 0 24px #168de044;border-radius:10px}
+.brand-name i,.edition b,footer b{color:#58c7ff}
+.edition,.eyebrow,.image-label,.art-index,.number,.download-note,.trust-line,.spec-tag,footer>span:last-child{color:#91abc9}
+.eyebrow{color:#62ceff}.eyebrow span{background:#45c2ff;box-shadow:0 0 13px #39b9ff}
+h1 em,h2 em{color:#69d0ff}
+.intro{color:#b4c8df}
+.download{background:linear-gradient(115deg,#55d4ff,#188de8 72%,#116ac8);border:1px solid #91e2ff;color:#031326;border-radius:11px;box-shadow:0 12px 36px #078be944,0 0 0 1px #5ccfff22;letter-spacing:.045em}
+.download:hover{background:linear-gradient(115deg,#a0eaff,#38baff 70%,#1685e7);box-shadow:0 16px 42px #078be966}
+.download b{border-color:#05213d66}
+.uninstall-link{background:#0b1c36;border-color:#28517f;color:#a9c7e6;border-radius:9px}
+.uninstall-link:hover{background:#10294d;border-color:#45bfff;color:#fff}
+.trust-line span,.number{color:#4cc6ff}
+.art-frame{background:#07162b;border:1px solid #27609a;border-radius:16px;box-shadow:0 28px 90px #0009,0 0 42px #087ec522}
+.art-frame:before{border:1px solid #63cfff55;border-radius:10px}
+.art-frame img{filter:saturate(.88) hue-rotate(2deg) brightness(.82) contrast(1.08)}
+.art-shade{background:linear-gradient(0deg,#031023d9 0%,transparent 55%),linear-gradient(110deg,#168de822,#07172e11)}
+.image-label{color:#e4f7ff}
+.art-index{color:#63cfff}
+.intro-band,.specs,.features article{border-color:#1b3a65}
+.intro-band>p:last-child,.features p,.spec-copy p{color:#a7bdd8}
+.features article:hover{background:linear-gradient(180deg,#168de81c,transparent)}
+.spec-tag{color:#58c7ff}
+footer .mark{border-radius:9px}
+::selection{background:#36baff;color:#031326}
+@media(max-width:850px){.hero-art{filter:none}}
+@media(prefers-reduced-motion:no-preference){.download,.uninstall-link{transition:transform .2s,box-shadow .2s,background .2s}.art-frame{box-shadow:0 28px 90px #0009,0 0 55px #087ec52b}}
