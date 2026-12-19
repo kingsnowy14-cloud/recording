@@ -124,3 +124,64 @@ function saveAppBehavior(){const next={closeToTray:$('closeToTray').checked,hotk
 window.rec.setBehavior({}).then(saved=>{const b={...behaviorDefaults,...saved};$('closeToTray').checked=b.closeToTray;$('hotkeysWhenHidden').checked=b.hotkeysWhenHidden;$('desktopOverlay').checked=b.desktopOverlay;}).catch(()=>{});
 ['closeToTray','hotkeysWhenHidden','desktopOverlay'].forEach(id=>$(id).addEventListener('change',saveAppBehavior));// No automatic update check: the user starts it from the Update button.
 
+
+/* Version-aware onboarding: first launch gets the full guide; each new version gets its own change briefing. */
+(()=>{
+ const $t=id=>document.getElementById(id);
+ const backdrop=$t('tutorialBackdrop');
+ if(!backdrop)return;
+ let step=0,steps=[];
+ const guides={
+  en:[
+   {title:'Welcome to REC Studio',body:'This short tour shows you how to set up a reliable recording. Your recordings stay on your computer. Nothing is uploaded automatically.',tip:'Start with the quick settings, then make a short test recording before an important session.'},
+   {title:'Choose what to capture',body:'On the Recording page, choose the whole screen, a window or a region. The preview lets you check the selected source before recording.',tip:'If you record a specific app, select its window. For everything visible on your display, choose the full screen.'},
+   {title:'Set up your audio',body:'Choose whether to capture your microphone, system sound or both. Select the correct microphone and check its input meter on the Voice Recorder page.',tip:'Make a 10-second test and listen back. Microphone permissions may need to be enabled in your operating system.'},
+   {title:'Understand quality and Replay',body:'The quality settings balance smooth motion, image detail and file size. Replay is designed to save recent moments from its buffer; availability depends on the capture mode and current build.',tip:'Use 30 FPS and balanced quality as a sensible starting point. Do not rely on Replay until you have tested it in your setup.'},
+   {title:'Hotkeys and background mode',body:'Default shortcuts: F8 starts or stops recording, F9 requests a Replay clip, F10 opens REC Studio and F12 takes a screenshot. You can change them in Settings → Hotkeys.',tip:'Hotkeys work while REC Studio is still running in the system tray. Fully quitting the app disables them. A shortcut must be free system-wide.'},
+   {title:'Save and find your files',body:'Clips and screenshots appear in My Clips. Export is a manual action: choose where to save the file. The central video watermark is shared by all users and cannot be changed in the app.',tip:'Open Settings → Files to reveal the local folders. You can reopen this tutorial from the sidebar whenever you need it.'}
+  ],
+  de:[
+   {title:'Willkommen bei REC Studio',body:'Diese kurze Einführung zeigt dir die wichtigsten Einstellungen für eine zuverlässige Aufnahme. Deine Aufnahmen bleiben auf deinem Computer und werden nicht automatisch hochgeladen.',tip:'Beginne mit den Schnelleinstellungen und teste die Aufnahme kurz, bevor etwas Wichtiges beginnt.'},
+   {title:'Aufnahmequelle auswählen',body:'Auf der Aufnahmeseite kannst du den ganzen Bildschirm, ein Fenster oder einen Bereich wählen. In der Vorschau kontrollierst du die Quelle vor dem Start.',tip:'Für ein bestimmtes Programm wählst du dessen Fenster. Für alles Sichtbare nimmst du den gesamten Bildschirm.'},
+   {title:'Audio richtig einstellen',body:'Lege fest, ob Mikrofon, Systemton oder beides aufgenommen werden soll. Wähle dein Mikrofon und prüfe den Pegel auf der Seite Diktiergerät.',tip:'Mache eine kurze Testaufnahme und höre sie an. Eventuell musst du Mikrofonrechte im Betriebssystem erlauben.'},
+   {title:'Qualität und Replay verstehen',body:'Die Qualitätseinstellungen beeinflussen Flüssigkeit, Bilddetails und Dateigröße. Replay soll die letzten Momente aus dem Puffer sichern; die Verfügbarkeit hängt vom Aufnahmemodus und dem aktuellen Build ab.',tip:'30 FPS und Ausgewogen sind ein guter Start. Verlasse dich erst auf Replay, wenn du es in deiner Konfiguration getestet hast.'},
+   {title:'Hotkeys und Hintergrundbetrieb',body:'Standard: F8 startet oder stoppt die Aufnahme, F9 fordert einen Replay-Clip an, F10 öffnet REC Studio und F12 erstellt einen Screenshot. Ändern kannst du sie unter Einstellungen → Hotkeys.',tip:'Hotkeys funktionieren, solange REC Studio im Infobereich weiterläuft. Bei vollständigem Beenden sind sie deaktiviert. Jede Tastenkombination muss systemweit frei sein.'},
+   {title:'Dateien speichern und finden',body:'Clips und Screenshots findest du unter Meine Clips. Der Export erfolgt manuell und du wählst den Speicherort. Das zentrale Video-Wasserzeichen ist für alle Nutzer gleich und kann in der App nicht geändert werden.',tip:'Unter Einstellungen → Dateien kannst du die lokalen Ordner öffnen. Über Tutorial in der Seitenleiste kannst du diese Einführung jederzeit erneut starten.'}
+  ]
+ };
+ const updates={
+  en:[
+   {title:'What’s new in this version',body:'This update adds a guided introduction and a full website tutorial. The guide appears once after an update and explains the new and important areas of REC Studio.',tip:'The regular tutorial remains available from the sidebar at any time.'},
+   {title:'A clearer setup',body:'The introduction covers capture sources, microphone and system audio, quality, Replay, global hotkeys, background mode and manual exports.',tip:'Use the website tutorial for the longer explanations and step-by-step setup checklist.'}
+  ],
+  de:[
+   {title:'Neu in dieser Version',body:'Dieses Update ergänzt eine geführte Einführung und ein ausführliches Website-Tutorial. Nach einem Update erscheint einmalig eine Erklärung der neuen und wichtigen Bereiche von REC Studio.',tip:'Das normale Tutorial bleibt jederzeit über die Seitenleiste erreichbar.'},
+   {title:'Einfacher einrichten',body:'Die Einführung erklärt Aufnahmequellen, Mikrofon und Systemton, Qualität, Replay, globale Hotkeys, Hintergrundbetrieb und den manuellen Export.',tip:'Für ausführlichere Erklärungen und eine Schritt-für-Schritt-Checkliste findest du das Website-Tutorial.'}
+  ]
+ };
+ function lang(){return window.KSRI18n?.language==='de'?'de':'en';}
+ function render(){
+  const item=steps[step],l=lang();
+  $t('tutorialKicker').textContent=(l==='de'?'KSR · EINSTIEG':'KSR · GETTING STARTED');
+  $t('tutorialTitle').textContent=item.title;$t('tutorialBody').textContent=item.body;$t('tutorialTip').textContent=item.tip;
+  $t('tutorialProgress').innerHTML=steps.map((_,i)=>'<i class="'+(i<=step?'active':'')+'"></i>').join('');
+  $t('tutorialBack').textContent=l==='de'?'Zurück':'Back';
+  $t('tutorialNext').textContent=step===steps.length-1?(l==='de'?'Fertig':'Finish'):(l==='de'?'Weiter':'Next');
+  $t('tutorialSkip').textContent=l==='de'?'Einführung überspringen':'Skip introduction';
+  $t('tutorialWebLink').textContent=l==='de'?'Vollständiges Website-Tutorial ↗':'Open full website tutorial ↗';
+  $t('tutorialBack').disabled=step===0;
+ }
+ function close(){backdrop.classList.add('hidden');try{localStorage.setItem('ksr-tutorial-version',window.__ksrCurrentVersion||'1.1.19');}catch{}}
+ function open(kind='full'){steps=kind==='updates'?updates[lang()]:guides[lang()];step=0;render();backdrop.classList.remove('hidden');}
+ $t('tutorialNext').addEventListener('click',()=>{if(step<steps.length-1){step++;render();}else close();});
+ $t('tutorialBack').addEventListener('click',()=>{if(step>0){step--;render();}});
+ $t('tutorialSkip').addEventListener('click',close);$t('tutorialClose').addEventListener('click',close);
+ $t('openTutorialNav')?.addEventListener('click',()=>open('full'));
+ document.addEventListener('ksr-language-changed',()=>{if(!backdrop.classList.contains('hidden')){steps=steps.length===2?updates[lang()]:guides[lang()];step=Math.min(step,steps.length-1);render();}});
+ window.rec.getVersion().then(version=>{
+  window.__ksrCurrentVersion=version;
+  const previous=localStorage.getItem('ksr-tutorial-version');
+  if(!previous){open('full');}
+  else if(previous!==version){open('updates');}
+ }).catch(()=>{if(!localStorage.getItem('ksr-tutorial-version'))open('full');});
+})();
