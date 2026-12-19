@@ -24,12 +24,15 @@ const server=http.createServer(async(req,res)=>{
   try{
     if(req.method!=="GET"&&req.method!=="HEAD") return send(res,405,{"content-type":"text/plain; charset=utf-8","allow":"GET, HEAD","cache-control":"no-store"},"Method not allowed");
     const url=new URL(req.url,"http://localhost");
+    const localeMatch=url.pathname.match(/^\/(en|de)(?=\/|$)/);
+    const locale=localeMatch?localeMatch[1]:"en";
+    const routePath=localeMatch?(url.pathname.slice(localeMatch[0].length)||"/"):url.pathname;
     if(url.pathname==="/health") return send(res,200,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"ok");
-    if(url.pathname==="/uninstall"){
+    if(routePath==="/uninstall"){
       const file=path.join(root,"uninstall.html");
       return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},req.method==="HEAD"?undefined:data);});
     }
-    if(url.pathname==="/latest-version"){
+    if(routePath==="/latest-version"){
       try{
         const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
         if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
@@ -43,17 +46,17 @@ const server=http.createServer(async(req,res)=>{
         return send(res,503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({error:"Version gerade nicht verfügbar"}));
       }
     }
-    if(url.pathname==="/download"){
+    if(routePath==="/download"){
       const file=path.join(root,"download.html");
       return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Download page not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-cache"},req.method==="HEAD"?undefined:data);});
     }
-    if(url.pathname==="/download/windows"||url.pathname==="/download/macos"){
+    if(routePath==="/download/windows"||routePath==="/download/macos"){
       try{
         const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
         if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
         const release=await response.json();
         const assets=release.assets||[];
-        const isMac=url.pathname==="/download/macos";
+        const isMac=routePath==="/download/macos";
         const asset=isMac?assets.find(item=>/^KSR-macOS-.*\.dmg$/i.test(item.name)):assets.find(item=>/^KSR-Setup-.*\.exe$/i.test(item.name));
         if(!asset) return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},isMac?"Die macOS-Version ist noch nicht veröffentlicht. Bitte schau später wieder vorbei.":"Der Windows-Installer ist in der aktuellen Veröffentlichung noch nicht verfügbar.");
         return send(res,302,{"location":asset.browser_download_url,"cache-control":"no-store"},"");
@@ -62,7 +65,7 @@ const server=http.createServer(async(req,res)=>{
         return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Der aktuelle Download ist gerade nicht erreichbar. Bitte versuche es gleich erneut.");
       }
     }
-    if(url.pathname==="/media/hero"){
+    if(routePath==="/media/hero"){
       if(!s3) return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Image not configured");
       for(const key of [heroKey,fallbackHeroKey]){
         try{
