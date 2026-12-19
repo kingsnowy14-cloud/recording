@@ -602,3 +602,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
 /* Keep the letter fallback until the packaged app icon has loaded. */
 .logo-wrap .logo{display:grid}.logo-wrap .logo-image{display:none}.logo-wrap.has-image .logo{display:none}.logo-wrap.has-image .logo-image{display:block}
+
+/* Use natural sentence case throughout the application UI. */
+body,body *{text-transform:none!important;font-variant:normal}
