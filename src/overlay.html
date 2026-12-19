@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI",sans-serif;color:#eff9ff}
+#panel{display:none;align-items:center;gap:12px;padding:13px 16px;border:1px solid #287fb4;border-radius:13px;background:rgba(5,18,38,.91);box-shadow:0 8px 30px #0008,0 0 22px #138ed044}
+#dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#ff6686;box-shadow:0 0 12px #ff6686}
+#label{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#8bdfff}#timer{font-size:25px;font-weight:750;letter-spacing:1px;line-height:1.2}#message{font-size:12px;color:#d9efff;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style></head><body><div id="panel"><div id="dot"></div><div><div id="label">KINGSNOWY RECORDING</div><div id="timer">00:00</div><div id="message"></div></div></div><script>
+const panel=document.getElementById('panel'),timer=document.getElementById('timer'),message=document.getElementById('message');
+window.rec.on('overlay:update',data=>{if(!data)return;panel.style.display=(data.recording||data.message)?'flex':'none';timer.textContent=data.time||'00:00';message.textContent=data.message||'';});
+</script></body></html>
