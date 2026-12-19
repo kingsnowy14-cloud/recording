@@ -1,4 +1,5 @@
 const http = require("node:http");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
@@ -20,6 +21,71 @@ if(s3Ready){
   })().catch(e=>console.error("Default website image:",e.message));
 }
 const send=(res,status,headers,body)=>{res.writeHead(status,{...securityHeaders,...headers});res.end(body);};
+
+const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "";
+const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || "";
+const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || "";
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const AUTH_READY = Boolean(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET && DISCORD_REDIRECT_URI && SESSION_SECRET);
+const SESSION_COOKIE = "__Host-ksr_session";
+const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
+function b64url(value) { return Buffer.from(value).toString("base64url"); }
+function signValue(value) {
+  const body = b64url(JSON.stringify(value));
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(body).digest("base64url");
+  return body + "." + sig;
+}
+function verifyValue(token) {
+  if (!SESSION_SECRET || !token) return null;
+  const [body, signature] = token.split(".");
+  if (!body || !signature) return null;
+  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(body).digest();
+  let actual;
+  try { actual = Buffer.from(signature, "base64url"); } catch { return null; }
+  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
+  try {
+    const value = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    return value.exp > Math.floor(Date.now() / 1000) ? value : null;
+  } catch { return null; }
+}
+function cookieValue(req, name) {
+  const part = (req.headers.cookie || "").split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
+  return part ? decodeURIComponent(part.slice(name.length + 1)) : "";
+}
+function setAuthCookie(res, name, value, maxAge) {
+  res.setHeader("Set-Cookie", name + "=" + encodeURIComponent(value) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge);
+}
+function clearAuthCookie(res, name) {
+  res.setHeader("Set-Cookie", name + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+}
+function loginPage() {
+  return '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Discord-Anmeldung</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10131c;color:#f5f6fa;font:16px system-ui}.panel{max-width:420px;margin:24px;padding:36px;border:1px solid #34394b;border-radius:20px;background:#1a1f2d;text-align:center}a{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:10px;background:#5865f2;color:white;text-decoration:none;font-weight:700}</style><main class="panel"><h1>Mit Discord anmelden</h1><p>Bitte verbinde deinen Discord-Account, um diese Website zu sehen.</p><a href="/auth/discord">Mit Discord fortfahren</a></main></html>';
+}
+async function discordCallback(req, res, code, state) {
+  const expectedState = verifyValue(cookieValue(req, "discord_oauth_state"));
+  clearAuthCookie(res, "discord_oauth_state");
+  if (!expectedState || expectedState.state !== state) return res.status(400).send("Ungültige Anmeldung. Bitte erneut versuchen.");
+  try {
+    const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: DISCORD_CLIENT_ID, client_secret: DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code, redirect_uri: DISCORD_REDIRECT_URI })
+    });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokenData.access_token) throw new Error("Discord token exchange failed");
+    const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: "Bearer " + tokenData.access_token } });
+    const user = await userResponse.json();
+    if (!userResponse.ok || !user.id) throw new Error("Discord user lookup failed");
+    const session = { id: user.id, username: user.global_name || user.username, avatar: user.avatar || null, exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE };
+    setAuthCookie(res, SESSION_COOKIE, signValue(session), SESSION_MAX_AGE);
+    res.redirect("/");
+  } catch (error) {
+    console.error("Discord OAuth callback:", error.message);
+    res.status(502).send("Discord-Anmeldung fehlgeschlagen. Bitte versuche es erneut.");
+  }
+}
+
+
 const server=http.createServer(async(req,res)=>{
   try{
     if(req.method!=="GET"&&req.method!=="HEAD") return send(res,405,{"content-type":"text/plain; charset=utf-8","allow":"GET, HEAD","cache-control":"no-store"},"Method not allowed");
@@ -28,6 +94,45 @@ const server=http.createServer(async(req,res)=>{
     const locale=localeMatch?localeMatch[1]:"en";
     const routePath=localeMatch?(url.pathname.slice(localeMatch[0].length)||"/"):url.pathname;
     if(url.pathname==="/health") return send(res,200,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"ok");
+    if(url.pathname==="/login") {
+      if(!AUTH_READY) return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Discord login is not configured yet.");
+      return send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},loginPage());
+    }
+    if(url.pathname==="/auth/discord") {
+      if(!AUTH_READY) return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Discord login is not configured yet.");
+      const state=crypto.randomBytes(24).toString("hex");
+      const stateCookie=signValue({state,exp:Math.floor(Date.now()/1000)+600});
+      const target=new URL("https://discord.com/oauth2/authorize");
+      target.search=new URLSearchParams({client_id:DISCORD_CLIENT_ID,response_type:"code",redirect_uri:DISCORD_REDIRECT_URI,scope:"identify",state}).toString();
+      return send(res,302,{"location":target.toString(),"set-cookie":"discord_oauth_state="+encodeURIComponent(stateCookie)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600","cache-control":"no-store"},"");
+    }
+    if(url.pathname==="/auth/discord/callback") {
+      if(!AUTH_READY) return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Discord login is not configured yet.");
+      const stateCookie=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("discord_oauth_state="));
+      const stateToken=stateCookie?decodeURIComponent(stateCookie.slice("discord_oauth_state=".length)):"";
+      const expected=verifyValue(stateToken);
+      const clearState="discord_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
+      if(!expected||expected.state!==url.searchParams.get("state")||!url.searchParams.get("code")) return send(res,400,{"content-type":"text/plain; charset=utf-8","set-cookie":clearState,"cache-control":"no-store"},"Invalid Discord login. Please try again.");
+      try {
+        const tokenResponse=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:DISCORD_CLIENT_SECRET,grant_type:"authorization_code",code:url.searchParams.get("code"),redirect_uri:DISCORD_REDIRECT_URI})});
+        const tokenData=await tokenResponse.json();
+        if(!tokenResponse.ok||!tokenData.access_token) throw new Error("Token exchange failed");
+        const userResponse=await fetch("https://discord.com/api/v10/users/@me",{headers:{authorization:"Bearer "+tokenData.access_token}});
+        const user=await userResponse.json();
+        if(!userResponse.ok||!user.id) throw new Error("User lookup failed");
+        const session=signValue({id:user.id,username:user.global_name||user.username,avatar:user.avatar||null,exp:Math.floor(Date.now()/1000)+SESSION_MAX_AGE});
+        return send(res,302,{"location":"/","set-cookie":[clearState,SESSION_COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+SESSION_MAX_AGE],"cache-control":"no-store"},"");
+      } catch(error) {
+        console.error("Discord OAuth callback:",error.message);
+        return send(res,502,{"content-type":"text/plain; charset=utf-8","set-cookie":clearState,"cache-control":"no-store"},"Discord login failed. Please try again.");
+      }
+    }
+    if(url.pathname==="/auth/logout") return send(res,302,{"location":"/login","set-cookie":SESSION_COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0","cache-control":"no-store"},"");
+    if(AUTH_READY) {
+      const sessionCookie=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(SESSION_COOKIE+"="));
+      const sessionToken=sessionCookie?decodeURIComponent(sessionCookie.slice(SESSION_COOKIE.length+1)):"";
+      if(!verifyValue(sessionToken)) return send(res,302,{"location":"/login","cache-control":"no-store"},"");
+    }
     if(routePath==="/tutorial") return res.writeHead(302,{...securityHeaders,location:"/", "cache-control":"no-store"}).end();
     if(routePath==="/uninstall"){
       const file=path.join(root,"uninstall.html");
