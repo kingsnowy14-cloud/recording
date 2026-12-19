@@ -8,7 +8,7 @@ const fallbackHeroKey = "website/hero";
 const s3Ready = Boolean(process.env.REC_STUDIO_WEB_ENDPOINT && process.env.REC_STUDIO_WEB_BUCKET && process.env.REC_STUDIO_WEB_ACCESS_KEY_ID && process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY);
 const s3 = s3Ready ? new S3Client({region:process.env.REC_STUDIO_WEB_REGION || "ams",endpoint:process.env.REC_STUDIO_WEB_ENDPOINT,forcePathStyle:false,credentials:{accessKeyId:process.env.REC_STUDIO_WEB_ACCESS_KEY_ID,secretAccessKey:process.env.REC_STUDIO_WEB_SECRET_ACCESS_KEY}}) : null;
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
-const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg","download.html"]);
+const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg","download.html","tutorial.html"]);
 const securityHeaders={"x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()"};
 if(s3Ready){
   (async()=>{
@@ -28,6 +28,10 @@ const server=http.createServer(async(req,res)=>{
     const locale=localeMatch?localeMatch[1]:"en";
     const routePath=localeMatch?(url.pathname.slice(localeMatch[0].length)||"/"):url.pathname;
     if(url.pathname==="/health") return send(res,200,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"ok");
+    if(routePath==="/tutorial"){
+      const file=path.join(root,"tutorial.html");
+      return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Tutorial not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-cache"},req.method==="HEAD"?undefined:data);});
+    }
     if(routePath==="/uninstall"){
       const file=path.join(root,"uninstall.html");
       return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},req.method==="HEAD"?undefined:data);});
