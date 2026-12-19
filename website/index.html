@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
-  <span class="edition">WINDOWS + macOS <b>·</b> KSR</span><button class="language-switch" id="languageSwitch" type="button" aria-label="Switch website language">DE</button>
+  <span class="edition">WINDOWS + macOS <b>·</b> KSR</span><nav class="language-switch" aria-label="Website language"><a href="/en" id="languageEN">EN</a><a href="/de" id="languageDE">DE</a></nav>
   <a class="header-download" href="/download"><span>APP DOWNLOAD</span><b>↓</b></a>
 </header>
 <nav class="edge-updates" aria-label="Direct platform updates"><a class="edge-update edge-windows" id="edgeWindowsUpdate" href="/download/windows"><span>WINDOWS UPDATE</span><b id="edgeWindowsVersion">LATEST</b><i>↓</i></a><a class="edge-update edge-macos" id="edgeMacUpdate" href="/download/macos"><span>APPLE macOS UPDATE</span><b id="edgeMacVersion">LATEST</b><i>↓</i></a></nav>
@@ -151,19 +151,19 @@
       "footer > span:last-child":"CAPTURE WHAT MATTERS.　© KSR"
     }
   };
-  const button=document.getElementById("languageSwitch");
+  const button=document.getElementById("languageEN");
   let language="en";
   function applyLanguage(next){
     language=next;document.documentElement.lang=next;try{localStorage.setItem("ksr-site-language",next);}catch{}
     for(const [selector,value] of Object.entries(translations[next])){
       const el=document.querySelector(selector);if(el&&value)el.innerHTML=value;
     }
-    button.textContent=next==="en"?"DE":"EN";
-    button.setAttribute("aria-label",next==="en"?"Switch website to German":"Switch website to English");
+    document.getElementById("languageEN")?.classList.toggle("active",next==="en");
+    document.getElementById("languageDE")?.classList.toggle("active",next==="de");
+    for(const a of document.querySelectorAll("a[href^=\"/\"]")){const raw=a.getAttribute("href");if(raw==="/en"||raw==="/de"||raw.startsWith("/latest-version"))continue;a.setAttribute("href","/"+next+(raw==="/"?"":raw));}
     const status=document.getElementById("releaseStatus");
     if(status)status.textContent=next==="en"?"Checking latest releases …":"Prüfe die neuesten Veröffentlichungen …";
   }
-  button.addEventListener("click",()=>applyLanguage(language==="en"?"de":"en"));
   window.ksrLanguage=()=>language;
   window.ksrSetReleaseStatus=(data)=>{
     const s=document.getElementById("releaseStatus");if(!s)return;
@@ -171,8 +171,7 @@
       ?(data.windowsAvailable?"Windows available":"Windows installer unavailable")+" · "+(data.macAvailable?"Apple macOS available":"Apple macOS build not published yet")
       :(data.windowsAvailable?"Windows verfügbar":"Windows-Installer fehlt")+" · "+(data.macAvailable?"Apple macOS verfügbar":"Apple macOS-Build noch nicht veröffentlicht");
   };
-  let initialLanguage="en";try{initialLanguage=localStorage.getItem("ksr-site-language")==="de"?"de":"en";}catch{}
-  applyLanguage(initialLanguage);
+  applyLanguage(location.pathname.startsWith("/de")?"de":"en");
 })();
 </script></body>
 </html>
