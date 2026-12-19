@@ -38,11 +38,11 @@ function registerHotkeys(next = hotkeys) {
   }
 }
 function createWindow() {
-  win = new BrowserWindow({width:1120,height:760,minWidth:850,minHeight:620,backgroundColor:'#191a17',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:true,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
+  win = new BrowserWindow({width:1180,height:820,minWidth:760,minHeight:560,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.loadFile(path.join(__dirname,'index.html'));
   win.once('ready-to-show',()=>{win.show();win.focus();});
   win.once('ready-to-show',()=>registerHotkeys());
-  win.on('close',e=>{if(!isQuitting){e.preventDefault();win.hide();}});
+  win.on('maximize',()=>send('window:maximized',true));win.on('unmaximize',()=>send('window:maximized',false));
 }
 function createTray() {
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="8" fill="#df4053"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>';
@@ -77,7 +77,7 @@ ipcMain.handle('library:open',(_e,p)=>shell.openPath(p));
 ipcMain.handle('library:reveal',(_e,p)=>shell.showItemInFolder(p));
 ipcMain.handle('library:delete',(_e,p)=>{const roots=['clips','screenshots'].map(k=>libraryDir(k));const resolved=path.resolve(p);if(!roots.some(d=>resolved.startsWith(d+path.sep)))throw Error('Ungültiger Speicherpfad.');if(fs.existsSync(resolved))fs.unlinkSync(resolved);return true;});
 ipcMain.handle('library:folder',(_e,kind)=>shell.openPath(libraryDir(kind)));
-ipcMain.handle('app:minimize',()=>win?.minimize());ipcMain.handle('app:hide',()=>win?.hide());ipcMain.handle('app:show',()=>{win?.show();win?.focus();});ipcMain.handle('app:quit',()=>{isQuitting=true;app.quit();});
+ipcMain.handle('app:minimize',()=>win?.minimize());ipcMain.handle('app:maximize-toggle',()=>{if(win?.isMaximized())win.unmaximize();else win?.maximize();});ipcMain.handle('app:hide',()=>win?.hide());ipcMain.handle('app:show',()=>{win?.show();win?.focus();});ipcMain.handle('app:quit',()=>{isQuitting=true;app.quit();});
 
 ipcMain.handle('update:check',async()=>{if(!app.isPackaged){updateStatus('dev');return{status:'dev'};}try{await autoUpdater.checkForUpdates();return{status:'checking'};}catch(e){updateStatus('error',{message:e.message});return{status:'error',message:e.message};}});
 ipcMain.handle('update:download',async()=>{try{await autoUpdater.downloadUpdate();return{status:'downloading'};}catch(e){updateStatus('error',{message:e.message});return{status:'error',message:e.message};}});
