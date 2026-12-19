@@ -319,3 +319,6 @@ select option{background:#0b1d32;color:#f0f8ff}
 .audio-info p{margin:5px 0 0;color:#b1c7dc;font-size:12px;line-height:1.55}
 @media(max-width:720px){.audio-recorder-hero{flex-wrap:wrap}.audio-rec-timer{width:100%;padding-left:110px}.audio-recorder-settings{grid-template-columns:1fr}.audio-recorder-actions{flex-direction:column}.audio-recorder-actions button{width:100%}.audio-info-grid{grid-template-columns:1fr}}
 /* Watermark is deliberately anchored at the lower-right of the captured image. */
+
+.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:720px){.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
