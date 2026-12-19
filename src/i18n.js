@@ -15,7 +15,7 @@ const dictionaries = {
 let language = (() => { try { return localStorage.getItem('ksr-app-language') || 'en'; } catch { return 'en'; } })();
 const textSources = new WeakMap(), attrSources = new WeakMap();
 function translate(value, lang=language) {
-  const raw=String(value??''), trimmed=raw.trim();
+  const raw=String(value??'').replace(/\\n|\/n/g,' '), trimmed=raw.trim();
   if(!trimmed) return raw;
   const dict=dictionaries[lang]||dictionaries.en;
   let result=dict[trimmed];
