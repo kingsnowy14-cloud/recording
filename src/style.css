@@ -599,3 +599,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
 /* First-run language choice and real KSR logo on the home screen. */
 .logo-wrap .logo-image{display:block;width:38px;height:38px;object-fit:contain;border-radius:9px}.logo-wrap .logo{display:none}.orbit-core{overflow:hidden;padding:8px}.orbit-core img{display:block;width:100%;height:100%;object-fit:contain;border-radius:18px}.coach-language-picker{padding:10px 0 4px}.coach-language-picker h2{margin:12px 0 8px}.coach-language-picker p{color:#a9bfd5;line-height:1.7}.coach-language-actions{display:flex;gap:12px;margin-top:22px}.coach-language-actions button{min-width:130px;min-height:44px}.coach-language-actions button:hover{border-color:#65d8ff;color:#fff;box-shadow:0 0 20px #43bfff22}
+
+/* Keep the letter fallback until the packaged app icon has loaded. */
+.logo-wrap .logo{display:grid}.logo-wrap .logo-image{display:none}.logo-wrap.has-image .logo{display:none}.logo-wrap.has-image .logo-image{display:block}
