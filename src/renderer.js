@@ -24,9 +24,9 @@ function showSettingsPanel(name){
 }
 document.querySelectorAll('.settings-side-btn').forEach(b=>b.addEventListener('click',()=>showSettingsPanel(b.dataset.settingsTab)));
 function showMainPage(tab,button){
- if(!['record','audioRecorder','clips','editor','settings'].includes(tab))return;
+ if(!['home','record','audioRecorder','clips','editor','settings'].includes(tab))return;
  document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
- for(const name of ['record','audioRecorder','clips','editor','settings']){const page=$(name+'Page');if(page)page.classList.toggle('hidden',name!==tab);}
+ for(const name of ['home','record','audioRecorder','clips','editor','settings']){const page=$(name+'Page');if(page)page.classList.toggle('hidden',name!==tab);}
  const side=$('settingsSideNav');if(side)side.classList.toggle('hidden',tab!=='settings');
  activeAudioRecorder=tab==='audioRecorder';
  if(activeAudioRecorder){mode='audio';$('audioMicDevice').value=prefs.micDevice||'default';if(!recording)startAudioMeter();}
@@ -117,8 +117,8 @@ $('checkUpdates').onclick=()=>window.rec.checkUpdates();$('downloadUpdate').oncl
 window.rec.on('update:status',d=>{const s=$('updateStatus'),detail=$('updateDetail'),btn=$('downloadUpdate'),homeBtn=$('homeUpdateBtn');if(!s)return;if(d.status==='checking'){updateReadyToInstall=false;s.textContent='Suche läuft …';btn.classList.add('hidden');detail.textContent='Prüfe, ob eine neuere Version veröffentlicht wurde.';}else if(d.status==='available'){updateReadyToInstall=false;s.textContent='Neue Version verfügbar';detail.textContent='Version '+d.version+' herunterladen.';btn.classList.remove('hidden');btn.textContent='Jetzt aktualisieren';if(homeBtn){homeBtn.classList.remove('hidden');homeBtn.textContent='Neue Version '+d.version+' · Aktualisieren';}}else if(d.status==='progress'){s.textContent='Download '+d.percent+' %';btn.textContent='Download läuft …';}else if(d.status==='downloaded'){updateReadyToInstall=true;s.textContent='Update heruntergeladen';detail.textContent='Installiere das Update und starte KingSnowy Recording neu.';btn.classList.remove('hidden');btn.textContent='Installieren und neu starten';if(homeBtn){homeBtn.classList.remove('hidden');homeBtn.textContent='Update installieren · Neustart';}btn.onclick=()=>window.rec.installUpdate();}else if(d.status==='latest'){s.textContent='App ist aktuell';detail.textContent='Du verwendest Version '+d.version+'.';btn.classList.add('hidden');if(homeBtn)homeBtn.classList.add('hidden');}else if(d.status==='error'){s.textContent='Update-Prüfung fehlgeschlagen';detail.textContent=d.message||'Bitte später erneut versuchen.';}else if(d.status==='dev'){s.textContent='Entwicklerversion';detail.textContent='Updates funktionieren in der installierten App.';}});
 $('minimizeBtn').onclick=()=>window.rec.minimize();$('maximizeBtn').onclick=()=>window.rec.toggleMaximize();$('closeBtn').onclick=()=>window.rec.hide();window.rec.on('window:maximized',v=>{$('maximizeBtn').textContent=v?'❐':'□';$('maximizeBtn').title=v?'Wiederherstellen':'Vergrößern';});
 const shot=document.createElement('button');shot.className='secondary';shot.textContent='▧ Screenshot';shot.onclick=screenshot;$('recordBtn').parentElement.prepend(shot);
-loadPrefs();loadSources();getDevices();setStatus('Bereit');
-window.rec.getVersion().then(v=>{const el=$('appVersion');if(el)el.textContent='v'+v;}).catch(()=>{});
+loadPrefs();loadSources();getDevices();setStatus('Bereit');showMainPage('home');
+window.rec.getVersion().then(v=>{const el=$('appVersion');if(el)el.textContent='v'+v;const home=$('homeVersion');if(home)home.textContent='v'+v;}).catch(()=>{});
 const behaviorDefaults={closeToTray:true,hotkeysWhenHidden:true,desktopOverlay:true};
 function saveAppBehavior(){const next={closeToTray:$('closeToTray').checked,hotkeysWhenHidden:$('hotkeysWhenHidden').checked,desktopOverlay:$('desktopOverlay').checked};window.rec.setBehavior(next).then(()=>{if(!next.desktopOverlay)window.rec.overlayUpdate({recording:false,message:'',visible:false});else if(recording)desktopOverlay();}).catch(e=>toast('App-Verhalten konnte nicht gespeichert werden: '+e.message));}
 window.rec.setBehavior({}).then(saved=>{const b={...behaviorDefaults,...saved};$('closeToTray').checked=b.closeToTray;$('hotkeysWhenHidden').checked=b.hotkeysWhenHidden;$('desktopOverlay').checked=b.desktopOverlay;}).catch(()=>{});
@@ -171,7 +171,7 @@ window.rec.setBehavior({}).then(saved=>{const b={...behaviorDefaults,...saved};$
   $t('tutorialWebLink').textContent=l==='de'?'Vollständiges Website-Tutorial ↗':'Open full website tutorial ↗';
   $t('tutorialBack').disabled=step===0;
  }
- function close(){backdrop.classList.add('hidden');try{localStorage.setItem('ksr-tutorial-version',window.__ksrCurrentVersion||'1.1.19');}catch{}}
+ function close(){backdrop.classList.add('hidden');try{localStorage.setItem('ksr-tutorial-version',window.__ksrCurrentVersion||'1.1.21');}catch{}}
  function open(kind='full'){steps=kind==='updates'?updates[lang()]:guides[lang()];step=0;render();backdrop.classList.remove('hidden');}
  $t('tutorialNext').addEventListener('click',()=>{if(step<steps.length-1){step++;render();}else close();});
  $t('tutorialBack').addEventListener('click',()=>{if(step>0){step--;render();}});
