@@ -15,6 +15,7 @@
 <header class="top">
   <a class="wordmark" href="/" aria-label="KingSnowy Recording Startseite"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a>
   <span class="edition">WINDOWS DESKTOP SOFTWARE <b>·</b> KSR</span>
+  <a class="side-update" href="/download" aria-label="Aktuellste Version herunterladen"><span class="side-update-label">UPDATE</span><strong id="latestVersion">Aktuelle Version</strong><span class="side-update-arrow">↓</span></a>
 </header>
 <main>
   <section class="hero">
@@ -55,5 +56,8 @@
   </section>
 </main>
 <footer><a class="wordmark" href="/"><span class="mark">K</span><span class="brand-name">KINGSNOWY <i>RECORDING</i></span></a><span>CAPTURE WHAT MATTERS. <b>© KSR</b></span></footer>
+<script>
+fetch("/latest-version",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Version nicht verfügbar");return r.json()}).then(data=>{const el=document.getElementById("latestVersion");if(el&&data.version)el.textContent="Version "+data.version;}).catch(()=>{});
+</script>
 </body>
 </html>
