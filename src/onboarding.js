@@ -10,7 +10,7 @@
  {title:'Set up your audio',body:'Enable your microphone, system audio or both. Select the microphone you actually use.',tip:'Set your microphone and audio now. The tour stays open while you change these controls.',target:'.two-col',tab:'record'},
  {title:'Adjust quick settings',body:'Use Settings to choose capture mode, audio, video quality and replay preferences.',tip:'Change these settings now. The tour card stays open, and you can click the controls behind it.',target:'.quick-settings',tab:'settings',settings:'capture'},
  {title:'Find and export your clips',body:'Your recordings and screenshots appear in My Clips. Choose Export when you want to save a file.',tip:'You choose the destination. Nothing is automatically uploaded.',target:'#clipsList',tab:'clips'},
- {title:'Made by KingSnowy',body:'REC Studio is a free, independent desktop project created by KingSnowy.',tip:'You can replay this guided tour at any time from Home.',target:'.creator-card',tab:'home'}
+ {title:'Made by KingSnowy',body:'REC Studio is a free, independent desktop project created by KingSnowy.',tip:'To replay this guided tour, return to the Home screen and use the tour button.',target:'.creator-card',tab:'home'}
  ];
  const de=[
  {title:'Willkommen bei REC Studio',body:'Das ist deine Startseite. Hier findest du Neuigkeiten, kannst die Tour erneut starten und erfährst mehr über den Entwickler.',tip:'Die Tour führt dich direkt zu den Bedienelementen der App.'},
@@ -21,7 +21,7 @@
  {title:'Audio einrichten',body:'Aktiviere dein Mikrofon, den Systemton oder beides. Wähle das Mikrofon aus, das du verwendest.',tip:'Stelle dein Mikrofon und Audio direkt hier ein. Die Tour bleibt geöffnet, während du die Regler änderst.',target:'.two-col',tab:'record'},
  {title:'Schnelleinstellungen anpassen',body:'Unter Einstellungen legst du Aufnahmemodus, Audio, Videoqualität und Replay fest.',tip:'Ändere diese Einstellungen direkt. Die Tour bleibt geöffnet und die Steuerelemente dahinter sind anklickbar.',target:'.quick-settings',tab:'settings',settings:'capture'},
  {title:'Clips finden und exportieren',body:'Deine Aufnahmen und Screenshots erscheinen unter Meine Clips. Mit Exportieren speicherst du eine Datei.',tip:'Du bestimmst den Speicherort. Es wird nichts automatisch hochgeladen.',target:'#clipsList',tab:'clips'},
- {title:'Made by KingSnowy',body:'REC Studio ist ein kostenloses, unabhängiges Desktop-Projekt von KingSnowy.',tip:'Du kannst diese Tour jederzeit über die Startseite erneut ansehen.',target:'.creator-card',tab:'home'}
+ {title:'Made by KingSnowy',body:'REC Studio ist ein kostenloses, unabhängiges Desktop-Projekt von KingSnowy.',tip:'Zum erneuten Starten gehe zur Startseite und verwende dort die Schaltfläche für die Tour.',target:'.creator-card',tab:'home'}
  ];
  const lang=()=>window.KSRI18n?.language==='de'?'de':'en';
  function navigate(s){const tab=s.tab||'home';if(document.querySelector('#'+tab+'Page')?.classList.contains('hidden'))document.querySelector('.nav[data-tab="'+tab+'"]')?.click();if(s.settings)document.querySelector('.settings-side-btn[data-settings-tab="'+s.settings+'"]')?.click();}
@@ -34,7 +34,7 @@
  function open(){backdrop.classList.remove('hidden');if(!localStorage.getItem('ksr-onboarding-language-selected')){waitingForLanguage=true;$('coachLanguagePicker').classList.remove('hidden');$('coachTourContent').classList.add('hidden');}else showTour();}
  $('coachChooseEnglish').onclick=()=>chooseLanguage('en');$('coachChooseGerman').onclick=()=>chooseLanguage('de');
  $('coachNext').onclick=()=>{if(step<steps.length-1){step++;advance();}else finish();};$('coachBack').onclick=()=>{if(step>0){step--;advance();}};$('coachSkip').onclick=finish;$('coachClose').onclick=()=>{if(waitingForLanguage){window.KSRI18n?.setLanguage('en',true);localStorage.setItem('ksr-onboarding-language-selected','1');}finish();};
- $('startGuidedTour')?.addEventListener('click',showTour);$('replayGuidedTour')?.addEventListener('click',showTour);$('openTutorialNav')?.addEventListener('click',showTour);$('goRecordNow')?.addEventListener('click',()=>document.querySelector('.nav[data-tab="record"]')?.click());
+ $('startGuidedTour')?.addEventListener('click',showTour);$('replayGuidedTour')?.addEventListener('click',showTour);$('goRecordNow')?.addEventListener('click',()=>document.querySelector('.nav[data-tab="record"]')?.click());
  const appLogo=$('appLogo');if(appLogo){appLogo.addEventListener('load',()=>appLogo.parentElement.classList.add('has-image'));appLogo.addEventListener('error',()=>appLogo.parentElement.classList.remove('has-image'));if(appLogo.complete&&appLogo.naturalWidth)appLogo.parentElement.classList.add('has-image');}
  window.addEventListener('resize',position);document.querySelector('.content')?.addEventListener('scroll',position,{passive:true});document.addEventListener('ksr-language-changed',()=>{if(!backdrop.classList.contains('hidden')&&!waitingForLanguage){steps=lang()==='de'?de:en;step=Math.min(step,steps.length-1);render();position();}});
  window.rec?.getVersion?.().then(v=>{window.__ksrCurrentVersion=v;const last=localStorage.getItem('ksr-onboarding-version');if(!localStorage.getItem('ksr-onboarding-language-selected'))open();else if(!last||last!==v)open();}).catch(()=>{if(!localStorage.getItem('ksr-onboarding-language-selected'))open();});
