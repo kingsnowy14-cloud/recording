@@ -67,7 +67,7 @@ if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavior, ...next }; try { fs.writeFileSync(path.join(app.getPath('userData'), 'behavior.json'), JSON.stringify(appBehavior, null, 2)); } catch {} registerHotkeys(); if (!appBehavior.desktopOverlay) { overlayWin?.hide(); } return appBehavior; });
-ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay) return; overlayUpdate(data); if (data.visible) overlayWin?.showInactive(); else if (!data.recording && !data.message) overlayWin?.hide(); });
+ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay) return; overlayUpdate(data); if (data.visible) { if (overlayWin && !overlayWin.isVisible()) overlayWin.showInactive(); } else if (overlayWin?.isVisible() && !data.recording && !data.message) overlayWin.hide(); });
 ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error('Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
