@@ -71,4 +71,4 @@ window.rec.getVersion().then(v=>{const el=$('appVersion');if(el)el.textContent='
 const behaviorDefaults={closeToTray:true,hotkeysWhenHidden:true,desktopOverlay:true};
 function saveAppBehavior(){const next={closeToTray:$('closeToTray').checked,hotkeysWhenHidden:$('hotkeysWhenHidden').checked,desktopOverlay:$('desktopOverlay').checked};window.rec.setBehavior(next).then(()=>{if(!next.desktopOverlay)window.rec.overlayUpdate({recording:false,message:'',visible:false});else if(recording)desktopOverlay();}).catch(e=>toast('App-Verhalten konnte nicht gespeichert werden: '+e.message));}
 window.rec.setBehavior({}).then(saved=>{const b={...behaviorDefaults,...saved};$('closeToTray').checked=b.closeToTray;$('hotkeysWhenHidden').checked=b.hotkeysWhenHidden;$('desktopOverlay').checked=b.desktopOverlay;}).catch(()=>{});
-['closeToTray','hotkeysWhenHidden','desktopOverlay'].forEach(id=>$(id).addEventListener('change',saveAppBehavior));window.rec.checkUpdates();
+['closeToTray','hotkeysWhenHidden','desktopOverlay'].forEach(id=>$(id).addEventListener('change',saveAppBehavior));// No automatic update check: the user starts it from the Update button.
