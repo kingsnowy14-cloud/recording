@@ -102,7 +102,7 @@ function createWindow() {
   win.webContents.on('render-process-gone', () => { rendererReady = false; });
   win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
-  win.once('ready-to-show',()=>{win.show();win.focus();});
+  win.once('ready-to-show',()=>{win.maximize();win.show();win.focus();});
   win.once('ready-to-show',()=>registerHotkeys());
   win.on('maximize',()=>send('window:maximized',true));win.on('unmaximize',()=>send('window:maximized',false));
 }
