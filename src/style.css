@@ -221,3 +221,6 @@ input[type=checkbox]{width:21px;height:21px}
 
 /* Timer and status messages are shown in the separate desktop overlay, not inside the app window. */
 #recordTimer,.toast{display:none!important}
+
+/* Independent sidebar navigation scrolling */
+aside{min-height:0;overflow:hidden}.side-nav-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2875a8 transparent;padding:0 2px 12px}.side-nav-scroll::-webkit-scrollbar{width:6px}.side-nav-scroll::-webkit-scrollbar-thumb{background:#2875a8;border-radius:8px}.side-nav-scroll .nav{flex-shrink:0}.side-bottom{flex:0 0 auto}
