@@ -57,7 +57,7 @@
     }catch(e){s.textContent="Die aktuelle Version konnte gerade nicht geladen werden. Bitte aktualisiere die Seite.";wv.textContent="Nicht verfügbar";mv.textContent="Nicht verfügbar";}
   }
   w.addEventListener("click",e=>{if(w.getAttribute("aria-disabled")==="true")e.preventDefault();});
-  m.addEventListener("click",e=>{if(m.classList.contains("unavailable")){e.preventDefault();s.textContent=language==="en"?"The Apple macOS build is still being prepared. The download will activate as soon as the DMG is published.":"Der Apple-macOS-Build wird noch erstellt. Sobald die DMG veröffentlicht ist, wird der Download aktiviert.";} });
+  m.addEventListener("click",e=>{if(m.classList.contains("unavailable")){e.preventDefault();s.textContent=document.documentElement.lang==="en"?"The Apple macOS build is still being prepared. The download will activate as soon as the DMG is published.":"Der Apple-macOS-Build wird noch erstellt. Sobald die DMG veröffentlicht ist, wird der Download aktiviert.";} });
   refresh();setInterval(refresh,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
 })();
 </script>
