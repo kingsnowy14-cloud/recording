@@ -29,6 +29,17 @@ const server=http.createServer(async(req,res)=>{
       const file=path.join(root,"uninstall.html");
       return fs.readFile(file,(err,data)=>{if(err)return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Not found");send(res,200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store"},req.method==="HEAD"?undefined:data);});
     }
+    if(url.pathname==="/latest-version"){
+      try{
+        const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
+        if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
+        const release=await response.json();
+        return send(res,200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({version:release.tag_name||release.name||null,url:release.html_url||null}));
+      }catch(e){
+        console.error("Latest version lookup:",e.message);
+        return send(res,503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({error:"Version gerade nicht verfügbar"}));
+      }
+    }
     if(url.pathname==="/download"){
       try{
         const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
