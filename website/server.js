@@ -34,23 +34,28 @@ const server=http.createServer(async(req,res)=>{
         const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
         if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
         const release=await response.json();
-        return send(res,200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({version:release.tag_name||release.name||null,url:release.html_url||null}));
+        const assets=release.assets||[];
+        const windows=assets.find(asset=>/^KSR-Setup-.*\.exe$/i.test(asset.name));
+        const mac=assets.find(asset=>/^KSR-macOS-.*\.dmg$/i.test(asset.name));
+        return send(res,200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({version:release.tag_name||release.name||null,name:release.name||null,publishedAt:release.published_at||null,releaseUrl:release.html_url||null,windowsAvailable:Boolean(windows),windowsUrl:windows?.browser_download_url||null,macAvailable:Boolean(mac),macUrl:mac?.browser_download_url||null}));
       }catch(e){
         console.error("Latest version lookup:",e.message);
         return send(res,503,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},JSON.stringify({error:"Version gerade nicht verfügbar"}));
       }
     }
-    if(url.pathname==="/download"){
+    if(url.pathname==="/download"||url.pathname==="/download/windows"||url.pathname==="/download/macos"){
       try{
         const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});
         if(!response.ok) throw new Error("GitHub release lookup returned "+response.status);
         const release=await response.json();
-        const installer=(release.assets||[]).find(asset=>/^KSR-Setup-.*\.exe$/i.test(asset.name));
-        if(!installer) throw new Error("No Windows installer asset found in latest release");
-        return send(res,302,{"location":installer.browser_download_url,"cache-control":"no-store"},"");
+        const assets=release.assets||[];
+        const isMac=url.pathname==="/download/macos";
+        const asset=isMac?assets.find(item=>/^KSR-macOS-.*\.dmg$/i.test(item.name)):assets.find(item=>/^KSR-Setup-.*\.exe$/i.test(item.name));
+        if(!asset) return send(res,404,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},isMac?"Die macOS-Version ist noch nicht veröffentlicht. Bitte schau später wieder vorbei.":"Der Windows-Installer ist in der aktuellen Veröffentlichung noch nicht verfügbar.");
+        return send(res,302,{"location":asset.browser_download_url,"cache-control":"no-store"},"");
       }catch(e){
-        console.error("Installer redirect:",e.message);
-        return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Der aktuelle Windows-Installer ist gerade nicht erreichbar. Bitte versuche es gleich erneut.");
+        console.error("Download redirect:",e.message);
+        return send(res,503,{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"},"Der aktuelle Download ist gerade nicht erreichbar. Bitte versuche es gleich erneut.");
       }
     }
     if(url.pathname==="/media/hero"){
