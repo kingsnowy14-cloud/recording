@@ -187,7 +187,7 @@ const server=http.createServer(async(req,res)=>{
           const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
           const ext=path.extname(key).toLowerCase();
           const contentType=obj.ContentType||({".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml"}[ext]||"application/octet-stream");
-          res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":"public, max-age=300"});
+          res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":"public, max-age=31536000, s-maxage=31536000, immutable"});
           if(req.method==="HEAD"){obj.Body.destroy();return res.end();}
           obj.Body.on("error",e=>{console.error("Hero image stream:",e.message);res.destroy(e);});
           return obj.Body.pipe(res);
