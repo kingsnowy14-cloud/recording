@@ -15,7 +15,10 @@ autoUpdater.on('update-not-available', info => updateStatus('latest', { version:
 autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
 autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
 autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
-let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };\nlet hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };\nlet hotkeyPressWindow = 450;\nconst hotkeyPressState = new Map();
+let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };
+let hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };
+let hotkeyPressWindow = 450;
+const hotkeyPressState = new Map();
 function send(channel, payload) { if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload); }
 function libraryDir(kind) {
   const base = kind === 'screenshots' ? app.getPath('pictures') : app.getPath('videos');
