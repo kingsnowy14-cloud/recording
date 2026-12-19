@@ -12,6 +12,23 @@ const s3 = s3Ready ? new S3Client({region:process.env.REC_STUDIO_WEB_REGION || "
 const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
 const staticFiles=new Set(["index.html","styles.css","uninstall.html","studio.svg","download.html"]);
 let latestReleaseCache={value:null,expiresAt:0};
+const heroVariantCache = new Map();
+async function getHeroWebp(key,width){
+  const cacheKey=key+":"+width;
+  if(heroVariantCache.has(cacheKey))return heroVariantCache.get(cacheKey);
+  const pending=(async()=>{
+    const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
+    const source=Buffer.from(await obj.Body.transformToByteArray());
+    return sharp(source).rotate().resize({width,withoutEnlargement:true}).webp({quality:80,effort:2}).toBuffer();
+  })();
+  heroVariantCache.set(cacheKey,pending);
+  try{
+    const output=await pending;
+    heroVariantCache.set(cacheKey,output);
+    while(heroVariantCache.size>6)heroVariantCache.delete(heroVariantCache.keys().next().value);
+    return output;
+  }catch(error){heroVariantCache.delete(cacheKey);throw error;}
+}
 async function getLatestRelease(){if(latestReleaseCache.value&&latestReleaseCache.expiresAt>Date.now())return latestReleaseCache.value;const response=await fetch("https://api.github.com/repos/kingsnowy14-cloud/recording/releases/latest",{headers:{"accept":"application/vnd.github+json","user-agent":"KingSnowy-Recording-Website"}});if(!response.ok)throw new Error("GitHub release lookup returned "+response.status);const release=await response.json();latestReleaseCache={value:release,expiresAt:Date.now()+60000};return release;}
 const securityHeaders={"x-content-type-options":"nosniff","referrer-policy":"strict-origin-when-cross-origin","x-frame-options":"DENY","permissions-policy":"camera=(), microphone=(), geolocation=()"};
 if(s3Ready){
@@ -183,21 +200,22 @@ const server=http.createServer(async(req,res)=>{
     }
     if(routePath==="/media/hero"){
       if(!s3) return send(res,404,{"content-type":"text/plain; charset=utf-8"},"Image not configured");
+      const wantsWebp=url.searchParams.get("format")==="webp";
+      const width=Math.max(320,Math.min(1920,Number.parseInt(url.searchParams.get("w")||"1400",10)||1400));
       for(const key of [heroKey,fallbackHeroKey]){
         try{
+          if(wantsWebp){
+            const output=await getHeroWebp(key,width);
+            const etag='"'+crypto.createHash("sha1").update(output).digest("hex")+'"';
+            const headers={"content-type":"image/webp","cache-control":"public, max-age=31536000, s-maxage=31536000, immutable","content-length":output.length,"etag":etag};
+            if(req.headers["if-none-match"]===etag)return send(res,304,headers,"");
+            return send(res,200,headers,req.method==="HEAD"?"":output);
+          }
           const obj=await s3.send(new GetObjectCommand({Bucket:process.env.REC_STUDIO_WEB_BUCKET,Key:key}));
           const ext=path.extname(key).toLowerCase();
           const contentType=obj.ContentType||({".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml"}[ext]||"application/octet-stream");
           const cacheControl="public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800";
           if(req.method==="HEAD"){res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":cacheControl});obj.Body.destroy();return res.end();}
-          if(url.searchParams.get("format")==="webp"){
-            const width=Math.max(320,Math.min(1920,Number.parseInt(url.searchParams.get("w")||"1400",10)||1400));
-            res.writeHead(200,{...securityHeaders,"content-type":"image/webp","cache-control":cacheControl});
-            const transform=sharp().rotate().resize({width,withoutEnlargement:true}).webp({quality:82,effort:4});
-            obj.Body.on("error",e=>{console.error("Hero image source stream:",e.message);if(!res.headersSent)res.writeHead(502);res.destroy(e);});
-            transform.on("error",e=>{console.error("Hero image transform:",e.message);if(!res.headersSent)res.writeHead(502);res.destroy(e);});
-            return obj.Body.pipe(transform).pipe(res);
-          }
           res.writeHead(200,{...securityHeaders,"content-type":contentType,"cache-control":cacheControl});
           obj.Body.on("error",e=>{console.error("Hero image stream:",e.message);res.destroy(e);});
           return obj.Body.pipe(res);
