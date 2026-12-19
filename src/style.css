@@ -359,3 +359,51 @@ aside{width:226px;min-height:0}
 .audio-level-fill{width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#35bd92,#8bdb74,#ffca67);transition:width .08s linear}
 .audio-recorder-settings{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media(max-width:720px){.audio-level-head{align-items:flex-start;flex-direction:column}}
+
+
+/* KSR NEON CONTROL ROOM — unified futuristic interface refresh */
+:root{color-scheme:dark;--ksr-accent:#52d5ff;--ksr-accent-2:#7b8cff;--ksr-panel:#0b1c34;--ksr-panel-2:#102744;--ksr-line:#24517a;--ksr-text:#eff8ff;--ksr-muted:#9bb6d2;--ksr-glow:rgba(52,190,255,.22)}
+html,body{background:#040b18;color:var(--ksr-text)}
+body{background:radial-gradient(ellipse at 82% 0%,rgba(16,91,157,.34),transparent 38%),radial-gradient(ellipse at 0% 100%,rgba(22,70,139,.24),transparent 40%),#040b18!important}
+.shell{background:linear-gradient(145deg,rgba(5,15,32,.97),rgba(7,21,42,.96));border:1px solid #1d4167;box-shadow:0 25px 90px #0009,0 0 55px rgba(0,153,255,.08)}
+header{background:linear-gradient(100deg,#0b1d38,#09152b 72%,#0d2441);border-bottom:1px solid #214d78}
+.logo-wrap .logo{background:linear-gradient(145deg,#53d9ff,#3979df);color:#041224;box-shadow:0 0 24px #35bfff55}
+.brand b,.heading h1{color:#f3faff;text-shadow:0 0 24px #43bfff18}
+.brand small,.eyebrow{color:#6edbff;letter-spacing:.16em}
+aside{background:rgba(6,17,34,.96);border-right:1px solid #1b426a}
+.nav{color:#9bb8d7;border-radius:10px;margin:3px 0}
+.nav:hover,.settings-side-btn:hover{background:#102b4b;border-color:#2a6899;color:#f2fbff}
+.nav.active{background:linear-gradient(105deg,#124d7b,#102844);border-color:#328ec1;color:#f4fbff;box-shadow:inset 3px 0 #5ad9ff,0 0 20px #138ed522}
+.settings-side-btn.active{background:linear-gradient(105deg,#123f68,#102642);border-color:#3188bd;color:#f1fbff;box-shadow:inset 3px 0 #5ad9ff}
+.content{background:transparent}
+.panel,.audio-recorder-card{background:linear-gradient(145deg,rgba(12,31,56,.98),rgba(7,21,41,.98));border:1px solid #20476e;border-radius:15px;box-shadow:0 12px 32px #0004,inset 0 1px #ffffff08}
+.panel-head{border-color:#1d4167}.panel-head>b{color:#d9f2ff}.panel-head small,.muted,.hint,.heading p{color:#9bb7d3}
+.mode{background:linear-gradient(145deg,#102b4b,#091a32);border:1px solid #24517b;color:#eff8ff;border-radius:14px;box-shadow:0 8px 22px #0003}
+.mode:hover{transform:translateY(-3px);border-color:#54cfff;box-shadow:0 12px 28px #0005,0 0 22px #1a9de522}
+.mode.selected{background:linear-gradient(145deg,#123d65,#102844);border-color:#54d5ff;box-shadow:inset 0 0 0 1px #54d5ff55,0 0 24px #149de52b}
+.mode-icon{color:#66d9ff;text-shadow:0 0 16px #36c4ff55}
+.primary{background:linear-gradient(120deg,#55dcff,#4b91f0 70%,#7b8cff);border:1px solid #9beaff;color:#031326;box-shadow:0 6px 22px #159fe544;font-weight:800}
+.primary:hover:not(:disabled){background:linear-gradient(120deg,#9cecff,#73b8ff 70%,#a7aaff);box-shadow:0 9px 28px #159fe566}
+.secondary,.subtle{background:linear-gradient(145deg,#102b49,#0b1e36);border:1px solid #2b5b83;color:#c9e8ff}
+.secondary:hover:not(:disabled),.subtle:hover:not(:disabled){background:#153b60;border-color:#55cfff;color:white;box-shadow:0 0 18px #25aaff22}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #72dcff;outline-offset:3px}
+select,input[type=text],.hotkey-row input{background:#081a30!important;border:1px solid #28547b!important;color:#eaf7ff!important;border-radius:9px}
+select:hover,.hotkey-row input:hover{border-color:#4bcaff!important}
+input[type=checkbox]{accent-color:#4bcaff}
+input[type=range]{accent-color:#4bcaff}
+.source-tag,.live-pill,.replay-badge{background:#0b2d4c;border:1px solid #276b99;color:#85e3ff}
+.live-pill i{background:#4dd7ff;box-shadow:0 0 12px #4dd7ff}
+.control-bar{background:linear-gradient(110deg,#0d2745,#0a1a31);border:1px solid #28547b;border-radius:15px;box-shadow:0 12px 32px #0005}
+.record-state b{color:#eaf8ff}.record-state small{color:#91b0d0}
+.settings-note,.tip{background:linear-gradient(145deg,#0b2440,#091a30);border:1px solid #20476e;color:#a8c3dd;border-radius:11px}
+.settings-note b,.tip b{color:#70dfff}
+.setting-row,.hotkey-row{border-color:#1d4167}.setting-row b,.hotkey-row b{color:#e4f4ff}.setting-row small,.hotkey-row small{color:#91acc9}
+.audio-mic-orb{background:radial-gradient(circle,#1d6e9b,#102744 68%);border:1px solid #45cfff;box-shadow:0 0 36px #169fe544}
+.audio-level-wrap{background:#071a30;border-color:#24517a}.audio-level-fill{background:linear-gradient(90deg,#35d5c7,#4bcaff,#8c9aff);box-shadow:0 0 12px #43caff66}
+.clips-list .clip{background:#0b2039;border-color:#20476e;border-radius:11px}.clip-actions button{background:#102b49;border-color:#2c5e87;color:#d9efff}
+.toast{display:block!important;position:fixed;bottom:24px;right:26px;max-width:min(440px,calc(100vw - 40px));padding:13px 17px;background:linear-gradient(120deg,#123d62,#102644);border:1px solid #4bcfff;color:#effaff;border-radius:11px;box-shadow:0 12px 36px #0008,0 0 24px #159fe533;z-index:100;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateY(0)}
+#recordTimer{display:none!important}
+.settings-layout{height:min(68vh,780px);min-height:400px}.settings-panels{height:100%;overflow-y:auto}.settings-panel{display:none!important}.settings-panel.active{display:block!important}
+@media(max-width:900px){.settings-layout{height:62vh;min-height:340px}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.settings-layout{height:60vh;min-height:300px}.quick-grid{grid-template-columns:1fr}.primary,.secondary{min-height:44px}}
