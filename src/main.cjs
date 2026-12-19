@@ -77,6 +77,12 @@ function createOverlayWindow() {
 }
 function createWindow() {
   win = new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:680,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
+  win.webContents.on('did-finish-load', () => {
+    rendererReady = true;
+    while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
+    registerHotkeys();
+  });
+  win.webContents.on('render-process-gone', () => { rendererReady = false; });
   win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
   win.once('ready-to-show',()=>{win.show();win.focus();});
