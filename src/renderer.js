@@ -220,10 +220,7 @@ window.rec.setBehavior({}).then(saved=>{const b={...behaviorDefaults,...saved};$
  $t('tutorialSkip').addEventListener('click',close);$t('tutorialClose').addEventListener('click',close);
  $t('openTutorialNav')?.addEventListener('click',()=>open('full'));
  document.addEventListener('ksr-language-changed',()=>{if(!backdrop.classList.contains('hidden')){steps=steps.length===2?updates[lang()]:guides[lang()];step=Math.min(step,steps.length-1);render();}});
- window.rec.getVersion().then(version=>{
-  window.__ksrCurrentVersion=version;
-  const previous=localStorage.getItem('ksr-tutorial-version');
-  if(!previous){open('full');}
-  else if(previous!==version){open('updates');}
- }).catch(()=>{if(!localStorage.getItem('ksr-tutorial-version'))open('full');});
+ // The main onboarding owns first-run and post-update dialogs. Keep this secondary guide manual
+ // so two full-screen tutorial overlays can never open on top of each other.
+ window.rec.getVersion().then(version=>{window.__ksrCurrentVersion=version;}).catch(()=>{});
 })();
