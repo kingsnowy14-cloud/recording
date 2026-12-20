@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI",Arial,sans-serif;color:#eff9ff;pointer-events:none}
-#timer-panel{position:absolute;right:18px;bottom:18px;display:none;align-items:center;gap:8px;min-width:118px;padding:7px 10px;border:1px solid rgba(40,127,180,.38);border-radius:9px;background:rgba(5,18,38,.48);box-shadow:0 4px 16px #0005}
-#dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#ff6686;box-shadow:0 0 7px #ff6686}
-#label{font-size:8px;font-weight:800;letter-spacing:1px;color:#8bdfff}
-#timer{font-size:17px;font-weight:750;letter-spacing:.5px;line-height:1.15}
-#message-panel{position:absolute;right:18px;bottom:68px;display:none;align-items:center;gap:8px;max-width:min(360px,calc(100vw - 36px));padding:8px 11px;border:1px solid rgba(40,127,180,.38);border-radius:9px;background:rgba(5,18,38,.56);box-shadow:0 4px 16px #0005}
+#timer-panel{position:absolute;right:24px;top:24px;display:none;align-items:center;gap:11px;min-width:158px;padding:10px 14px;border:1px solid rgba(70,170,225,.58);border-radius:12px;background:rgba(5,18,38,.78);box-shadow:0 5px 22px #0008;backdrop-filter:blur(8px)}
+#dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff526b;box-shadow:0 0 10px #ff526b}
+#label{font-size:9px;font-weight:800;letter-spacing:1px;color:#8bdfff}
+#timer{font-size:23px;font-weight:800;letter-spacing:.7px;line-height:1.15;font-variant-numeric:tabular-nums}
+#message-panel{position:absolute;right:24px;top:92px;display:none;align-items:center;gap:8px;max-width:min(360px,calc(100vw - 36px));padding:8px 11px;border:1px solid rgba(40,127,180,.38);border-radius:9px;background:rgba(5,18,38,.56);box-shadow:0 4px 16px #0005}
 #message-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#51d5ff;box-shadow:0 0 10px #51d5ff}
 #message{font-size:10px;font-weight:650;line-height:1.35;color:#e4f6ff;overflow-wrap:anywhere}
 #timer-panel.paused #dot{background:#ffca66;box-shadow:0 0 12px #ffca66}
