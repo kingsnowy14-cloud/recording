@@ -93,7 +93,7 @@ function setLanguage(next, persist=true) {
   if(picker && picker.value!==language) picker.value=language;
   if(persist) {
     try { localStorage.setItem('ksr-app-language',language); } catch {}
-    window.rec?.setLanguage?.(language).catch?.(()=>{});
+    try { const result=window.rec?.setLanguage?.(language); result?.catch?.(()=>{}); } catch (error) { console.warn('Could not sync language with desktop app:',error); }
   }
   document.dispatchEvent(new CustomEvent('ksr-language-changed',{detail:{language}}));
 }
