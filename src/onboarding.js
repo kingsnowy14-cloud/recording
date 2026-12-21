@@ -47,7 +47,20 @@
  ];
  const lang=()=>window.KSRI18n?.language==='de'?'de':'en';
  function navigate(s){const tab=s.tab||'home';if(document.querySelector('#'+tab+'Page')?.classList.contains('hidden'))document.querySelector('.nav[data-tab="'+tab+'"]')?.click();if(s.settings)document.querySelector('.settings-side-btn[data-settings-tab="'+s.settings+'"]')?.click();}
- function position(){const s=steps[step],target=s.target?document.querySelector(s.target):null,spot=$('coachSpotlight'),path=$('coachArrowPath'),card=$('coachCard');if(!target){spot.style.display='none';path.setAttribute('d','');card.style.top='50%';card.style.bottom='auto';card.style.transform='translate(-50%,-50%)';card.style.maxHeight='calc(100vh - 40px)';return;}const r=target.getBoundingClientRect();spot.style.display='block';Object.assign(spot.style,{left:(r.left-7)+'px',top:(r.top-7)+'px',width:(r.width+14)+'px',height:(r.height+14)+'px'});const gap=22,topSpace=Math.max(0,r.top-gap),bottomSpace=Math.max(0,innerHeight-r.bottom-gap),placeAbove=topSpace>=bottomSpace;card.style.left='50%';card.style.transform='translateX(-50%)';card.style.top=placeAbove?'16px':'auto';card.style.bottom=placeAbove?'auto':'16px';card.style.maxHeight=Math.max(170,(placeAbove?topSpace:bottomSpace)-16)+'px';const c=card.getBoundingClientRect(),sx=Math.min(Math.max(r.left+r.width/2,c.left+24),c.right-24),sy=placeAbove?c.bottom-2:c.top+2,ex=Math.min(Math.max(r.left+r.width/2,18),innerWidth-18),ey=placeAbove?r.top-9:r.bottom+9;path.setAttribute('d','M '+sx+' '+sy+' L '+ex+' '+ey);}
+ function position(){
+  const s=steps[step],spot=$('coachSpotlight'),path=$('coachArrowPath'),card=$('coachCard');
+  if(!s||!spot||!path||!card){if(spot)spot.style.display='none';if(path)path.setAttribute('d','');return;}
+  let target=null;
+  try{target=s.target?document.querySelector(s.target):null;}catch(error){console.warn('KSR tutorial target selector is invalid:',error);}
+  if(!target||!target.isConnected){spot.style.display='none';path.setAttribute('d','');card.style.top='50%';card.style.bottom='auto';card.style.transform='translate(-50%,-50%)';card.style.maxHeight='calc(100vh - 40px)';return;}
+  try{
+   const r=target.getBoundingClientRect(),gap=22,topSpace=Math.max(0,r.top-gap),bottomSpace=Math.max(0,innerHeight-r.bottom-gap),placeAbove=topSpace>=bottomSpace;
+   spot.style.display='block';Object.assign(spot.style,{left:(r.left-7)+'px',top:(r.top-7)+'px',width:(r.width+14)+'px',height:(r.height+14)+'px'});
+   card.style.left='50%';card.style.transform='translateX(-50%)';card.style.top=placeAbove?'16px':'auto';card.style.bottom=placeAbove?'auto':'16px';card.style.maxHeight=Math.max(170,(placeAbove?topSpace:bottomSpace)-16)+'px';
+   const cr=card.getBoundingClientRect(),sx=Math.min(Math.max(r.left+r.width/2,cr.left+24),cr.right-24),sy=placeAbove?cr.bottom-2:cr.top+2,ex=Math.min(Math.max(r.left+r.width/2,18),innerWidth-18),ey=placeAbove?r.top-9:r.bottom+9;
+   path.setAttribute('d','M '+sx+' '+sy+' L '+ex+' '+ey);
+  }catch(error){console.warn('KSR tutorial positioning skipped:',error);spot.style.display='none';path.setAttribute('d','');}
+ }
  function render(){const s=steps[step],deMode=lang()==='de';$('coachKicker').textContent=deMode?'KINGSNOWY RECORDING · TUTORIAL':'KINGSNOWY RECORDING · TUTORIAL';$('coachStepCount').textContent=(deMode?'SCHRITT ':'STEP ')+(step+1)+' / '+steps.length;$('coachTitle').textContent=s.title;$('coachBody').textContent=s.body;$('coachTip').textContent=s.tip;$('coachBack').textContent=deMode?'Zurück':'Back';$('coachNext').textContent=step===steps.length-1?(deMode?'Fertig':'Finish'):(deMode?'Weiter':'Next');$('coachSkip').textContent=deMode?'Tutorial überspringen':'Skip tutorial';$('coachProgress').innerHTML=steps.map((_,i)=>'<i class="'+(i<=step?'active':'')+'"></i>').join('');}
  function advance(){const s=steps[step];navigate(s);render();const t=s.target?document.querySelector(s.target):null;if(t){t.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(position,350);}else position();}
  function showTour(){backdrop.classList.remove('hidden');waitingForLanguage=false;$('coachThanks').classList.add('hidden');$('coachLanguagePicker').classList.add('hidden');$('coachTourContent').classList.remove('hidden');$('coachClose').classList.remove('hidden');steps=lang()==='de'?de:en;step=0;advance();}
