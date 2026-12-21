@@ -1,4 +1,6 @@
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer, screen, nativeImage, shell, dialog } = require('electron');
+// Work around intermittent Chromium GPU/compositor blank-window failures on some Windows drivers.
+app.disableHardwareAcceleration();
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
