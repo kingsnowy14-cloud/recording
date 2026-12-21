@@ -5,6 +5,13 @@ const fs = require('node:fs');
 let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
+function writeStartupLog(message, details = {}) {
+  try {
+    const file = path.join(app.getPath('userData'), 'startup.log');
+    const line = JSON.stringify({ time: new Date().toISOString(), message, ...details });
+    fs.appendFileSync(file, line + '\n', 'utf8');
+  } catch (error) { console.error('KSR startup log failed:', error); }
+}
 function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 autoUpdater.autoDownload = false;
@@ -94,7 +101,22 @@ function createOverlayWindow() {
 }
 function createWindow() {
   win = new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:680,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
+  writeStartupLog('window-created', { electron: process.versions.electron, chrome: process.versions.chrome, platform: process.platform });
+  win.webContents.on('console-message', (_event, details) => {
+    if (details && (details.level >= 2 || /error|uncaught|failed/i.test(details.message || ''))) {
+      writeStartupLog('renderer-console', { level: details.level, message: details.message, line: details.lineNumber, source: details.sourceId });
+    }
+  });
+  win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    writeStartupLog('did-fail-load', { errorCode, errorDescription, validatedURL, isMainFrame });
+  });
+  win.webContents.on('render-process-gone', (_event, details) => {
+    rendererReady = false;
+    writeStartupLog('render-process-gone', details || {});
+  });
+  win.webContents.on('unresponsive', () => writeStartupLog('renderer-unresponsive'));
   win.webContents.on('did-finish-load', () => {
+    writeStartupLog('did-finish-load', { url: win.webContents.getURL() });
     rendererReady = true;
     while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
     registerHotkeys();
@@ -102,7 +124,7 @@ function createWindow() {
   win.webContents.on('render-process-gone', () => { rendererReady = false; });
   win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
-  win.once('ready-to-show',()=>{win.maximize();win.show();win.focus();});
+  win.once('ready-to-show',()=>{writeStartupLog('ready-to-show');win.maximize();win.show();win.focus();});
   win.once('ready-to-show',()=>registerHotkeys());
   win.on('maximize',()=>send('window:maximized',true));win.on('unmaximize',()=>send('window:maximized',false));
 }
