@@ -90,8 +90,8 @@ function registerHotkeys(next = hotkeys) {
         }, Math.max(200, Math.min(1500, Number(hotkeyPressWindow) || 450)));
         hotkeyPressState.set(action, state);
       });
-      if (!registered) { failures.push(key); send('hotkey-error', { key, message: appLanguage==='en'?'This key is already in use by another app. Choose a different shortcut.':'Diese Taste wird bereits von einer anderen App verwendet. Bitte wähle eine andere Tastenkombination.' }); }
-    } catch (e) { failures.push(key); send('hotkey-error', { key, message: e.message }); }
+      if (!registered) { failures.push(key); writeStartupLog('HOTKEY_UNAVAILABLE', key); }
+    } catch (e) { failures.push(key); writeStartupLog('HOTKEY_REGISTER_ERROR', key + ': ' + (e?.message || e)); }
   }
   return failures;
 }
