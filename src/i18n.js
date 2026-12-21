@@ -93,28 +93,16 @@ function setLanguage(next, persist=true) {
   if(picker && picker.value!==language) picker.value=language;
   if(persist) {
     try { localStorage.setItem('ksr-app-language',language); } catch {}
-    try { const result=window.rec?.setLanguage?.(language); result?.catch?.(()=>{}); } catch (error) { console.warn('Could not sync language with desktop app:',error); }
+    window.rec?.setLanguage?.(language).catch?.(()=>{});
   }
   document.dispatchEvent(new CustomEvent('ksr-language-changed',{detail:{language}}));
 }
 const observer=new MutationObserver(records=>{
-  if(!Array.isArray(records)) return;
   for(const record of records) {
-    // Mutation records are supplied by Chromium, but ignore malformed entries
-    // rather than allowing a translation observer to take down the renderer.
-    const target=record?.target;
-    if(!target) continue;
-    try {
-      if(record.type==='characterData') {
-        translateTextNode(target);
-      } else {
-        if(target.nodeType===Node.ELEMENT_NODE) translateAttributes(target);
-        if(record.addedNodes && typeof record.addedNodes.forEach==='function') {
-          record.addedNodes.forEach(node=>{ if(node) walk(node); });
-        }
-      }
-    } catch(error) {
-      console.warn('KSR translation observer skipped an invalid DOM update:',error);
+    if(record.type==='characterData') translateTextNode(record.target);
+    else {
+      if(record.target.nodeType===Node.ELEMENT_NODE) translateAttributes(record.target);
+      record.addedNodes.forEach(node=>walk(node));
     }
   }
 });

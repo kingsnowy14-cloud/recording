@@ -1,20 +1,8 @@
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer, screen, nativeImage, shell, dialog } = require('electron');
-// Work around intermittent Chromium GPU/compositor blank-window failures on some Windows drivers.
-app.disableHardwareAcceleration();
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false;
-let rendererCrashRecoveryCount = 0;
-function writeStartupLog(label, details = '') {
-  try {
-    const file = path.join(app.getPath('userData'), 'startup.log');
-    const line = '[' + new Date().toISOString() + '] ' + label + (details ? ' ' + String(details) : '') + '\n';
-    fs.appendFileSync(file, line, 'utf8');
-  } catch (error) { console.error('Could not write startup log:', error); }
-}
-process.on('uncaughtException', error => writeStartupLog('MAIN_UNCAUGHT_EXCEPTION', error?.stack || error?.message || error));
-process.on('unhandledRejection', reason => writeStartupLog('MAIN_UNHANDLED_REJECTION', reason?.stack || reason?.message || reason));
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
@@ -90,8 +78,8 @@ function registerHotkeys(next = hotkeys) {
         }, Math.max(200, Math.min(1500, Number(hotkeyPressWindow) || 450)));
         hotkeyPressState.set(action, state);
       });
-      if (!registered) { failures.push(key); writeStartupLog('HOTKEY_UNAVAILABLE', key); }
-    } catch (e) { failures.push(key); writeStartupLog('HOTKEY_REGISTER_ERROR', key + ': ' + (e?.message || e)); }
+      if (!registered) { failures.push(key); send('hotkey-error', { key, message: appLanguage==='en'?'This key is already in use by another app. Choose a different shortcut.':'Diese Taste wird bereits von einer anderen App verwendet. Bitte wähle eine andere Tastenkombination.' }); }
+    } catch (e) { failures.push(key); send('hotkey-error', { key, message: e.message }); }
   }
   return failures;
 }
@@ -111,21 +99,8 @@ function createWindow() {
     while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
     registerHotkeys();
   });
-  win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-    if (level >= 2) writeStartupLog('RENDERER_CONSOLE', JSON.stringify({ level, message, line, sourceId }));
-  });
-  win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
-    writeStartupLog('DID_FAIL_LOAD', JSON.stringify({ errorCode, errorDescription, validatedURL, isMainFrame }));
-  });
-  win.webContents.on('render-process-gone', (_event, details) => {
-    rendererReady = false;
-    writeStartupLog('RENDER_PROCESS_GONE', JSON.stringify(details));
-    if (!isQuitting && rendererCrashRecoveryCount < 1 && win && !win.isDestroyed()) {
-      rendererCrashRecoveryCount += 1;
-      setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.reloadIgnoringCache(); }, 1200);
-    }
-  });
-  win.loadFile(path.join(__dirname,'index.html')).catch(error => writeStartupLog('LOAD_FILE_FAILED', error?.stack || error?.message || error));
+  win.webContents.on('render-process-gone', () => { rendererReady = false; });
+  win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
   win.once('ready-to-show',()=>{win.maximize();win.show();win.focus();});
   win.once('ready-to-show',()=>registerHotkeys());
@@ -151,7 +126,7 @@ function createTray() {
   updateTrayMenu();
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{writeStartupLog('APP_START', 'version=' + app.getVersion());try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'de' ? 'de' : 'en'; try { fs.writeFileSync(path.join(app.getPath('userData'), 'app-language.json'), JSON.stringify({language:appLanguage}, null, 2)); } catch {} updateTrayMenu(); return appLanguage; });
