@@ -1,6 +1,9 @@
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer, screen, nativeImage, shell, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
+
+// Avoid GPU compositing failures that can blank the renderer when the pointer enters the window.
+app.disableHardwareAcceleration();
 const fs = require('node:fs');
 let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false;
 const pendingHotkeyActions = [];
