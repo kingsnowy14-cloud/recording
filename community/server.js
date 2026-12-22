@@ -15,10 +15,12 @@ const COMMUNITY_REDIRECT_URI = process.env.COMMUNITY_REDIRECT_URI || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || COMMUNITY_SECRET;
 const COOKIE = "__Host-ksc_session";
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const ADMIN_DISCORD_ID = "1493110334280564807";
 const MAX_TITLE = 90;
 const MAX_DESCRIPTION = 1200;
 const MAX_COMMENT = 500;
-const allowedTypes = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const allowedTypes = new Set(["video/mp4", "video/webm", "video/quicktime", "image/jpeg", "image/png", "image/webp", "image/gif"]);
 const bucketReady = Boolean(process.env.COMMUNITY_S3_ENDPOINT && process.env.COMMUNITY_S3_BUCKET && process.env.COMMUNITY_S3_ACCESS_KEY_ID && process.env.COMMUNITY_S3_SECRET_ACCESS_KEY);
 const s3 = bucketReady ? new S3Client({
   region: process.env.COMMUNITY_S3_REGION || "auto",
@@ -118,7 +120,8 @@ function validOrigin(req) {
   try { return new URL(origin).host === new URL(COMMUNITY_REDIRECT_URI).host; } catch { return false; }
 }
 function userView(user) {
-  return { id: user.id, username: user.username || "Discord user", avatar: user.avatar ? "https://cdn.discordapp.com/avatars/" + user.id + "/" + user.avatar + ".png?size=128" : null };
+  return { id:user.id, username:user.handle || user.username || "discord-user", displayName:user.displayName || user.handle || user.username || "Discord user",
+    avatar:user.avatar ? "https://cdn.discordapp.com/avatars/"+user.id+"/"+user.avatar+".png?size=128" : null, isAdmin:user.id===ADMIN_DISCORD_ID };
 }
 async function communityStart(res) {
   if (!COMMUNITY_SECRET || !COMMUNITY_REDIRECT_URI) return send(res, 503, { error: "Discord-Anmeldung ist noch nicht konfiguriert." });
@@ -143,11 +146,12 @@ async function handleApi(req, res, url) {
   if (req.method === "GET" && url.pathname === "/api/feed") {
     const data = await loadData();
     const sort = url.searchParams.get("sort") === "popular" ? "popular" : "recent";
-    const videos = data.videos.filter(v => v.status === "ready");
+    const query=safeText(url.searchParams.get("q"),100).toLocaleLowerCase("de");
+    const videos = data.videos.filter(v => v.status === "ready" && (!query || (v.title+" "+v.description+" "+(data.users[v.userId]?.displayName||data.users[v.userId]?.username||"")).toLocaleLowerCase("de").includes(query)));
     videos.sort(sort === "popular" ? (a,b) => (b.likes?.length || 0) - (a.likes?.length || 0) || b.createdAt-a.createdAt : (a,b) => b.createdAt-a.createdAt);
     const viewer = currentUser(req);
     return send(res, 200, { videos: videos.slice(0, 100).map(v => ({
-      id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,
+      id:v.id,title:v.title,description:v.description,mediaType:v.mediaType||"video",createdAt:v.createdAt,
       likes:v.likes?.length||0,liked:Boolean(viewer&&v.likes?.includes(viewer.id)),
       comments:data.comments.filter(c=>c.videoId===v.id).length,
       user:userView(data.users[v.userId]||{id:v.userId,username:"Discord user"}),
@@ -183,11 +187,12 @@ async function handleApi(req, res, url) {
     const mimeType=String(body.mimeType||"");
     const size=Number(body.size);
     if(!title)return send(res,400,{error:"Bitte einen Titel eingeben."});
-    if(!allowedTypes.has(mimeType))return send(res,415,{error:"Erlaubt sind MP4-, WebM- und MOV-Videos."});
-    if(!Number.isSafeInteger(size)||size<1||size>MAX_VIDEO_BYTES)return send(res,413,{error:"Das Video darf höchstens 500 MB groß sein."});
-    const id=crypto.randomUUID(), ext=mimeType==="video/webm"?"webm":mimeType==="video/quicktime"?"mov":"mp4";
+    if(!allowedTypes.has(mimeType))return send(res,415,{error:"Erlaubt sind MP4, WebM, MOV sowie JPG, PNG, WebP und GIF."});
+    const isImage=mimeType.startsWith("image/"),limit=isImage?MAX_IMAGE_BYTES:MAX_VIDEO_BYTES;
+    if(!Number.isSafeInteger(size)||size<1||size>limit)return send(res,413,{error:isImage?"Bilder dürfen höchstens 25 MB groß sein.":"Videos dürfen höchstens 500 MB groß sein."});
+    const id=crypto.randomUUID(), ext=({"video/webm":"webm","video/quicktime":"mov","image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[mimeType]||"mp4";
     const key="videos/"+id+"."+ext;
-    await mutate(data=>{data.users[user.id]={...userView(user),username:user.username,avatar:user.avatar};data.videos.push({id,userId:user.id,key,title,description,mimeType,size,status:"uploading",likes:[],createdAt:Date.now()});});
+    await mutate(data=>{data.users[user.id]={...userView(user),username:user.username,avatar:user.avatar};data.videos.push({id,userId:user.id,key,title,description,mimeType,mediaType:isImage?"image":"video",size,status:"uploading",likes:[],createdAt:Date.now()});});
     return send(res,200,{id,uploadUrl:"/api/videos/"+id+"/upload"});
   }
   if (req.method === "PUT" && url.pathname.match(/^\/api\/videos\/[a-f0-9-]+\/upload$/i)) {
@@ -218,6 +223,20 @@ async function handleApi(req, res, url) {
     if(!created)return send(res,404,{error:"Video nicht gefunden."});
     return send(res,201,{comment:{id:created.id,text:created.text,createdAt:created.createdAt,user:userView(user)}});
   }
+  if (req.method === "POST" && url.pathname === "/api/profile/me") {
+    const user=requireUser(req,res);if(!user)return;
+    const body=await readJson(req),handle=safeText(body.username,24).toLowerCase().replace(/[^a-z0-9_]/g,""),displayName=safeText(body.displayName,32);
+    if(handle.length<3||!displayName)return send(res,400,{error:"Benutzername (3–24 Zeichen) und Anzeigename sind erforderlich."});
+    const result=await mutate(data=>{
+      const conflict=Object.values(data.users).some(u=>u.id!==user.id&&(u.handle||"").toLowerCase()===handle);
+      if(conflict)return false;
+      const previous=data.users[user.id]||{};
+      data.users[user.id]={...previous,id:user.id,username:user.username,avatar:user.avatar,handle,displayName};
+      return true;
+    });
+    if(!result)return send(res,409,{error:"Dieser Benutzername ist bereits vergeben."});
+    return send(res,200,{ok:true,user:{...userView({id:user.id,username:user.username,avatar:user.avatar,handle,displayName}),handle}});
+  }
   if (req.method === "POST" && url.pathname === "/api/reports") {
     const user=requireUser(req,res);if(!user)return;
     const body=await readJson(req),videoId=String(body.videoId||""),reason=safeText(body.reason,300);
@@ -227,9 +246,9 @@ async function handleApi(req, res, url) {
   }
   if (req.method === "DELETE" && url.pathname.startsWith("/api/videos/")) {
     const user=requireUser(req,res);if(!user)return;
-    const id=url.pathname.split("/")[3],data=await loadData(),video=data.videos.find(v=>v.id===id&&v.userId===user.id);
-    if(!video)return send(res,404,{error:"Video nicht gefunden."});
-    if(video.status==="ready")await s3.send(new DeleteObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:video.key})).catch(e=>console.error("Delete video:",e.message));
+    const id=url.pathname.split("/")[3],data=await loadData(),video=data.videos.find(v=>v.id===id&&(v.userId===user.id||user.id===ADMIN_DISCORD_ID));
+    if(!video)return send(res,404,{error:"Beitrag nicht gefunden."});
+    if(video.status==="ready")await s3.send(new DeleteObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:video.key})).catch(e=>console.error("Delete media:",e.message));
     await mutate(d=>{d.videos=d.videos.filter(v=>v.id!==id);d.comments=d.comments.filter(c=>c.videoId!==id);});
     return send(res,200,{ok:true});
   }
