@@ -19,7 +19,7 @@ autoUpdater.on('update-not-available', info => updateStatus('latest', { version:
 autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
 autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
 autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
-let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F12' };
+let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'Ctrl+Shift+F12' };
 let hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };
 let hotkeyPressWindow = 450;
 const hotkeyPressState = new Map();
@@ -81,7 +81,7 @@ function registerHotkeys(next = hotkeys) {
         }, Math.max(200, Math.min(1500, Number(hotkeyPressWindow) || 450)));
         hotkeyPressState.set(action, state);
       });
-      if (!registered) { failures.push(key); send('hotkey-error', { key, message: appLanguage==='en'?'This key is already in use by another app. Choose a different shortcut.':'Diese Taste wird bereits von einer anderen App verwendet. Bitte wähle eine andere Tastenkombination.' }); }
+      if (!registered) { failures.push(key); console.warn('KSR shortcut unavailable:', key); }
     } catch (e) { failures.push(key); send('hotkey-error', { key, message: e.message }); }
   }
   return failures;
@@ -139,7 +139,7 @@ function createTray() {
   updateTrayMenu();
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};if(String(hotkeys.screenshot).trim().toUpperCase()==='F12')hotkeys.screenshot='Ctrl+Shift+F12';hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'de' ? 'de' : 'en'; try { fs.writeFileSync(path.join(app.getPath('userData'), 'app-language.json'), JSON.stringify({language:appLanguage}, null, 2)); } catch {} updateTrayMenu(); return appLanguage; });
