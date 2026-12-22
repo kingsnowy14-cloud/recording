@@ -49,7 +49,8 @@ function showSettingsPanel(name){
 document.querySelectorAll('.settings-side-btn').forEach(b=>b.addEventListener('click',()=>{showSettingsPanel(b.dataset.settingsTab);if(b.dataset.settingsTab==='audio')getDevices();}));
 function showMainPage(tab,button){
  if(!['home','record','audioRecorder','clips','editor','settings'].includes(tab))return;
- document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
+ $('openCommunity')?.addEventListener('click',()=>window.rec.openExternal('https://kingsnowy-community-production.up.railway.app/community/'));
+document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
  for(const name of ['home','record','audioRecorder','clips','editor','settings']){const page=$(name+'Page');if(page)page.classList.toggle('hidden',name!==tab);}
  const side=$('settingsSideNav');if(side)side.classList.toggle('hidden',tab!=='settings');
  activeAudioRecorder=tab==='audioRecorder';
