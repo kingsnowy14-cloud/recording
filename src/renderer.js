@@ -156,8 +156,9 @@ async function loadCustomWatermark(){
 loadWatermark().then(loadCustomWatermark);
 $('watermarkRefresh').onclick=()=>loadWatermark(true).then(loadCustomWatermark);
 function setDiscordEligibility(result){
- const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile');
+ const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile'),button=$('discordConnectBtn');
  discordLinked=(result?.status==='connected'||result?.status==='eligible')&&Number(result.expiresAt)>Date.now();
+ if(button){button.disabled=discordLinked;button.textContent=discordLinked?(window.KSRI18n?.language==='en'?'Discord connected':'Discord verbunden'):(window.KSRI18n?.language==='en'?'Connect Discord':'Mit Discord verbinden');}
  customWatermarkAllowed=discordLinked&&result?.canUseCustomWatermark===true;
  file.disabled=!customWatermarkAllowed;label.classList.toggle('disabled',!customWatermarkAllowed);
  const en=window.KSRI18n?.language==='en';
