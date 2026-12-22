@@ -98,11 +98,13 @@ function setLanguage(next, persist=true) {
   document.dispatchEvent(new CustomEvent('ksr-language-changed',{detail:{language}}));
 }
 const observer=new MutationObserver(records=>{
+  if(!records) return;
   for(const record of records) {
+    if(!record || !record.target) continue;
     if(record.type==='characterData') translateTextNode(record.target);
     else {
       if(record.target.nodeType===Node.ELEMENT_NODE) translateAttributes(record.target);
-      record.addedNodes.forEach(node=>walk(node));
+      if(record.addedNodes) Array.from(record.addedNodes).forEach(node=>walk(node));
     }
   }
 });
