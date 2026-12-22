@@ -125,7 +125,14 @@ async function communityStart(res) {
   const response = await fetch(BOT_API + "/api/community/auth/start");
   const data = await response.json();
   if (!response.ok || !data.authorizeUrl) return send(res, 502, { error: data.error || "Discord-Anmeldung konnte nicht gestartet werden." });
-  res.writeHead(302, { location: data.authorizeUrl, "cache-control": "no-store" });
+  const state = new URL(data.authorizeUrl).searchParams.get("state");
+  if (!state) return send(res, 502, { error: "Discord-Anmeldung konnte nicht sicher gestartet werden." });
+  const stateCookie = sign({ state, exp: Math.floor(Date.now() / 1000) + 600 });
+  res.writeHead(302, {
+    location: data.authorizeUrl,
+    "set-cookie": "__Host-ksc_oauth_state=" + encodeURIComponent(stateCookie) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600",
+    "cache-control": "no-store"
+  });
   res.end();
 }
 async function handleApi(req, res, url) {
@@ -237,9 +244,12 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/auth/discord/finish"){
       const ticket=url.searchParams.get("ticket");
       const data=verify(ticket,COMMUNITY_SECRET);
-      if(!data||!data.id)return send(res,400,"Discord-Anmeldung ungültig oder abgelaufen. Bitte erneut versuchen.","text/plain; charset=utf-8");
+      const expectedState=verify(cookie(req,"__Host-ksc_oauth_state"));
+      const clearState="__Host-ksc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
+      if(!data||!data.id||!expectedState||data.state!==expectedState.state)return send(res,400,"Discord-Anmeldung ungültig oder abgelaufen. Bitte erneut versuchen.","text/plain; charset=utf-8",{"set-cookie":clearState});
       const session=sign({id:data.id,username:data.username,avatar:data.avatar||null,exp:Math.floor(Date.now()/1000)+2592000});
-      setCookie(res,session);res.writeHead(302,{location:"/community/","cache-control":"no-store"});return res.end();
+      res.setHeader("Set-Cookie",[clearState,COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000"]);
+      res.writeHead(302,{location:"/community/","cache-control":"no-store"});return res.end();
     }
     if(url.pathname==="/auth/logout"){clearCookie(res);res.writeHead(302,{location:"/community/"});return res.end();}
     if(url.pathname.startsWith("/api/"))return await handleApi(req,res,url);
