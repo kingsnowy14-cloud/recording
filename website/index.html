@@ -67,7 +67,7 @@
   document.getElementById("appDownloadButton")?.addEventListener("click",()=>window.location.assign("/download"));
   async function refreshRelease(){
     try{
-      const response=await fetch("/latest-version");
+      const response=await fetch("/latest-version?ts="+Date.now(),{cache:"no-store"});
       if(!response.ok)throw new Error("Release check failed");
       const data=await response.json();
       const version=data.version||"LATEST";
