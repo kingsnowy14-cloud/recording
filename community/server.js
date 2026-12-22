@@ -212,7 +212,7 @@ async function handleApi(req, res, url) {
     const id=own?viewer.id:url.pathname.split("/")[3],data=await loadData(),profile=data.users[id];
     if(!profile)return send(res,404,{error:"Profil nicht gefunden."});
     const posts=data.videos.filter(v=>v.userId===id&&(own||v.status==="ready")).sort((a,b)=>b.createdAt-a.createdAt);
-    return send(res,200,{user:userView(profile),videos:posts.map(v=>({id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,scheduledAt:v.scheduledAt||null,status:v.status,likes:v.likes?.length||0,mediaType:v.mediaType||"video",userId:v.userId,streamUrl:v.status==="ready"?"/api/videos/"+v.id+"/stream":null}))});
+    return send(res,200,{user:{...userView(profile),isBanned:Boolean(viewer?.id===ADMIN_DISCORD_ID&&data.bannedUsers?.[id])},videos:posts.map(v=>({id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,scheduledAt:v.scheduledAt||null,status:v.status,likes:v.likes?.length||0,mediaType:v.mediaType||"video",userId:v.userId,streamUrl:v.status==="ready"?"/api/videos/"+v.id+"/stream":null}))});
   }
   if (req.method === "POST" && url.pathname.match(/^\/api\/admin\/users\/[0-9]{17,20}\/ban$/)) {
     const admin=requireUser(req,res);if(!admin)return;
