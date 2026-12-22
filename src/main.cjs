@@ -19,7 +19,7 @@ autoUpdater.on('update-not-available', info => updateStatus('latest', { version:
 autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
 autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
 autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
-let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'Ctrl+Shift+F12' };
+let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F7' };
 let hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };
 let hotkeyPressWindow = 450;
 const hotkeyPressState = new Map();
@@ -39,50 +39,29 @@ function fireHotkey(channel) {
   if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
   send(channel);
 }
+function normalizeSingleKey(value) {
+  const raw = String(value || '').trim();
+  if (/^[a-z0-9]$/i.test(raw)) return raw.toUpperCase();
+  if (/^F(?:[1-9]|1[0-2])$/i.test(raw)) return raw.toUpperCase();
+  const names = { SPACE:'Space', TAB:'Tab', ENTER:'Enter', ESC:'Esc', ESCAPE:'Esc', BACKSPACE:'Backspace', DELETE:'Delete', INSERT:'Insert', HOME:'Home', END:'End', PAGEUP:'PageUp', PAGEDOWN:'PageDown', UP:'Up', DOWN:'Down', LEFT:'Left', RIGHT:'Right' };
+  return names[raw.toUpperCase()] || null;
+}
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
-  hotkeyPressState.forEach(state => { if (state.timer) clearTimeout(state.timer); });
-  hotkeyPressState.clear();
   hotkeys = { ...hotkeys, ...next };
-  const normalizeAccelerator = value => {
-    const aliases = { CONTROL: 'Ctrl', CTRL: 'Ctrl', COMMAND: 'Super', WINDOWS: 'Super', CMD: 'Super', ESCAPE: 'Esc', RETURN: 'Enter', ARROWUP: 'Up', ARROWDOWN: 'Down', ARROWLEFT: 'Left', ARROWRIGHT: 'Right', PAGEUP: 'PageUp', PAGEDOWN: 'PageDown' };
-    const parts = String(value || '').trim().split('+').map(part => part.trim()).filter(Boolean);
-    if (!parts.length) return '';
-    const modifiers = [];
-    let key = parts.pop();
-    for (const part of parts) {
-      const canonical = aliases[part.toUpperCase()] || part;
-      if (['Ctrl','Alt','Shift','Super'].includes(canonical) && !modifiers.includes(canonical)) modifiers.push(canonical);
-    }
-    const canonicalKey = aliases[key.toUpperCase()] || (key.length === 1 ? key.toUpperCase() : key);
-    return [...modifiers, canonicalKey].join('+');
-  };
-  const entries = [[hotkeys.toggle, 'hotkey-toggle', 'toggle'], [hotkeys.replay, 'hotkey-replay', 'replay'], [hotkeys.show, 'hotkey-show', 'show'], [hotkeys.screenshot, 'hotkey-screenshot', 'screenshot']];
+  const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot']];
   const seen = new Set();
   const failures = [];
-  for (const [rawKey, channel, action] of entries) {
-    const key = normalizeAccelerator(rawKey);
-    if (!key) continue;
-    if (seen.has(key)) { failures.push(key); continue; }
+  for (const [rawKey, channel] of entries) {
+    const key = normalizeSingleKey(rawKey);
+    if (!key || seen.has(key)) { failures.push(String(rawKey || '')); continue; }
     seen.add(key);
     try {
-      const registered = globalShortcut.register(key, () => {
-        const mode = hotkeyBehavior[action] || 'single';
-        if (mode === 'single') { fireHotkey(channel); return; }
-        const state = hotkeyPressState.get(action) || { count: 0, timer: null };
-        state.count += 1;
-        if (state.timer) clearTimeout(state.timer);
-        const required = mode === 'triple' ? 3 : 2;
-        if (state.count >= required) {
-          clearTimeout(state.timer); hotkeyPressState.delete(action); fireHotkey(channel); return;
-        }
-        state.timer = setTimeout(() => {
-          hotkeyPressState.delete(action);
-        }, Math.max(200, Math.min(1500, Number(hotkeyPressWindow) || 450)));
-        hotkeyPressState.set(action, state);
-      });
-      if (!registered) { failures.push(key); console.warn('KSR shortcut unavailable:', key); }
-    } catch (e) { failures.push(key); send('hotkey-error', { key, message: e.message }); }
+      if (!globalShortcut.register(key, () => fireHotkey(channel))) {
+        failures.push(key);
+        console.warn('KSR shortcut unavailable:', key);
+      }
+    } catch (e) { failures.push(key); console.warn('KSR shortcut unavailable:', key, e.message); }
   }
   return failures;
 }
@@ -139,7 +118,7 @@ function createTray() {
   updateTrayMenu();
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};if(String(hotkeys.screenshot).trim().toUpperCase()==='F12')hotkeys.screenshot='Ctrl+Shift+F12';hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};for(const name of ['toggle','replay','show','screenshot'])if(String(hotkeys[name]).includes('+'))hotkeys[name]=({toggle:'F8',replay:'F9',show:'F10',screenshot:'F7'})[name];if(String(hotkeys.screenshot).toUpperCase()==='F12')hotkeys.screenshot='F7';hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'de' ? 'de' : 'en'; try { fs.writeFileSync(path.join(app.getPath('userData'), 'app-language.json'), JSON.stringify({language:appLanguage}, null, 2)); } catch {} updateTrayMenu(); return appLanguage; });
@@ -149,7 +128,7 @@ ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error(appLanguage==='en'?'Recording source not found.':'Aufnahmequelle nicht gefunden.');return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
 ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow}));
-ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const values=[k?.toggle,k?.replay,k?.show,k?.screenshot].filter(Boolean);if(new Set(values.map(v=>String(v).trim().toLowerCase())).size!==values.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');const previous={keys:{...hotkeys},behavior:{...hotkeyBehavior},pressWindow:hotkeyPressWindow};hotkeyBehavior={...hotkeyBehavior,...(data?.behavior||{})};hotkeyPressWindow=Math.max(200,Math.min(1500,Number(data?.pressWindow)||450));const failures=registerHotkeys(k);if(failures.length){hotkeys=previous.keys;hotkeyBehavior=previous.behavior;hotkeyPressWindow=previous.pressWindow;registerHotkeys();throw Error((appLanguage==='en'?'Could not register: ':'Konnte nicht registriert werden: ')+failures.join(', '));}try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow};});
+ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['toggle','replay','show','screenshot'];const normalized={};for(const name of names){const key=normalizeSingleKey(k?.[name]);if(!key)throw Error(appLanguage==='en'?'Each shortcut must be exactly one letter, number or function key.':'Jeder Hotkey muss genau eine Taste sein (Buchstabe, Zahl oder Funktionstaste).');normalized[name]=key;}if(new Set(Object.values(normalized)).size!==names.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');const previous={...hotkeys};const failures=registerHotkeys(normalized);if(failures.length){hotkeys=previous;registerHotkeys(previous);throw Error((appLanguage==='en'?'These keys are already in use or unavailable: ':'Diese Tasten sind bereits belegt oder nicht verfügbar: ')+failures.join(', '));}try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys},null,2));}catch(e){console.error(e);}return{keys:hotkeys};});
 ipcMain.handle('library:list',()=>['clips','screenshots'].flatMap(kind=>fs.readdirSync(libraryDir(kind),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>{const p=path.join(libraryDir(kind),x.name),st=fs.statSync(p);return{name:x.name,path:p,kind,size:st.size,modified:st.mtimeMs};})).sort((a,b)=>b.modified-a.modified));
 ipcMain.handle('library:save-as',async(_e,{name,bytes,kind})=>{const safe=path.basename(String(name||'Export.bin')).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g,'_');const ext=path.extname(safe).toLowerCase();const filters=ext==='.png'?[{name:appLanguage==='en'?'PNG image':'PNG-Bild',extensions:['png']}]:ext==='.jpg'||ext==='.jpeg'?[{name:appLanguage==='en'?'JPEG image':'JPEG-Bild',extensions:['jpg','jpeg']}]:[{name:appLanguage==='en'?'Media file':'Medien-Datei',extensions:[ext.replace('.','')||'webm','mp4','mov','mkv']}];const result=await dialog.showSaveDialog(win,{title:appLanguage==='en'?'Save export':'Export speichern',defaultPath:safe,filters});if(result.canceled||!result.filePath)return{canceled:true};fs.writeFileSync(result.filePath,Buffer.from(bytes));return{name:path.basename(result.filePath),path:result.filePath,kind:kind||'clips',size:fs.statSync(result.filePath).size,modified:Date.now()};});
 ipcMain.handle('library:save',(_e,{kind,name,bytes})=>{if(!['clips','screenshots'].includes(kind))throw Error(appLanguage==='en'?'Invalid media type.':'Ungültiger Medientyp.');const safe=path.basename(String(name||'Aufnahme.bin')).replace(/[<>:"/\\|?*\x00-\x1F]/g,'_');const dir=libraryDir(kind);let target=path.join(dir,safe);if(fs.existsSync(target)){const ext=path.extname(safe),stem=path.basename(safe,ext);target=path.join(dir,stem+'-'+Date.now()+ext);}fs.writeFileSync(target,Buffer.from(bytes));return{name:path.basename(target),path:target,kind,size:fs.statSync(target).size,modified:Date.now()};});
