@@ -706,3 +706,22 @@ input,select,textarea{accent-color:var(--ksr-accent)}
 /* Main navigation: each workspace page is independently accessible. */
 .nav-label:first-child,.side-bottom{display:block}
 #homePage,#recordPage,#clipsPage,#settingsPage{display:block}
+
+
+/* First-run language welcome */
+.first-launch{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:rgba(7,11,17,.94);backdrop-filter:blur(16px)}
+.first-launch.hidden{display:none!important}
+.first-launch-card{width:min(520px,100%);padding:34px;border:1px solid #536274;border-radius:18px;background:linear-gradient(145deg,#202a35,#111a25);box-shadow:0 28px 90px #0009}
+.first-launch-brand{display:flex;align-items:center;gap:12px;color:#c5bda8;font-size:10px;letter-spacing:2px;font-weight:800}
+.first-launch-brand img{width:42px;height:42px;object-fit:contain}
+.first-launch-card h1{font-size:27px;margin:24px 0 8px;color:#fff}
+.first-launch-card p{color:#b4c0ce;margin:0 0 22px}
+.first-launch-card>label{display:block;color:#d7e0e9;font-size:11px;margin-bottom:7px}
+.first-launch-card select{margin-bottom:16px}
+.first-launch-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.first-launch-links button,.first-launch-continue{width:100%}
+.first-launch-continue{min-height:44px}
+#customWatermarkLabel{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px}
+#customWatermarkLabel.disabled{opacity:.45;pointer-events:none}
+#discordLinkStatus{display:block;color:#aab8c7;margin-bottom:6px}
+@media(max-width:620px){.first-launch-card{padding:24px}}
