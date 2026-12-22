@@ -87,20 +87,18 @@ async function loadData() {
     return { users: {}, videos: [], comments: [], reports: [] };
   }
 }
-async function saveData(data) {
-  writeQueue = writeQueue.then(async () => {
+async function mutate(fn) {
+  const operation = writeQueue.then(async () => {
+    const data = await loadData();
+    const result = await fn(data);
     await fs.mkdir(DATA_DIR, { recursive: true });
     const temp = DATA_FILE + ".tmp";
     await fs.writeFile(temp, JSON.stringify(data), { mode: 0o600 });
     await fs.rename(temp, DATA_FILE);
+    return result;
   });
-  return writeQueue;
-}
-async function mutate(fn) {
-  const data = await loadData();
-  const result = await fn(data);
-  await saveData(data);
-  return result;
+  writeQueue = operation.then(() => undefined, () => undefined);
+  return operation;
 }
 function rateLimit(key, max = 30, windowMs = 60000) {
   const now = Date.now();
