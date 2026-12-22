@@ -214,6 +214,15 @@ async function handleApi(req, res, url) {
     const posts=data.videos.filter(v=>v.userId===id&&(own||v.status==="ready")).sort((a,b)=>b.createdAt-a.createdAt);
     return send(res,200,{user:userView(profile),videos:posts.map(v=>({id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,scheduledAt:v.scheduledAt||null,status:v.status,likes:v.likes?.length||0,mediaType:v.mediaType||"video",userId:v.userId,streamUrl:v.status==="ready"?"/api/videos/"+v.id+"/stream":null}))});
   }
+  if (req.method === "POST" && url.pathname.match(/^\/api\/admin\/users\/[0-9]{17,20}\/ban$/)) {
+    const admin=requireUser(req,res);if(!admin)return;
+    if(admin.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
+    const id=url.pathname.split("/")[4],body=await readJson(req),action=body.action;
+    if(id===ADMIN_DISCORD_ID)return send(res,400,{error:"Der Admin-Account kann nicht gesperrt werden."});
+    if(action==="ban"){const reason=safeText(body.reason,300)||"Durch Admin gesperrt";await mutate(data=>{data.bannedUsers||={};data.bannedUsers[id]={reason,bannedAt:Date.now(),bannedBy:admin.id};});return send(res,200,{ok:true,banned:true});}
+    if(action==="unban"){await mutate(data=>{if(data.bannedUsers)delete data.bannedUsers[id];});return send(res,200,{ok:true,banned:false});}
+    return send(res,400,{error:"Unbekannte Aktion."});
+  }
   if (req.method === "GET" && url.pathname === "/api/admin/reports") {
     const user=requireUser(req,res);if(!user)return;
     if(user.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
