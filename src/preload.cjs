@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('rec', {
- loadBackground:()=>ipcRenderer.invoke('background:load'), setLanguage:language=>ipcRenderer.invoke('app:language',language), getVersion:()=>ipcRenderer.invoke('app:version'), setBehavior:data=>ipcRenderer.invoke('app:behavior',data), overlayUpdate:data=>ipcRenderer.send('overlay:update',data), sources:()=>ipcRenderer.invoke('capture:sources'), source:id=>ipcRenderer.invoke('capture:source',id),
+ loadBackground:()=>ipcRenderer.invoke('background:load'), openExternal:url=>ipcRenderer.invoke('app:open-external',url), setLanguage:language=>ipcRenderer.invoke('app:language',language), getVersion:()=>ipcRenderer.invoke('app:version'), setBehavior:data=>ipcRenderer.invoke('app:behavior',data), overlayUpdate:data=>ipcRenderer.send('overlay:update',data), sources:()=>ipcRenderer.invoke('capture:sources'), source:id=>ipcRenderer.invoke('capture:source',id),
  setHotkeys:k=>ipcRenderer.invoke('hotkeys:set',k), getHotkeys:()=>ipcRenderer.invoke('hotkeys:get'), minimize:()=>ipcRenderer.invoke('app:minimize'), toggleMaximize:()=>ipcRenderer.invoke('app:maximize-toggle'),
  hide:()=>ipcRenderer.invoke('app:hide'), show:()=>ipcRenderer.invoke('app:show'), quit:()=>ipcRenderer.invoke('app:quit'),
  listLibrary:()=>ipcRenderer.invoke('library:list'), saveMedia:data=>ipcRenderer.invoke('library:save',data), saveMediaAs:data=>ipcRenderer.invoke('library:save-as',data),
