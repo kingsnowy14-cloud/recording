@@ -340,6 +340,7 @@ const server=http.createServer(async(req,res)=>{
       const clearState="__Host-ksc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
       if(!data||!data.id||!expectedState||data.state!==expectedState.state)return send(res,400,"Discord-Anmeldung ungültig oder abgelaufen. Bitte erneut versuchen.","text/plain; charset=utf-8",{"set-cookie":clearState});
       const session=sign({id:data.id,username:data.username,avatar:data.avatar||null,exp:Math.floor(Date.now()/1000)+315360000});
+      await mutate(db=>{const previous=db.users[data.id]||{};db.users[data.id]={...previous,id:data.id,username:data.username,avatar:data.avatar||null};});
       res.setHeader("Set-Cookie",[clearState,COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=315360000"]);
       res.writeHead(302,{location:"/community/","cache-control":"no-store"});return res.end();
     }
