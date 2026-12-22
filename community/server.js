@@ -114,6 +114,12 @@ function requireUser(req, res) {
   if (!user) { send(res, 401, { error: "Bitte zuerst mit Discord anmelden." }); return null; }
   return user;
 }
+async function notifyAdminAppeal(appeal) {
+  try {
+    const response=await fetch(BOT_API+"/api/community/appeal",{method:"POST",headers:{"content-type":"application/json","x-community-secret":COMMUNITY_SECRET},body:JSON.stringify(appeal)});
+    if(!response.ok)console.error("Admin appeal notification failed:",response.status,await response.text().catch(()=> ""));
+  } catch(error) { console.error("Admin appeal notification failed:",error.message); }
+}
 async function notifyAdminReport(report) {
   if(!COMMUNITY_SECRET)return;
   try {
@@ -151,6 +157,24 @@ async function publishDueVideos() {
 }
 async function handleApi(req, res, url) {
   const sessionUser=currentUser(req);
+  if(url.pathname==="/api/appeal/me"&&req.method==="GET"){
+    if(!sessionUser)return send(res,401,{error:"Bitte melde dich zuerst über Discord an."});
+    const data=await loadData(),ban=data.bannedUsers?.[sessionUser.id];
+    if(!ban)return send(res,404,{error:"Für dieses Konto liegt keine Sperre vor."});
+    return send(res,200,{banned:true,user:{id:sessionUser.id,username:sessionUser.username||data.users[sessionUser.id]?.username||"",displayName:data.users[sessionUser.id]?.displayName||sessionUser.username||""},reason:ban.reason||"Kein Grund hinterlegt.",bannedAt:ban.bannedAt||null});
+  }
+  if(url.pathname==="/api/appeal"&&req.method==="POST"){
+    if(!sessionUser)return send(res,401,{error:"Discord-Anmeldung erforderlich."});
+    const data=await loadData(),ban=data.bannedUsers?.[sessionUser.id];
+    if(!ban)return send(res,403,{error:"Nur gesperrte Konten können Einspruch einreichen."});
+    if(!rateLimit("appeal:"+sessionUser.id,3,86400000))return send(res,429,{error:"Du hast bereits zu viele Einsprüche eingereicht. Bitte warte 24 Stunden."});
+    const body=await readJson(req),discordId=safeText(body.discordId,20),discordName=safeText(body.discordName,80),whyBanned=safeText(body.whyBanned,1200),whyUnban=safeText(body.whyUnban,1200);
+    if(discordId!==sessionUser.id||!/^\d{17,20}$/.test(discordId)||!discordName||whyBanned.length<20||whyUnban.length<20)return send(res,400,{error:"Bitte Discord-ID, Namen und beide Begründungen vollständig ausfüllen (je mindestens 20 Zeichen)."});
+    const appeal={id:crypto.randomUUID(),discordId,discordName,banReason:ban.reason||"Nicht hinterlegt",whyBanned,whyUnban,createdAt:Date.now()};
+    await mutate(db=>{db.appeals||=[];db.appeals.push(appeal);});
+    await notifyAdminAppeal(appeal);
+    return send(res,201,{ok:true,message:"Dein Einspruch wurde an den Admin gesendet."});
+  }
   if(sessionUser){const state=await loadData();if(state.bannedUsers?.[sessionUser.id])return send(res,403,{error:"Dein Discord-Konto wurde für KSR Videos gesperrt."});}
   if(req.method==="POST"&&url.pathname==="/api/internal/moderation"){
     if(req.headers["x-community-secret"]!==COMMUNITY_SECRET||!COMMUNITY_SECRET)return send(res,403,{error:"Forbidden"});
@@ -379,8 +403,12 @@ const server=http.createServer(async(req,res)=>{
       const expectedState=verify(cookie(req,"__Host-ksc_oauth_state"));
       const clearState="__Host-ksc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
       if(!data||!data.id||!expectedState||data.state!==expectedState.state)return send(res,400,"Discord-Anmeldung ungültig oder abgelaufen. Bitte erneut versuchen.","text/plain; charset=utf-8",{"set-cookie":clearState});
-      const existing=await loadData();if(existing.bannedUsers?.[data.id])return send(res,403,"Dieses Discord-Konto ist für KSR Videos gesperrt.","text/plain; charset=utf-8");
+      const existing=await loadData();
       const session=sign({id:data.id,username:data.username,avatar:data.avatar||null,exp:Math.floor(Date.now()/1000)+315360000});
+      if(existing.bannedUsers?.[data.id]){
+        res.setHeader("Set-Cookie",[clearState,COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=315360000"]);
+        res.writeHead(302,{location:"/community/?appeal=1","cache-control":"no-store"});return res.end();
+      }
       await mutate(db=>{const previous=db.users[data.id]||{};db.users[data.id]={...previous,id:data.id,username:data.username,avatar:data.avatar||null};});
       res.setHeader("Set-Cookie",[clearState,COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=315360000"]);
       res.writeHead(302,{location:"/community/","cache-control":"no-store"});return res.end();
