@@ -154,7 +154,7 @@ async function handleApi(req, res, url) {
     const interests=Array.isArray(prefs.interests)?prefs.interests:[];
     const videos = data.videos.filter(v => { const u=data.users[v.userId]||{}; const text=(v.title+" "+v.description+" "+(u.displayName||"")+" "+(u.handle||"")+" "+(u.username||"")).toLocaleLowerCase("de"); return v.status === "ready" && (!query || text.includes(query)) && (!langs.length || langs.includes(v.language||"other")); });
     const score=v=>{const ageHours=Math.max(0,(Date.now()-v.createdAt)/3600000);const freshness=Math.exp(-ageHours/72);const likes=v.likes?.length||0;const engagement=Math.log1p(likes)*0.35;const interest=interests.includes(v.category)?1.8:0;return freshness+engagement+interest;};
-    videos.sort(sort==="popular"?(a,b)=>(b.likes?.length||0)-(a.likes?.length||0)||b.createdAt-a.createdAt:sort==="recent"?(a,b)=>b.createdAt-a.createdAt:(a,b)=>score(b)-score(a)||b.createdAt-a.createdAt);
+    videos.sort(sort==="popular"?(a,b)=>(b.likes?.length||0)-(a.likes?.length||0)||b.createdAt-a.createdAt:sort==="recent"||prefs.personalized===false?(a,b)=>b.createdAt-a.createdAt:(a,b)=>score(b)-score(a)||b.createdAt-a.createdAt);
     return send(res, 200, { videos: videos.slice(0, 100).map(v => ({
       id:v.id,title:v.title,description:v.description,mediaType:v.mediaType||"video",createdAt:v.createdAt,language:v.language||"other",category:v.category||"other",
       likes:v.likes?.length||0,liked:Boolean(viewer&&v.likes?.includes(viewer.id)),
@@ -175,6 +175,12 @@ async function handleApi(req, res, url) {
     const id=url.pathname.split("/")[3], data=await loadData();
     const comments=data.comments.filter(c=>c.videoId===id).sort((a,b)=>a.createdAt-b.createdAt).slice(-100);
     return send(res,200,{comments:comments.map(c=>({id:c.id,text:c.text,createdAt:c.createdAt,user:userView(data.users[c.userId]||{id:c.userId})}))});
+  }
+  if (req.method === "GET" && url.pathname.match(/^\/api\/profile\/[0-9]+\/avatar$/)) {
+    const id=url.pathname.split("/")[3],data=await loadData(),profile=data.users[id];
+    if(!profile?.avatarKey)return send(res,404,{error:"Profilbild nicht gefunden."});
+    const signed=await getSignedUrl(s3,new GetObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:profile.avatarKey}),{expiresIn:900});
+    res.writeHead(302,{location:signed,"cache-control":"private, no-store"});return res.end();
   }
   if (req.method === "GET" && url.pathname.startsWith("/api/profile/")) {
     const id=url.pathname.split("/")[3], data=await loadData(), user=data.users[id];
@@ -264,12 +270,6 @@ async function handleApi(req, res, url) {
     let oldKey=null;await mutate(data=>{const old=data.users[user.id]||{id:user.id,username:user.username,avatar:user.avatar};oldKey=old.avatarKey||null;data.users[user.id]={...old,avatarKey:key};});
     if(oldKey)await s3.send(new DeleteObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:oldKey})).catch(()=>{});
     return send(res,200,{ok:true,avatar:"/api/profile/"+user.id+"/avatar"});
-  }
-  if (req.method === "GET" && url.pathname.match(/^\/api\/profile\/[0-9]+\/avatar$/)) {
-    const id=url.pathname.split("/")[3],data=await loadData(),profile=data.users[id];
-    if(!profile?.avatarKey)return send(res,404,{error:"Profilbild nicht gefunden."});
-    const signed=await getSignedUrl(s3,new GetObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:profile.avatarKey}),{expiresIn:900});
-    res.writeHead(302,{location:signed,"cache-control":"private, no-store"});return res.end();
   }
   if (req.method === "POST" && url.pathname === "/api/profile/me") {
     const user=requireUser(req,res);if(!user)return;
