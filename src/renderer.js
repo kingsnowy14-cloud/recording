@@ -159,23 +159,23 @@ function setDiscordEligibility(result){
  const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile');
  const eligible=result?.status==='eligible'&&Number(result.expiresAt)>Date.now();
  file.disabled=!eligible;label.classList.toggle('disabled',!eligible);
- if(eligible){status.textContent='Verbunden · '+result.guildName+' · '+result.humanCount+' echte Mitglieder';}
- else{status.textContent=result?.reason||'Noch nicht verbunden. Mindestens 50 echte Mitglieder erforderlich.';}
+ if(eligible){status.textContent=(window.KSRI18n?.language==='en'?'Connected · ':'Verbunden · ')+result.guildName+' · '+result.humanCount+(window.KSRI18n?.language==='en'?' real members':' echte Mitglieder');}
+ else{status.textContent=window.KSRI18n?.language==='en'?'Not connected yet. At least 50 real members required.':(result?.reason||'Noch nicht verbunden. Mindestens 50 echte Mitglieder erforderlich.');}
  return eligible;
 }
 try{const cached=JSON.parse(localStorage.getItem('ksr-discord-eligibility')||'null');if(cached)setDiscordEligibility(cached);}catch{}
 $('discordConnectBtn').addEventListener('click',async()=>{
- const button=$('discordConnectBtn'),status=$('discordLinkStatus');button.disabled=true;status.textContent='Verbinde Discord …';
+ const button=$('discordConnectBtn'),status=$('discordLinkStatus');button.disabled=true;status.textContent=window.KSRI18n?.language==='en'?'Connecting Discord …':'Verbinde Discord …';
  try{
   const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);const code=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   const base='https://kingsnowy-bot.up.railway.app';
   const start=await fetch(base+'/api/recording/link/start?code='+code,{cache:'no-store'});const startData=await start.json();
   if(!start.ok||!startData.authorizeUrl)throw Error(startData.error||'Discord-Verbindung konnte nicht gestartet werden.');
   await window.rec.openExternal(startData.authorizeUrl);
-  status.textContent='Bitte Discord im Browser bestätigen. Warte auf die Rückmeldung …';
+  status.textContent=window.KSRI18n?.language==='en'?'Confirm Discord in your browser. Waiting for the result …':'Bitte Discord im Browser bestätigen. Warte auf die Rückmeldung …';
   let result=null;
   for(let i=0;i<90;i++){await new Promise(resolve=>setTimeout(resolve,2000));const response=await fetch(base+'/api/recording/link/status?code='+code,{cache:'no-store'});const data=await response.json();if(data.status!=='pending'){result=data;break;}}
-  if(!result)throw Error('Zeitüberschreitung. Bitte erneut verbinden.');
+  if(!result)throw Error(window.KSRI18n?.language==='en'?'Timed out. Please connect again.':'Zeitüberschreitung. Bitte erneut verbinden.');
   if(result.status==='eligible'){localStorage.setItem('ksr-discord-eligibility',JSON.stringify(result));setDiscordEligibility(result);}
   else{localStorage.removeItem('ksr-discord-eligibility');setDiscordEligibility(result);toast(result.reason||'Serverbedingungen nicht erfüllt.');}
  }catch(error){status.textContent=error.message||'Discord-Verbindung fehlgeschlagen.';toast(status.textContent);}
@@ -183,12 +183,12 @@ $('discordConnectBtn').addEventListener('click',async()=>{
 });
 $('customWatermarkFile').addEventListener('change',async event=>{
  const file=event.target.files?.[0];if(!file)return;
- if(file.size>1500000){toast('Bitte ein Bild mit höchstens 1,5 MB auswählen.');event.target.value='';return;}
+ if(file.size>1500000){toast(window.KSRI18n?.language==='en'?'Please choose an image no larger than 1.5 MB.':'Bitte ein Bild mit höchstens 1,5 MB auswählen.');event.target.value='';return;}
  try{
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=data;});
   localStorage.setItem('ksr-custom-watermark',data);watermarkImage=img;$('watermarkPreview').src=data;$('watermarkPreview').classList.remove('hidden');$('watermarkStatus').textContent='Eigenes Wasserzeichen lokal aktiv.';
- }catch(error){toast('Bild konnte nicht geladen werden: '+error.message);}
+ }catch(error){toast((window.KSRI18n?.language==='en'?'Could not load image: ':'Bild konnte nicht geladen werden: ')+error.message);}
 });
 const firstLaunch=$('firstLaunchScreen');
 if(firstLaunch&&!localStorage.getItem('ksr-first-launch-complete')){
