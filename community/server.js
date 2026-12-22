@@ -148,7 +148,7 @@ async function handleApi(req, res, url) {
     const data = await loadData();
     const sort = url.searchParams.get("sort") === "popular" ? "popular" : "recent";
     const query=safeText(url.searchParams.get("q"),100).toLocaleLowerCase("de");
-    const videos = data.videos.filter(v => v.status === "ready" && (!query || (v.title+" "+v.description+" "+(data.users[v.userId]?.displayName||data.users[v.userId]?.username||"")).toLocaleLowerCase("de").includes(query)));
+    const videos = data.videos.filter(v => { const u=data.users[v.userId]||{}; return v.status === "ready" && (!query || (v.title+" "+v.description+" "+(u.displayName||"")+" "+(u.handle||"")+" "+(u.username||"")).toLocaleLowerCase("de").includes(query)); });
     videos.sort(sort === "popular" ? (a,b) => (b.likes?.length || 0) - (a.likes?.length || 0) || b.createdAt-a.createdAt : (a,b) => b.createdAt-a.createdAt);
     const viewer = currentUser(req);
     return send(res, 200, { videos: videos.slice(0, 100).map(v => ({
