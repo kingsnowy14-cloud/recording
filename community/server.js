@@ -296,7 +296,8 @@ async function handleApi(req, res, url) {
     const user=requireUser(req,res);if(!user)return;
     const body=await readJson(req),videoId=String(body.videoId||""),reason=safeText(body.reason,300);
     if(!videoId||!reason)return send(res,400,{error:"Bitte Grund angeben."});
-    const reportResult=await mutate(data=>{if(!data.videos.some(v=>v.id===videoId&&v.status==="ready"))return "missing";if(data.reports.some(r=>r.videoId===videoId&&r.userId===user.id&&r.status!=="resolved"))return "duplicate";data.reports.push({id:crypto.randomUUID(),videoId,userId:user.id,reason,status:"open",createdAt:Date.now()});return "ok";});\n    if(reportResult==="missing")return send(res,404,{error:"Beitrag nicht gefunden."});if(reportResult==="duplicate")return send(res,409,{error:"Du hast diesen Beitrag bereits gemeldet."});
+    const reportResult=await mutate(data=>{if(!data.videos.some(v=>v.id===videoId&&v.status==="ready"))return "missing";if(data.reports.some(r=>r.videoId===videoId&&r.userId===user.id&&r.status!=="resolved"))return "duplicate";data.reports.push({id:crypto.randomUUID(),videoId,userId:user.id,reason,status:"open",createdAt:Date.now()});return "ok";});
+    if(reportResult==="missing")return send(res,404,{error:"Beitrag nicht gefunden."});if(reportResult==="duplicate")return send(res,409,{error:"Du hast diesen Beitrag bereits gemeldet."});
     return send(res,201,{ok:true});
   }
   if (req.method === "DELETE" && url.pathname.startsWith("/api/videos/")) {
