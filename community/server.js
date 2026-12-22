@@ -224,7 +224,7 @@ async function handleApi(req, res, url) {
     if(!Number.isSafeInteger(size)||size<1||size>limit)return send(res,413,{error:isImage?"Bilder dürfen höchstens 25 MB groß sein.":"Videos dürfen höchstens 500 MB groß sein."});
     const id=crypto.randomUUID(), ext=({"video/webm":"webm","video/quicktime":"mov","image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[mimeType]||"mp4";
     const key="videos/"+id+"."+ext;
-    await mutate(data=>{data.users[user.id]={...userView(user),username:user.username,avatar:user.avatar};data.videos.push({id,userId:user.id,key,title,description,mimeType,mediaType:isImage?"image":"video",language,category,size,status:"uploading",statusIntent,scheduledAt:statusIntent==="scheduled"?scheduledAt:null,likes:[],createdAt:Date.now()});});
+    await mutate(data=>{data.users[user.id]={...userView(user),...(data.users[user.id]||{}),id:user.id,username:user.username,avatar:user.avatar};data.videos.push({id,userId:user.id,key,title,description,mimeType,mediaType:isImage?"image":"video",language,category,size,status:"uploading",statusIntent,scheduledAt:statusIntent==="scheduled"?scheduledAt:null,likes:[],createdAt:Date.now()});});
     return send(res,200,{id,uploadUrl:"/api/videos/"+id+"/upload"});
   }
   if (req.method === "PUT" && url.pathname.match(/^\/api\/videos\/[a-f0-9-]+\/upload$/i)) {
@@ -257,7 +257,7 @@ async function handleApi(req, res, url) {
     if(!rateLimit("comment:"+user.id,20,60000))return send(res,429,{error:"Bitte langsamer kommentieren."});
     const id=url.pathname.split("/")[3],body=await readJson(req),comment=safeText(body.text,MAX_COMMENT);
     if(!comment)return send(res,400,{error:"Kommentar darf nicht leer sein."});
-    const created=await mutate(data=>{if(!data.videos.some(v=>v.id===id&&v.status==="ready"))return null;data.users[user.id]={...userView(user),username:user.username,avatar:user.avatar};const c={id:crypto.randomUUID(),videoId:id,userId:user.id,text:comment,createdAt:Date.now()};data.comments.push(c);return c;});
+    const created=await mutate(data=>{if(!data.videos.some(v=>v.id===id&&v.status==="ready"))return null;data.users[user.id]={...userView(user),...(data.users[user.id]||{}),id:user.id,username:user.username,avatar:user.avatar};const c={id:crypto.randomUUID(),videoId:id,userId:user.id,text:comment,createdAt:Date.now()};data.comments.push(c);return c;});
     if(!created)return send(res,404,{error:"Video nicht gefunden."});
     return send(res,201,{comment:{id:created.id,text:created.text,createdAt:created.createdAt,user:userView(user)}});
   }
