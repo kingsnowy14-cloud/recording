@@ -68,7 +68,7 @@ $('replayToggle').onchange=e=>{replayOn=!!(e?.target?.checked??$('replayToggle')
 async function startAudioMeter(){stopAudioMeter();if(!activeAudioRecorder||recording||$('audioRecorderPage').classList.contains('hidden'))return;try{audioMeterStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('audioMicDevice').value&&$('audioMicDevice').value!=='default'?{exact:$('audioMicDevice').value}:undefined,echoCancellation:true,noiseSuppression:true}});audioMeterContext=new AudioContext();await audioMeterContext.resume();const analyser=audioMeterContext.createAnalyser();analyser.fftSize=256;audioMeterContext.createMediaStreamSource(audioMeterStream).connect(analyser);const data=new Uint8Array(analyser.frequencyBinCount);const meter=$('audioLevelFill'),label=$('audioLevelText');const draw=()=>{if(!analyser||!meter)return;analyser.getByteTimeDomainData(data);let sum=0;for(const n of data){const v=(n-128)/128;sum+=v*v;}const rms=Math.sqrt(sum/data.length),level=Math.min(100,Math.round(rms*260));meter.style.width=level+'%';label.textContent=level>3?'Mikrofon empfängt Ton':'Warte auf Stimme';audioMeterFrame=requestAnimationFrame(draw);};draw();}catch(e){$('audioLevelText').textContent='Mikrofon-Test nicht verfügbar – Gerät und Windows-Berechtigung prüfen.';}}
 function stopAudioMeter(){if(audioMeterFrame)cancelAnimationFrame(audioMeterFrame);audioMeterFrame=0;if(audioMeterStream){audioMeterStream.getTracks().forEach(t=>t.stop());audioMeterStream=null;}if(audioMeterContext){audioMeterContext.close().catch(()=>{});audioMeterContext=null;}const meter=$('audioLevelFill');if(meter)meter.style.width='0%';}
 async function getDevices(){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());const ds=await navigator.mediaDevices.enumerateDevices();$('micSelect').innerHTML='';$('prefMicDevice').innerHTML='';$('audioMicDevice').innerHTML='';for(const id of ['micSelect','prefMicDevice','audioMicDevice']){const o=document.createElement('option');o.value='default';o.textContent='Windows-Standardmikrofon';$(id).append(o);}ds.filter(d=>d.kind==='audioinput').forEach(d=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Mikrofon';$('micSelect').append(o);const p=o.cloneNode(true);$('prefMicDevice').append(p);const a=o.cloneNode(true);$('audioMicDevice').append(a);});$('micSelect').value=prefs.micDevice||'default';$('prefMicDevice').value=prefs.micDevice||'default';$('audioMicDevice').value=prefs.micDevice||'default';}catch{}}
-async function getDesktopVideoStream(id,fps){await window.rec.source(id);return navigator.mediaDevices.getDisplayMedia({audio:false,video:{cursor:'never',frameRate:{ideal:fps,max:fps}}});}
+async function getDesktopVideoStream(id,fps){await window.rec.source(id);return navigator.mediaDevices.getDisplayMedia({audio:false,video:{cursor:'motion',frameRate:{ideal:fps,max:fps}}});}
 async function makeCapture(){let capture=null;const audioInputs=[];if(mode!=='audio'){
  const selectedIds=mode==='window'?(windowCaptureSourceIds.length?windowCaptureSourceIds:[$('sourceSelect').value]):[$('sourceSelect').value];
  if(!selectedIds.length||!selectedIds[0])throw Error('Bitte mindestens eine Aufnahmequelle wählen.');
@@ -91,7 +91,7 @@ if(!out.getVideoTracks().length&&!out.getAudioTracks().length)throw Error('Keine
 if(out.getVideoTracks().length){
  const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();
  const canvas=document.createElement('canvas');canvas.width=video.videoWidth||1920;canvas.height=video.videoHeight||1080;const ctx=canvas.getContext('2d');let active=true;
- const scheduleDraw=()=>{if(!active)return;if(typeof video.requestVideoFrameCallback==='function')video.requestVideoFrameCallback(draw);else setTimeout(draw,1000/(Number(prefs.fps)||30));};const draw=()=>{if(!active)return;if(video.readyState>=2){ctx.drawImage(video,0,0,canvas.width,canvas.height);if(watermarkImage){const maxW=canvas.width*.14,maxH=canvas.height*.10,scale=Math.min(maxW/watermarkImage.naturalWidth,maxH/watermarkImage.naturalHeight,1),w=watermarkImage.naturalWidth*scale,h=watermarkImage.naturalHeight*scale,pad=Math.max(18,canvas.width*.02),platePad=Math.max(8,canvas.width*.007),wx=canvas.width-w-pad,wy=canvas.height-h-pad;ctx.save();ctx.fillStyle='rgba(3,12,25,.12)';ctx.strokeStyle='rgba(140,220,255,.10)';ctx.lineWidth=Math.max(1,canvas.width*.0008);ctx.beginPath();ctx.roundRect(wx-platePad,wy-platePad,w+platePad*2,h+platePad*2,platePad);ctx.fill();ctx.stroke();ctx.globalAlpha=.42;ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=Math.max(7,canvas.width*.006);ctx.drawImage(watermarkImage,wx,wy,w,h);ctx.restore();}}scheduleDraw();};
+ const scheduleDraw=()=>{if(!active)return;if(typeof video.requestVideoFrameCallback==='function')video.requestVideoFrameCallback(draw);else setTimeout(draw,1000/(Number(prefs.fps)||30));};const draw=()=>{if(!active)return;if(video.readyState>=2){ctx.drawImage(video,0,0,canvas.width,canvas.height);if(watermarkImage){const maxW=canvas.width*.07,maxH=canvas.height*.05,scale=Math.min(maxW/watermarkImage.naturalWidth,maxH/watermarkImage.naturalHeight,1),w=watermarkImage.naturalWidth*scale,h=watermarkImage.naturalHeight*scale,pad=Math.max(18,canvas.width*.02),platePad=Math.max(8,canvas.width*.007),wx=canvas.width-w-pad,wy=canvas.height-h-pad;ctx.save();ctx.fillStyle='rgba(3,12,25,.12)';ctx.strokeStyle='rgba(140,220,255,.10)';ctx.lineWidth=Math.max(1,canvas.width*.0008);ctx.beginPath();ctx.roundRect(wx-platePad,wy-platePad,w+platePad*2,h+platePad*2,platePad);ctx.fill();ctx.stroke();ctx.globalAlpha=.42;ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=Math.max(7,canvas.width*.006);ctx.drawImage(watermarkImage,wx,wy,w,h);ctx.restore();}}scheduleDraw();};
  draw();const composited=canvas.captureStream(Number(prefs.fps)||30);out.removeTrack(sourceTrack);out.addTrack(composited.getVideoTracks()[0]);inputStreams.push(composited);window.__watermarkStop=()=>{active=false;video.pause();video.srcObject=null;capture?.__stopComposite?.();};
 }
 return out;}
@@ -145,7 +145,59 @@ async function readCachedWatermark(){const db=await openWatermarkCache();return 
 async function cacheWatermark(blob){const db=await openWatermarkCache();return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').put(blob,'central-watermark');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 async function showWatermarkBlob(blob){const url=URL.createObjectURL(blob),img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});watermarkImage=img;$('watermarkPreview').src=url;$('watermarkPreview').classList.remove('hidden');$('watermarkStatus').textContent='Zentrales Wasserzeichen lokal gespeichert.';}
 async function loadWatermark(force=false){try{if(!force){const cached=await readCachedWatermark();if(cached){await showWatermarkBlob(cached);return;}}$('watermarkStatus').textContent='Lade zentrales Wasserzeichen …';const response=await fetch('https://KingSnowy-Recording-media-api-production.up.railway.app/api/watermark',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const blob=await response.blob();await cacheWatermark(blob);await showWatermarkBlob(blob);}catch(e){if(!watermarkImage){$('watermarkStatus').textContent='Wasserzeichen offline nicht verfügbar – bitte bei Bedarf manuell aktualisieren.';}$('watermarkPreview').classList.toggle('hidden',!watermarkImage);}}
-loadWatermark();$('watermarkRefresh').onclick=()=>loadWatermark(true);
+async function loadCustomWatermark(){
+ try{
+  const saved=localStorage.getItem('ksr-custom-watermark');if(!saved)return;
+  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=saved;});
+  watermarkImage=img;$('watermarkPreview').src=saved;$('watermarkPreview').classList.remove('hidden');
+  $('watermarkStatus').textContent='Eigenes Wasserzeichen lokal aktiv.';
+ }catch(error){console.warn('Custom watermark could not be loaded:',error);}
+}
+loadWatermark().then(loadCustomWatermark);
+$('watermarkRefresh').onclick=()=>loadWatermark(true).then(loadCustomWatermark);
+function setDiscordEligibility(result){
+ const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile');
+ const eligible=result?.status==='eligible'&&Number(result.expiresAt)>Date.now();
+ file.disabled=!eligible;label.classList.toggle('disabled',!eligible);
+ if(eligible){status.textContent='Verbunden · '+result.guildName+' · '+result.humanCount+' echte Mitglieder';}
+ else{status.textContent=result?.reason||'Noch nicht verbunden. Mindestens 50 echte Mitglieder erforderlich.';}
+ return eligible;
+}
+try{const cached=JSON.parse(localStorage.getItem('ksr-discord-eligibility')||'null');if(cached)setDiscordEligibility(cached);}catch{}
+$('discordConnectBtn').addEventListener('click',async()=>{
+ const button=$('discordConnectBtn'),status=$('discordLinkStatus');button.disabled=true;status.textContent='Verbinde Discord …';
+ try{
+  const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);const code=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  const base='https://kingsnowy-bot.up.railway.app';
+  const start=await fetch(base+'/api/recording/link/start?code='+code,{cache:'no-store'});const startData=await start.json();
+  if(!start.ok||!startData.authorizeUrl)throw Error(startData.error||'Discord-Verbindung konnte nicht gestartet werden.');
+  await window.rec.openExternal(startData.authorizeUrl);
+  status.textContent='Bitte Discord im Browser bestätigen. Warte auf die Rückmeldung …';
+  let result=null;
+  for(let i=0;i<90;i++){await new Promise(resolve=>setTimeout(resolve,2000));const response=await fetch(base+'/api/recording/link/status?code='+code,{cache:'no-store'});const data=await response.json();if(data.status!=='pending'){result=data;break;}}
+  if(!result)throw Error('Zeitüberschreitung. Bitte erneut verbinden.');
+  if(result.status==='eligible'){localStorage.setItem('ksr-discord-eligibility',JSON.stringify(result));setDiscordEligibility(result);}
+  else{localStorage.removeItem('ksr-discord-eligibility');setDiscordEligibility(result);toast(result.reason||'Serverbedingungen nicht erfüllt.');}
+ }catch(error){status.textContent=error.message||'Discord-Verbindung fehlgeschlagen.';toast(status.textContent);}
+ finally{button.disabled=false;}
+});
+$('customWatermarkFile').addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(file.size>1500000){toast('Bitte ein Bild mit höchstens 1,5 MB auswählen.');event.target.value='';return;}
+ try{
+  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
+  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=data;});
+  localStorage.setItem('ksr-custom-watermark',data);watermarkImage=img;$('watermarkPreview').src=data;$('watermarkPreview').classList.remove('hidden');$('watermarkStatus').textContent='Eigenes Wasserzeichen lokal aktiv.';
+ }catch(error){toast('Bild konnte nicht geladen werden: '+error.message);}
+});
+const firstLaunch=$('firstLaunchScreen');
+if(firstLaunch&&!localStorage.getItem('ksr-first-launch-complete')){
+ firstLaunch.classList.remove('hidden');const picker=$('firstLaunchLanguage');picker.value=window.KSRI18n?.language||'en';
+ picker.addEventListener('change',()=>window.KSRI18n?.setLanguage(picker.value,true));
+ $('firstLaunchContinue').addEventListener('click',()=>{window.KSRI18n?.setLanguage(picker.value,true);localStorage.setItem('ksr-first-launch-complete','1');firstLaunch.classList.add('hidden');});
+ $('firstLaunchWebsite').addEventListener('click',()=>window.rec.openExternal('https://ksr.up.railway.app/'));
+ $('firstLaunchBot').addEventListener('click',()=>window.rec.openExternal('https://kingsnowy-bot.up.railway.app/invite'));
+}
 let hotkeyActionBusy=false;window.rec.on('hotkey-toggle',async()=>{if(hotkeyActionBusy)return;hotkeyActionBusy=true;try{if(recording){stopCapture();return;}activeAudioRecorder=false;mode=prefs.mode||'screen';await loadSources();await startCapture();}catch(e){toast(e.message||'Recording could not be started.');}finally{hotkeyActionBusy=false;}});window.rec.on('hotkey-replay',()=>{if(!hotkeyActionBusy)saveReplay();});window.rec.on('hotkey-show',()=>window.rec.show());window.rec.on('hotkey-screenshot',async()=>{if(hotkeyActionBusy)return;hotkeyActionBusy=true;try{mode=prefs.mode||'screen';await loadSources();await screenshot();}catch(e){toast(e.message||'Screenshot could not be created.');}finally{hotkeyActionBusy=false;}});window.rec.on('hotkey-error',d=>toast(d.message||'Hotkey not available'));
 ['prefMode','prefMic','prefSystem','prefMicDevice','prefFps','prefBitrate','prefReplayEnabled','prefReplayLength','audioMasterMute','micMuted','systemMuted','audioPreset'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='prefReplayLength')$('prefReplayValue').textContent=$('prefReplayLength').value+' Sek.';if(id==='audioPreset')applyAudioPreset($('audioPreset').value);savePrefs();}));
 ['micVolume','systemVolume'].forEach(id=>$(id).addEventListener('input',()=>{$(id+'Value').textContent=$(id).value+' %';savePrefs();}));
