@@ -247,6 +247,16 @@ async function handleApi(req, res, url) {
     if(action==="unban"){await mutate(data=>{if(data.bannedUsers)delete data.bannedUsers[id];});return send(res,200,{ok:true,banned:false});}
     return send(res,400,{error:"Unbekannte Aktion."});
   }
+  if (req.method === "GET" && url.pathname === "/api/admin/users/bans") {
+    const user=requireUser(req,res);if(!user)return;
+    if(user.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
+    const data=await loadData();
+    const banned=Object.entries(data.bannedUsers||{}).map(([userId,info])=>({
+      userId,reason:info.reason||"Kein Grund hinterlegt",bannedAt:info.bannedAt||null,
+      user:data.users[userId]?userView(data.users[userId]):{id:userId,username:"Unbekannter Discord-Nutzer",displayName:"Unbekannter Discord-Nutzer",avatar:null}
+    })).sort((a,b)=>(b.bannedAt||0)-(a.bannedAt||0));
+    return send(res,200,{banned});
+  }
   if (req.method === "GET" && url.pathname === "/api/admin/reports") {
     const user=requireUser(req,res);if(!user)return;
     if(user.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
