@@ -193,9 +193,9 @@ $('customWatermarkFile').addEventListener('change',async event=>{
 const firstLaunch=$('firstLaunchScreen');
 if(firstLaunch&&!localStorage.getItem('ksr-first-launch-complete')){
  firstLaunch.classList.remove('hidden');const picker=$('firstLaunchLanguage');picker.value=window.KSRI18n?.language||'en';
- picker.addEventListener('change',()=>window.KSRI18n?.setLanguage(picker.value,true));
+
  $('firstLaunchContinue').addEventListener('click',()=>{window.KSRI18n?.setLanguage(picker.value,true);localStorage.setItem('ksr-first-launch-complete','1');firstLaunch.classList.add('hidden');});
- $('firstLaunchWebsite').addEventListener('click',()=>window.rec.openExternal('https://ksr.up.railway.app/'));
+ $('firstLaunchWebsite').addEventListener('click',()=>window.rec.openExternal('https://kingsnowy.up.railway.app/'));
  $('firstLaunchBot').addEventListener('click',()=>window.rec.openExternal('https://kingsnowy-bot.up.railway.app/invite'));
 }
 let hotkeyActionBusy=false;window.rec.on('hotkey-toggle',async()=>{if(hotkeyActionBusy)return;hotkeyActionBusy=true;try{if(recording){stopCapture();return;}activeAudioRecorder=false;mode=prefs.mode||'screen';await loadSources();await startCapture();}catch(e){toast(e.message||'Recording could not be started.');}finally{hotkeyActionBusy=false;}});window.rec.on('hotkey-replay',()=>{if(!hotkeyActionBusy)saveReplay();});window.rec.on('hotkey-show',()=>window.rec.show());window.rec.on('hotkey-screenshot',async()=>{if(hotkeyActionBusy)return;hotkeyActionBusy=true;try{mode=prefs.mode||'screen';await loadSources();await screenshot();}catch(e){toast(e.message||'Screenshot could not be created.');}finally{hotkeyActionBusy=false;}});window.rec.on('hotkey-error',d=>toast(d.message||'Hotkey not available'));
