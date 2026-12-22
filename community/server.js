@@ -176,7 +176,17 @@ async function handleApi(req, res, url) {
     const id=url.pathname.split("/")[3], data=await loadData(), user=data.users[id];
     if(!user)return send(res,404,{error:"Profil nicht gefunden."});
     const videos=data.videos.filter(v=>v.userId===id&&v.status==="ready").sort((a,b)=>b.createdAt-a.createdAt);
-    return send(res,200,{user:userView(user),videos:videos.map(v=>({id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,likes:v.likes?.length||0,streamUrl:"/api/videos/"+v.id+"/stream"}))});
+    return send(res,200,{user:userView(user),videos:videos.map(v=>({id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,likes:v.likes?.length||0,mediaType:v.mediaType||"video",userId:v.userId,streamUrl:"/api/videos/"+v.id+"/stream"}))});
+  }
+  if (req.method === "GET" && url.pathname === "/api/admin/reports") {
+    const user=requireUser(req,res);if(!user)return;
+    if(user.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
+    const data=await loadData();
+    const reports=data.reports.slice().sort((a,b)=>b.createdAt-a.createdAt).map(r=>{
+      const video=data.videos.find(v=>v.id===r.videoId);
+      return {...r,reporter:userView(data.users[r.userId]||{id:r.userId}),video:video?{id:video.id,title:video.title,description:video.description,mediaType:video.mediaType||"video",user:userView(data.users[video.userId]||{id:video.userId})}:null};
+    });
+    return send(res,200,{reports});
   }
   if (!validOrigin(req)) return send(res,403,{error:"Ungültige Anfragequelle."});
   if (req.method === "POST" && url.pathname === "/api/videos/init") {
