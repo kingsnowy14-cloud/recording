@@ -5,7 +5,7 @@ const path = require('node:path');
 // Avoid GPU compositing failures that can blank the renderer when the pointer enters the window.
 app.disableHardwareAcceleration();
 const fs = require('node:fs');
-let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false;
+let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false, rendererRecoveryAttempts = 0;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
@@ -99,10 +99,20 @@ function createWindow() {
   win = new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:680,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.webContents.on('did-finish-load', () => {
     rendererReady = true;
+    rendererRecoveryAttempts = 0;
     while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
     registerHotkeys();
   });
-  win.webContents.on('render-process-gone', (_event, details = {}) => { rendererReady = false; console.error('KSR renderer process exited', { reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, serviceName: details.serviceName || null }); });
+  win.webContents.on('console-message', (_event, details = {}) => { console.log('RENDERER_CONSOLE', JSON.stringify({ level: details.level, message: details.message, line: details.lineNumber, sourceId: details.sourceId })); });
+  win.webContents.on('render-process-gone', (_event, details = {}) => {
+    rendererReady = false;
+    console.error('KSR renderer process exited', { version: app.getVersion(), reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, serviceName: details.serviceName || null });
+    if (!isQuitting && details.reason === 'crashed' && rendererRecoveryAttempts < 1) {
+      rendererRecoveryAttempts += 1;
+      console.error('KSR attempting one renderer recovery reload');
+      setTimeout(() => { if (win && !win.isDestroyed() && !win.webContents.isDestroyed() && !rendererReady) win.webContents.reload(); }, 700);
+    }
+  });
   win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
   win.once('ready-to-show',()=>{win.maximize();win.show();win.focus();});
