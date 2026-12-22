@@ -725,3 +725,9 @@ input,select,textarea{accent-color:var(--ksr-accent)}
 #customWatermarkLabel.disabled{opacity:.45;pointer-events:none}
 #discordLinkStatus{display:block;color:#aab8c7;margin-bottom:6px}
 @media(max-width:620px){.first-launch-card{padding:24px}}
+
+/* Prominent website link on the first-launch screen */
+.first-launch-links{grid-template-columns:1.6fr 1fr;align-items:stretch}
+.first-launch-website{min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:17px;font-weight:800;padding:14px 18px}
+.first-launch-website span{font-size:11px;font-weight:500;opacity:.85}
+.first-launch-bot{min-height:76px;font-size:14px}
