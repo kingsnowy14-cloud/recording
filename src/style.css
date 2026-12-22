@@ -701,3 +701,9 @@ input,select,textarea{accent-color:var(--ksr-accent)}
 .editor-timeline{box-shadow:inset 0 1px #ffffff08,0 12px 28px #0002}
 .editor-segment{border-color:#355574;background:linear-gradient(110deg,#112c47,#0c2137)}
 @media(max-width:620px){.window-multi-list{grid-template-columns:1fr}}
+
+
+/* Simplified capture-only interface */
+.nav-label:first-child,.side-bottom,.nav[data-tab="home"],.nav[data-tab="audioRecorder"],.nav[data-tab="clips"],.nav[data-tab="editor"]{display:none!important}
+#homePage,#audioRecorderPage,#clipsPage,#editorPage{display:none!important}
+#recordPage{display:block!important}
