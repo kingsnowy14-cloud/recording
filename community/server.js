@@ -175,7 +175,7 @@ async function handleApi(req, res, url) {
     const prefs=viewer?(data.users[viewer.id]?.preferences||{}):{};
     const langs=Array.isArray(prefs.contentLanguages)?prefs.contentLanguages:[];
     const interests=Array.isArray(prefs.interests)?prefs.interests:[];
-    const videos = data.videos.filter(v => { const u=data.users[v.userId]||{}; const text=(v.title+" "+v.description+" "+(u.displayName||"")+" "+(u.handle||"")+" "+(u.username||"")).toLocaleLowerCase("de"); return v.status === "ready" && (!query || text.includes(query)) && (!langs.length || langs.includes(v.language||"other")); });
+    const videos = data.videos.filter(v => { const u=data.users[v.userId]||{}; const text=(v.title+" "+v.description+" "+(u.displayName||"")+" "+(u.handle||"")+" "+(u.username||"")).toLocaleLowerCase("de"); return v.status === "ready" && !data.bannedUsers?.[v.userId] && (!query || text.includes(query)) && (!langs.length || langs.includes(v.language||"other")); });
     const score=v=>{const ageHours=Math.max(0,(Date.now()-v.createdAt)/3600000);const freshness=Math.exp(-ageHours/72);const likes=v.likes?.length||0;const engagement=Math.log1p(likes)*0.35;const interest=interests.includes(v.category)?1.8:0;return freshness+engagement+interest;};
     videos.sort(sort==="popular"?(a,b)=>(b.likes?.length||0)-(a.likes?.length||0)||b.createdAt-a.createdAt:sort==="recent"||prefs.personalized===false?(a,b)=>b.createdAt-a.createdAt:(a,b)=>score(b)-score(a)||b.createdAt-a.createdAt);
     return send(res, 200, { videos: videos.slice(0, 100).map(v => ({
@@ -211,7 +211,7 @@ async function handleApi(req, res, url) {
     const viewer=own?requireUser(req,res):null;if(own&&!viewer)return;
     const id=own?viewer.id:url.pathname.split("/")[3],data=await loadData(),profile=data.users[id];
     if(!profile)return send(res,404,{error:"Profil nicht gefunden."});
-    const posts=data.videos.filter(v=>v.userId===id&&(own||v.status==="ready")).sort((a,b)=>b.createdAt-a.createdAt);
+    const posts=data.videos.filter(v=>v.userId===id&&(own||v.status==="ready")&&(own||!data.bannedUsers?.[id])).sort((a,b)=>b.createdAt-a.createdAt);
     return send(res,200,{user:{...userView(profile),isBanned:Boolean(viewer?.id===ADMIN_DISCORD_ID&&data.bannedUsers?.[id])},videos:posts.map(v=>({id:v.id,title:v.title,description:v.description,createdAt:v.createdAt,scheduledAt:v.scheduledAt||null,status:v.status,likes:v.likes?.length||0,mediaType:v.mediaType||"video",userId:v.userId,streamUrl:v.status==="ready"?"/api/videos/"+v.id+"/stream":null}))});
   }
   if (req.method === "POST" && url.pathname.match(/^\/api\/admin\/users\/[0-9]{17,20}\/ban$/)) {
