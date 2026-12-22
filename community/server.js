@@ -146,13 +146,17 @@ async function handleApi(req, res, url) {
   }
   if (req.method === "GET" && url.pathname === "/api/feed") {
     const data = await loadData();
-    const sort = url.searchParams.get("sort") === "popular" ? "popular" : "recent";
+    const sort = url.searchParams.get("sort") === "popular" ? "popular" : (url.searchParams.get("sort")==="recent"?"recent":"for-you");
     const query=safeText(url.searchParams.get("q"),100).toLocaleLowerCase("de");
-    const videos = data.videos.filter(v => { const u=data.users[v.userId]||{}; return v.status === "ready" && (!query || (v.title+" "+v.description+" "+(u.displayName||"")+" "+(u.handle||"")+" "+(u.username||"")).toLocaleLowerCase("de").includes(query)); });
-    videos.sort(sort === "popular" ? (a,b) => (b.likes?.length || 0) - (a.likes?.length || 0) || b.createdAt-a.createdAt : (a,b) => b.createdAt-a.createdAt);
     const viewer = currentUser(req);
+    const prefs=viewer?(data.users[viewer.id]?.preferences||{}):{};
+    const langs=Array.isArray(prefs.contentLanguages)?prefs.contentLanguages:[];
+    const interests=Array.isArray(prefs.interests)?prefs.interests:[];
+    const videos = data.videos.filter(v => { const u=data.users[v.userId]||{}; const text=(v.title+" "+v.description+" "+(u.displayName||"")+" "+(u.handle||"")+" "+(u.username||"")).toLocaleLowerCase("de"); return v.status === "ready" && (!query || text.includes(query)) && (!langs.length || langs.includes(v.language||"other")); });
+    const score=v=>{const ageHours=Math.max(0,(Date.now()-v.createdAt)/3600000);const freshness=Math.exp(-ageHours/72);const likes=v.likes?.length||0;const engagement=Math.log1p(likes)*0.35;const interest=interests.includes(v.category)?1.8:0;return freshness+engagement+interest;};
+    videos.sort(sort==="popular"?(a,b)=>(b.likes?.length||0)-(a.likes?.length||0)||b.createdAt-a.createdAt:sort==="recent"?(a,b)=>b.createdAt-a.createdAt:(a,b)=>score(b)-score(a)||b.createdAt-a.createdAt);
     return send(res, 200, { videos: videos.slice(0, 100).map(v => ({
-      id:v.id,title:v.title,description:v.description,mediaType:v.mediaType||"video",createdAt:v.createdAt,
+      id:v.id,title:v.title,description:v.description,mediaType:v.mediaType||"video",createdAt:v.createdAt,language:v.language||"other",category:v.category||"other",
       likes:v.likes?.length||0,liked:Boolean(viewer&&v.likes?.includes(viewer.id)),
       comments:data.comments.filter(c=>c.videoId===v.id).length,
       user:userView(data.users[v.userId]||{id:v.userId,username:"Discord user"}),
@@ -182,7 +186,7 @@ async function handleApi(req, res, url) {
     const user=requireUser(req,res);if(!user)return;
     if(user.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
     const data=await loadData();
-    const reports=data.reports.slice().sort((a,b)=>b.createdAt-a.createdAt).map(r=>{
+    const reports=data.reports.filter(r=>r.status!=="resolved").slice().sort((a,b)=>b.createdAt-a.createdAt).map(r=>{
       const video=data.videos.find(v=>v.id===r.videoId);
       return {...r,reporter:userView(data.users[r.userId]||{id:r.userId}),video:video?{id:video.id,title:video.title,description:video.description,mediaType:video.mediaType||"video",user:userView(data.users[video.userId]||{id:video.userId})}:null};
     });
@@ -203,7 +207,7 @@ async function handleApi(req, res, url) {
     if(!Number.isSafeInteger(size)||size<1||size>limit)return send(res,413,{error:isImage?"Bilder dürfen höchstens 25 MB groß sein.":"Videos dürfen höchstens 500 MB groß sein."});
     const id=crypto.randomUUID(), ext=({"video/webm":"webm","video/quicktime":"mov","image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[mimeType]||"mp4";
     const key="videos/"+id+"."+ext;
-    await mutate(data=>{data.users[user.id]={...userView(user),username:user.username,avatar:user.avatar};data.videos.push({id,userId:user.id,key,title,description,mimeType,mediaType:isImage?"image":"video",size,status:"uploading",likes:[],createdAt:Date.now()});});
+    await mutate(data=>{data.users[user.id]={...userView(user),username:user.username,avatar:user.avatar};data.videos.push({id,userId:user.id,key,title,description,mimeType,mediaType:isImage?"image":"video",language,category,size,status:"uploading",likes:[],createdAt:Date.now()});});
     return send(res,200,{id,uploadUrl:"/api/videos/"+id+"/upload"});
   }
   if (req.method === "PUT" && url.pathname.match(/^\/api\/videos\/[a-f0-9-]+\/upload$/i)) {
@@ -211,7 +215,7 @@ async function handleApi(req, res, url) {
     const id=url.pathname.split("/")[3],data=await loadData(),video=data.videos.find(v=>v.id===id&&v.userId===user.id&&v.status==="uploading");
     if(!video)return send(res,404,{error:"Upload nicht gefunden."});
     const contentLength=Number(req.headers["content-length"]);
-    if(!Number.isSafeInteger(contentLength)||contentLength!==video.size||contentLength>MAX_VIDEO_BYTES)return send(res,413,{error:"Dateigröße stimmt nicht oder ist zu groß."});
+    if(!Number.isSafeInteger(contentLength)||contentLength!==video.size||contentLength>(video.mediaType==="image"?MAX_IMAGE_BYTES:MAX_VIDEO_BYTES))return send(res,413,{error:"Dateigröße stimmt nicht oder ist zu groß."});
     try{
       await s3.send(new PutObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:video.key,Body:req,ContentLength:contentLength,ContentType:video.mimeType}));
       await mutate(d=>{const item=d.videos.find(v=>v.id===id&&v.userId===user.id);if(item)item.status="ready";});
@@ -234,6 +238,39 @@ async function handleApi(req, res, url) {
     if(!created)return send(res,404,{error:"Video nicht gefunden."});
     return send(res,201,{comment:{id:created.id,text:created.text,createdAt:created.createdAt,user:userView(user)}});
   }
+  if (req.method === "POST" && url.pathname === "/api/preferences") {
+    const user=requireUser(req,res);if(!user)return;
+    const body=await readJson(req);
+    const validLangs=new Set(["de","en","fr","es","it","pt","nl","pl","tr","ru","other"]);
+    const validInterests=new Set(["gaming","funny","tutorial","music","tech","sports","art","other"]);
+    const uiLanguage=validLangs.has(body.uiLanguage)?body.uiLanguage:"de";
+    const contentLanguages=Array.isArray(body.contentLanguages)?[...new Set(body.contentLanguages.filter(x=>validLangs.has(x)))].slice(0,11):["de","en"];
+    const interests=Array.isArray(body.interests)?[...new Set(body.interests.filter(x=>validInterests.has(x)))].slice(0,8):[];
+    const preferences={uiLanguage,contentLanguages,interests,personalized:body.personalized!==false};
+    await mutate(data=>{const old=data.users[user.id]||{id:user.id,username:user.username,avatar:user.avatar};data.users[user.id]={...old,preferences};});
+    return send(res,200,{preferences});
+  }
+  if (req.method === "POST" && url.pathname === "/api/profile/avatar") {
+    const user=requireUser(req,res);if(!user)return;
+    if(!bucketReady)return send(res,503,{error:"Profilbild-Speicher ist nicht bereit."});
+    const mimeType=String(req.headers["content-type"]||"").split(";")[0];
+    if(!["image/jpeg","image/png","image/webp"].includes(mimeType))return send(res,415,{error:"Erlaubt sind JPG, PNG und WebP."});
+    const size=Number(req.headers["content-length"]);
+    if(!Number.isSafeInteger(size)||size<1||size>5*1024*1024)return send(res,413,{error:"Profilbilder dürfen maximal 5 MB groß sein."});
+    const chunks=[];let total=0;for await(const chunk of req){total+=chunk.length;if(total>5*1024*1024)return send(res,413,{error:"Profilbild zu groß."});chunks.push(chunk);}
+    if(total!==size)return send(res,400,{error:"Dateigröße stimmt nicht."});
+    const key="avatars/"+user.id+"/"+crypto.randomUUID();
+    await s3.send(new PutObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:key,Body:Buffer.concat(chunks),ContentLength:size,ContentType:mimeType}));
+    let oldKey=null;await mutate(data=>{const old=data.users[user.id]||{id:user.id,username:user.username,avatar:user.avatar};oldKey=old.avatarKey||null;data.users[user.id]={...old,avatarKey:key};});
+    if(oldKey)await s3.send(new DeleteObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:oldKey})).catch(()=>{});
+    return send(res,200,{ok:true,avatar:"/api/profile/"+user.id+"/avatar"});
+  }
+  if (req.method === "GET" && url.pathname.match(/^\/api\/profile\/[0-9]+\/avatar$/)) {
+    const id=url.pathname.split("/")[3],data=await loadData(),profile=data.users[id];
+    if(!profile?.avatarKey)return send(res,404,{error:"Profilbild nicht gefunden."});
+    const signed=await getSignedUrl(s3,new GetObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:profile.avatarKey}),{expiresIn:900});
+    res.writeHead(302,{location:signed,"cache-control":"private, no-store"});return res.end();
+  }
   if (req.method === "POST" && url.pathname === "/api/profile/me") {
     const user=requireUser(req,res);if(!user)return;
     const body=await readJson(req),handle=safeText(body.username,24).toLowerCase().replace(/[^a-z0-9_]/g,""),displayName=safeText(body.displayName,32);
@@ -248,11 +285,18 @@ async function handleApi(req, res, url) {
     if(!result)return send(res,409,{error:"Dieser Benutzername ist bereits vergeben."});
     return send(res,200,{ok:true,user:{...userView({id:user.id,username:user.username,avatar:user.avatar,handle,displayName}),handle}});
   }
+  if (req.method === "POST" && url.pathname.match(/^\/api\/admin\/reports\/[a-f0-9-]+\/resolve$/i)) {
+    const user=requireUser(req,res);if(!user)return;
+    if(user.id!==ADMIN_DISCORD_ID)return send(res,403,{error:"Keine Berechtigung."});
+    const id=url.pathname.split("/")[4];
+    const updated=await mutate(data=>{const report=data.reports.find(r=>r.id===id);if(!report)return false;report.status="resolved";report.resolvedAt=Date.now();return true;});
+    return updated?send(res,200,{ok:true}):send(res,404,{error:"Meldung nicht gefunden."});
+  }
   if (req.method === "POST" && url.pathname === "/api/reports") {
     const user=requireUser(req,res);if(!user)return;
     const body=await readJson(req),videoId=String(body.videoId||""),reason=safeText(body.reason,300);
     if(!videoId||!reason)return send(res,400,{error:"Bitte Grund angeben."});
-    await mutate(data=>data.reports.push({id:crypto.randomUUID(),videoId,userId:user.id,reason,createdAt:Date.now()}));
+    const reportResult=await mutate(data=>{if(!data.videos.some(v=>v.id===videoId&&v.status==="ready"))return "missing";if(data.reports.some(r=>r.videoId===videoId&&r.userId===user.id&&r.status!=="resolved"))return "duplicate";data.reports.push({id:crypto.randomUUID(),videoId,userId:user.id,reason,status:"open",createdAt:Date.now()});return "ok";});\n    if(reportResult==="missing")return send(res,404,{error:"Beitrag nicht gefunden."});if(reportResult==="duplicate")return send(res,409,{error:"Du hast diesen Beitrag bereits gemeldet."});
     return send(res,201,{ok:true});
   }
   if (req.method === "DELETE" && url.pathname.startsWith("/api/videos/")) {
