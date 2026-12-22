@@ -23,7 +23,7 @@ function setActiveHotkeys(keys){
 new MutationObserver(()=>refreshHotkeyText()).observe(document.body,{subtree:true,childList:true,characterData:true});
 
 let updateReadyToInstall=false,desktopMessage='',desktopMessageUntil=0,audioMeterStream=null,audioMeterContext=null,audioMeterFrame=0,pendingMedia=[],editorFile=null,editorUrl=null,editorRotation=0,editorSegments=[];
-let windowCaptureSourceIds=[],mode='screen',activeAudioRecorder=false,currentCaptureIsAudio=false,stream=null,previewStream=null,previewOnly=false,recorder=null,recording=false,paused=false,watermarkImage=null,captureOverlayText='',captureOverlayUntil=0,chunks=[],buffer=[],bufferBytes=0,startedAt=0,elapsedTimer=null,clipSeconds=30,replayOn=true,currentMime='video/webm',audioContext=null,inputStreams=[],backgroundReplayStream=null,backgroundReplayRecorder=null,backgroundReplayStartedAt=0,replayCaptureActive=false;
+let windowCaptureSourceIds=[],mode='screen',activeAudioRecorder=false,currentCaptureIsAudio=false,stream=null,previewStream=null,previewOnly=false,recorder=null,recording=false,paused=false,watermarkImage=null,discordLinked=false,customWatermarkAllowed=false,captureOverlayText='',captureOverlayUntil=0,chunks=[],buffer=[],bufferBytes=0,startedAt=0,elapsedTimer=null,clipSeconds=30,replayOn=true,currentMime='video/webm',audioContext=null,inputStreams=[],backgroundReplayStream=null,backgroundReplayRecorder=null,backgroundReplayStartedAt=0,replayCaptureActive=false;
 let prefs={mode:'screen',mic:true,system:true,micDevice:'default',fps:30,bitrate:6500000,replay:true,replayLength:30,masterMute:false,masterVolume:100,micMuted:false,systemMuted:false,micVolume:100,systemVolume:100,audioPreset:'custom'};
 function loadPrefs(){try{prefs={...prefs,...JSON.parse(localStorage.getItem('ksr-preferences')||'{}')};}catch{} mode=['screen','window'].includes(prefs.mode)?prefs.mode:'screen';prefs.mode=mode;clipSeconds=Number(prefs.replayLength)||30;replayOn=prefs.replay!==false; $('micToggle').checked=prefs.mic!==false;$('systemToggle').checked=prefs.system!==false;$('clipLength').value=clipSeconds;$('clipValue').textContent=clipSeconds+' Sek.';$('clipInfo').textContent=clipSeconds+' Sekunden';$('replayToggle').checked=replayOn; syncSettingsUI();}
 function savePrefs(){const wasReplayOn=replayOn,wasMode=mode;prefs={...prefs,mode:$('prefMode').value,mic:$('prefMic').checked,system:$('prefSystem').checked,micDevice:$('prefMicDevice').value||'default',fps:Number($('prefFps').value),bitrate:Number($('prefBitrate').value),replay:$('prefReplayEnabled').checked,replayLength:Number($('prefReplayLength').value),masterMute:$('audioMasterMute').checked,masterVolume:Number($('masterVolume').value),micMuted:$('micMuted').checked,systemMuted:$('systemMuted').checked,micVolume:Number($('micVolume').value),systemVolume:Number($('systemVolume').value),audioPreset:$('audioPreset').value};localStorage.setItem('ksr-preferences',JSON.stringify(prefs));$('micToggle').checked=prefs.mic;$('systemToggle').checked=prefs.system;$('micSelect').value=prefs.micDevice;$('clipLength').value=prefs.replayLength;$('clipValue').textContent=prefs.replayLength+' Sek.';$('clipInfo').textContent=prefs.replayLength+' Sekunden';$('replayToggle').checked=prefs.replay;clipSeconds=prefs.replayLength;replayOn=prefs.replay;if(wasReplayOn!==replayOn){if(replayOn)startBackgroundReplay();else stopBackgroundReplay();}if(!replayOn){buffer=[];bufferBytes=0;}mode=prefs.mode;$('replayToggle').checked=replayOn;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));if(wasMode!==mode)refreshCapturePreview();}
@@ -91,7 +91,7 @@ if(!out.getVideoTracks().length&&!out.getAudioTracks().length)throw Error('Keine
 if(out.getVideoTracks().length){
  const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();
  const canvas=document.createElement('canvas');canvas.width=video.videoWidth||1920;canvas.height=video.videoHeight||1080;const ctx=canvas.getContext('2d');let active=true;
- const scheduleDraw=()=>{if(!active)return;if(typeof video.requestVideoFrameCallback==='function')video.requestVideoFrameCallback(draw);else setTimeout(draw,1000/(Number(prefs.fps)||30));};const draw=()=>{if(!active)return;if(video.readyState>=2){ctx.drawImage(video,0,0,canvas.width,canvas.height);if(watermarkImage){const maxW=canvas.width*.07,maxH=canvas.height*.05,scale=Math.min(maxW/watermarkImage.naturalWidth,maxH/watermarkImage.naturalHeight,1),w=watermarkImage.naturalWidth*scale,h=watermarkImage.naturalHeight*scale,pad=Math.max(18,canvas.width*.02),platePad=Math.max(8,canvas.width*.007),wx=canvas.width-w-pad,wy=canvas.height-h-pad;ctx.save();ctx.fillStyle='rgba(3,12,25,.12)';ctx.strokeStyle='rgba(140,220,255,.10)';ctx.lineWidth=Math.max(1,canvas.width*.0008);ctx.beginPath();ctx.roundRect(wx-platePad,wy-platePad,w+platePad*2,h+platePad*2,platePad);ctx.fill();ctx.stroke();ctx.globalAlpha=.42;ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=Math.max(7,canvas.width*.006);ctx.drawImage(watermarkImage,wx,wy,w,h);ctx.restore();}}scheduleDraw();};
+ const scheduleDraw=()=>{if(!active)return;if(typeof video.requestVideoFrameCallback==='function')video.requestVideoFrameCallback(draw);else setTimeout(draw,1000/(Number(prefs.fps)||30));};const draw=()=>{if(!active)return;if(video.readyState>=2){ctx.drawImage(video,0,0,canvas.width,canvas.height);if(watermarkImage){const maxW=canvas.width*(discordLinked?.07:.14),maxH=canvas.height*(discordLinked?.05:.10),scale=Math.min(maxW/watermarkImage.naturalWidth,maxH/watermarkImage.naturalHeight,1),w=watermarkImage.naturalWidth*scale,h=watermarkImage.naturalHeight*scale,pad=Math.max(18,canvas.width*.02),platePad=Math.max(8,canvas.width*.007),wx=canvas.width-w-pad,wy=canvas.height-h-pad;ctx.save();ctx.fillStyle='rgba(3,12,25,.12)';ctx.strokeStyle='rgba(140,220,255,.10)';ctx.lineWidth=Math.max(1,canvas.width*.0008);ctx.beginPath();ctx.roundRect(wx-platePad,wy-platePad,w+platePad*2,h+platePad*2,platePad);ctx.fill();ctx.stroke();ctx.globalAlpha=.42;ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=Math.max(7,canvas.width*.006);ctx.drawImage(watermarkImage,wx,wy,w,h);ctx.restore();}}scheduleDraw();};
  draw();const composited=canvas.captureStream(Number(prefs.fps)||30);out.removeTrack(sourceTrack);out.addTrack(composited.getVideoTracks()[0]);inputStreams.push(composited);window.__watermarkStop=()=>{active=false;video.pause();video.srcObject=null;capture?.__stopComposite?.();};
 }
 return out;}
@@ -147,7 +147,7 @@ async function showWatermarkBlob(blob){const url=URL.createObjectURL(blob),img=n
 async function loadWatermark(force=false){try{if(!force){const cached=await readCachedWatermark();if(cached){await showWatermarkBlob(cached);return;}}$('watermarkStatus').textContent='Lade zentrales Wasserzeichen …';const response=await fetch('https://KingSnowy-Recording-media-api-production.up.railway.app/api/watermark',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const blob=await response.blob();await cacheWatermark(blob);await showWatermarkBlob(blob);}catch(e){if(!watermarkImage){$('watermarkStatus').textContent='Wasserzeichen offline nicht verfügbar – bitte bei Bedarf manuell aktualisieren.';}$('watermarkPreview').classList.toggle('hidden',!watermarkImage);}}
 async function loadCustomWatermark(){
  try{
-  const saved=localStorage.getItem('ksr-custom-watermark');if(!saved)return;
+  const saved=localStorage.getItem('ksr-custom-watermark');if(!saved||!customWatermarkAllowed)return;
   const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=saved;});
   watermarkImage=img;$('watermarkPreview').src=saved;$('watermarkPreview').classList.remove('hidden');
   $('watermarkStatus').textContent='Eigenes Wasserzeichen lokal aktiv.';
@@ -157,11 +157,55 @@ loadWatermark().then(loadCustomWatermark);
 $('watermarkRefresh').onclick=()=>loadWatermark(true).then(loadCustomWatermark);
 function setDiscordEligibility(result){
  const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile');
- const eligible=result?.status==='eligible'&&Number(result.expiresAt)>Date.now();
- file.disabled=!eligible;label.classList.toggle('disabled',!eligible);
- if(eligible){status.textContent=(window.KSRI18n?.language==='en'?'Connected · ':'Verbunden · ')+result.guildName+' · '+result.humanCount+(window.KSRI18n?.language==='en'?' real members':' echte Mitglieder');}
- else{status.textContent=window.KSRI18n?.language==='en'?'Not connected yet. At least 50 real members required.':(result?.reason||'Noch nicht verbunden. Mindestens 50 echte Mitglieder erforderlich.');}
- return eligible;
+ discordLinked=(result?.status==='connected'||result?.status==='eligible')&&Number(result.expiresAt)>Date.now();
+ customWatermarkAllowed=discordLinked&&result?.canUseCustomWatermark===true;
+ file.disabled=!customWatermarkAllowed;label.classList.toggle('disabled',!customWatermarkAllowed);
+ const en=window.KSRI18n?.language==='en';
+ if(discordLinked){
+  status.textContent=customWatermarkAllowed
+   ?(en?'Discord connected · Custom watermark unlocked on '+result.guildName+' ('+result.humanCount+' real members).':'Discord verbunden · Eigenes Wasserzeichen freigeschaltet auf '+result.guildName+' ('+result.humanCount+' echte Mitglieder).')
+   :(en?'Discord connected · The watermark is smaller. Custom watermark requires Administrator permission on a shared server with the bot and at least 50 real members.':'Discord verbunden · Das Wasserzeichen ist kleiner. Für ein eigenes Wasserzeichen brauchst du Administratorrechte auf einem gemeinsamen Server mit dem Bot und mindestens 50 echten Mitgliedern.');
+ }else status.textContent=en?'Not connected. Connect Discord to reduce the watermark size.':'Noch nicht verbunden. Verbinde Discord, damit das Wasserzeichen kleiner wird.';
+ return discordLinked;
+}
+function runDiscordHumanCheck(){
+ const en=window.KSRI18n?.language==='en';
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');overlay.className='ksr-human-overlay';
+  const card=document.createElement('div');card.className='ksr-human-card';
+  const title=document.createElement('h2');title.textContent=en?'Human verification':'Menschlichkeitsprüfung';
+  const instruction=document.createElement('p');instruction.className='ksr-human-instruction';
+  const grid=document.createElement('div');grid.className='ksr-human-grid';
+  const error=document.createElement('p');error.className='ksr-human-error';error.setAttribute('aria-live','polite');
+  const actions=document.createElement('div');actions.className='ksr-human-actions';
+  const cancel=document.createElement('button');cancel.className='secondary';cancel.textContent=en?'Cancel':'Abbrechen';
+  const submit=document.createElement('button');submit.className='primary';submit.textContent=en?'Verify':'Prüfen';
+  actions.append(cancel,submit);card.append(title,instruction,grid,error,actions);overlay.append(card);document.body.append(overlay);
+  let selected=new Set(),answer=[];
+  const symbols=['⭐','🔷','🍀','🔺','🌙','❤️','⚡','🎵'];
+  function makeChallenge(){
+   selected=new Set();error.textContent='';
+   const target=symbols[Math.floor(Math.random()*symbols.length)];
+   const other=symbols.filter(x=>x!==target).sort(()=>Math.random()-.5).slice(0,6);
+   const tiles=Array.from({length:3},()=>target).concat(other).sort(()=>Math.random()-.5);
+   answer=tiles.map((x,i)=>x===target?i:-1).filter(i=>i>=0);
+   instruction.textContent=en?'Select every tile showing '+target+'.':'Wähle alle Felder aus, auf denen '+target+' zu sehen ist.';
+   grid.replaceChildren();
+   tiles.forEach((symbol,index)=>{
+    const tile=document.createElement('button');tile.type='button';tile.className='ksr-human-tile';tile.textContent=symbol;tile.setAttribute('aria-pressed','false');
+    tile.addEventListener('click',()=>{if(selected.has(index)){selected.delete(index);tile.classList.remove('selected');tile.setAttribute('aria-pressed','false');}else{selected.add(index);tile.classList.add('selected');tile.setAttribute('aria-pressed','true');}});
+    grid.append(tile);
+   });
+  }
+  function finish(value){overlay.remove();resolve(value);}
+  cancel.addEventListener('click',()=>finish(false));
+  submit.addEventListener('click',()=>{
+   if(selected.size===answer.length&&answer.every(i=>selected.has(i))){finish(true);return;}
+   error.textContent=en?'That was not correct. Try the new challenge.':'Das war leider nicht richtig. Versuche die neue Aufgabe.';
+   makeChallenge();
+  });
+  makeChallenge();
+ });
 }
 try{const cached=JSON.parse(localStorage.getItem('ksr-discord-eligibility')||'null');if(cached)setDiscordEligibility(cached);}catch{}
 $('discordConnectBtn').addEventListener('click',async()=>{
@@ -172,12 +216,15 @@ $('discordConnectBtn').addEventListener('click',async()=>{
   const start=await fetch(base+'/api/recording/link/start?code='+code,{cache:'no-store'});const startData=await start.json();
   if(!start.ok||!startData.authorizeUrl)throw Error(startData.error||'Discord-Verbindung konnte nicht gestartet werden.');
   await window.rec.openExternal(startData.authorizeUrl);
-  status.textContent=window.KSRI18n?.language==='en'?'Confirm Discord in your browser. Waiting for the result …':'Bitte Discord im Browser bestätigen. Warte auf die Rückmeldung …';
+  status.textContent=window.KSRI18n?.language==='en'?'Confirm Discord in your browser. Then complete the human check here …':'Bestätige Discord im Browser. Danach löse hier den Menschlichkeitstest …';
   let result=null;
   for(let i=0;i<90;i++){await new Promise(resolve=>setTimeout(resolve,2000));const response=await fetch(base+'/api/recording/link/status?code='+code,{cache:'no-store'});const data=await response.json();if(data.status!=='pending'){result=data;break;}}
   if(!result)throw Error(window.KSRI18n?.language==='en'?'Timed out. Please connect again.':'Zeitüberschreitung. Bitte erneut verbinden.');
-  if(result.status==='eligible'){localStorage.setItem('ksr-discord-eligibility',JSON.stringify(result));setDiscordEligibility(result);}
-  else{localStorage.removeItem('ksr-discord-eligibility');setDiscordEligibility(result);toast(result.reason||'Serverbedingungen nicht erfüllt.');}
+  if(result.status!=='connected')throw Error(result.reason||(window.KSRI18n?.language==='en'?'Discord connection failed.':'Discord-Verbindung fehlgeschlagen.'));
+  status.textContent=window.KSRI18n?.language==='en'?'Complete the human check …':'Bitte den Menschlichkeitstest abschließen …';
+  if(!await runDiscordHumanCheck()){status.textContent=window.KSRI18n?.language==='en'?'Human check cancelled. Discord was not linked.':'Menschlichkeitstest abgebrochen. Discord wurde nicht verknüpft.';return;}
+  localStorage.setItem('ksr-discord-eligibility',JSON.stringify(result));setDiscordEligibility(result);
+  toast(window.KSRI18n?.language==='en'?'Discord connected successfully.':'Discord erfolgreich verbunden.');
  }catch(error){status.textContent=error.message||'Discord-Verbindung fehlgeschlagen.';toast(status.textContent);}
  finally{button.disabled=false;}
 });
