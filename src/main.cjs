@@ -102,7 +102,7 @@ function createWindow() {
     while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
     registerHotkeys();
   });
-  win.webContents.on('render-process-gone', () => { rendererReady = false; });
+  win.webContents.on('render-process-gone', (_event, details = {}) => { rendererReady = false; console.error('KSR renderer process exited', { reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, serviceName: details.serviceName || null }); });
   win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
   win.once('ready-to-show',()=>{win.maximize();win.show();win.focus();});
