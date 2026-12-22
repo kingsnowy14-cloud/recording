@@ -114,6 +114,13 @@ function requireUser(req, res) {
   if (!user) { send(res, 401, { error: "Bitte zuerst mit Discord anmelden." }); return null; }
   return user;
 }
+async function notifyAdminReport(report) {
+  if(!COMMUNITY_SECRET)return;
+  try {
+    const response=await fetch(BOT_API+"/api/community/report",{method:"POST",headers:{"content-type":"application/json","x-community-secret":COMMUNITY_SECRET},body:JSON.stringify(report)});
+    if(!response.ok)console.error("Admin report notification failed:",response.status,await response.text().catch(()=> ""));
+  } catch(error) { console.error("Admin report notification failed:",error.message); }
+}
 function validOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -143,6 +150,17 @@ async function publishDueVideos() {
   await mutate(data=>{for(const video of data.videos){if(video.status==="scheduled"&&Number(video.scheduledAt)<=now){video.status="ready";video.publishedAt=now;}}});
 }
 async function handleApi(req, res, url) {
+  const sessionUser=currentUser(req);
+  if(sessionUser){const state=await loadData();if(state.bannedUsers?.[sessionUser.id])return send(res,403,{error:"Dein Discord-Konto wurde für KSR Videos gesperrt."});}
+  if(req.method==="POST"&&url.pathname==="/api/internal/moderation"){
+    if(req.headers["x-community-secret"]!==COMMUNITY_SECRET||!COMMUNITY_SECRET)return send(res,403,{error:"Forbidden"});
+    const body=await readJson(req),action=body.action,id=String(body.userId||"");
+    if(action==="list"){const data=await loadData();return send(res,200,{banned:Object.entries(data.bannedUsers||{}).map(([userId,info])=>({userId,...info}))});}
+    if(!/^\d{17,20}$/.test(id))return send(res,400,{error:"Ungültige Discord-ID."});
+    if(action==="ban"){const reason=safeText(body.reason,300)||"Admin-Sperre";await mutate(data=>{data.bannedUsers||={};data.bannedUsers[id]={reason,bannedAt:Date.now(),bannedBy:ADMIN_DISCORD_ID};});return send(res,200,{ok:true,userId:id});}
+    if(action==="unban"){await mutate(data=>{if(data.bannedUsers)delete data.bannedUsers[id];});return send(res,200,{ok:true,userId:id});}
+    return send(res,400,{error:"Unbekannte Aktion."});
+  }
   if (req.method === "GET" && url.pathname === "/api/me") {
     const user = currentUser(req);
     const stored = user ? (await loadData()).users[user.id] : null;
@@ -311,10 +329,23 @@ async function handleApi(req, res, url) {
   }
   if (req.method === "POST" && url.pathname === "/api/reports") {
     const user=requireUser(req,res);if(!user)return;
-    const body=await readJson(req),videoId=String(body.videoId||""),reason=safeText(body.reason,300);
-    if(!videoId||!reason)return send(res,400,{error:"Bitte Grund angeben."});
-    const reportResult=await mutate(data=>{if(!data.videos.some(v=>v.id===videoId&&v.status==="ready"))return "missing";if(data.reports.some(r=>r.videoId===videoId&&r.userId===user.id&&r.status!=="resolved"))return "duplicate";data.reports.push({id:crypto.randomUUID(),videoId,userId:user.id,reason,status:"open",createdAt:Date.now()});return "ok";});
-    if(reportResult==="missing")return send(res,404,{error:"Beitrag nicht gefunden."});if(reportResult==="duplicate")return send(res,409,{error:"Du hast diesen Beitrag bereits gemeldet."});
+    if(!rateLimit("report:"+user.id,10,3600000))return send(res,429,{error:"Zu viele Meldungen. Bitte später erneut versuchen."});
+    const body=await readJson(req),targetType=["video","comment","user","message"].includes(body.targetType)?body.targetType:"video",targetId=String(body.targetId||body.videoId||""),reason=safeText(body.reason,300);
+    if(!targetId||!reason)return send(res,400,{error:"Bitte einen Meldegrund angeben."});
+    const result=await mutate(data=>{
+      let target=null,ownerId=null,videoId=null;
+      if(targetType==="video"){target=data.videos.find(v=>v.id===targetId&&v.status==="ready");ownerId=target?.userId;videoId=target?.id;}
+      else if(targetType==="comment"||targetType==="message"){target=data.comments.find(c=>c.id===targetId);ownerId=target?.userId;videoId=target?.videoId;}
+      else {target=data.users[targetId];ownerId=target?targetId:null;}
+      if(!target)return "missing";
+      if(data.reports.some(r=>r.targetType===targetType&&r.targetId===targetId&&r.userId===user.id&&r.status!=="resolved"))return "duplicate";
+      const report={id:crypto.randomUUID(),targetType,targetId,videoId,userId:user.id,reportedUserId:ownerId||null,reason,status:"open",createdAt:Date.now()};
+      data.reports.push(report);
+      return {report,owner:ownerId?userView(data.users[ownerId]||{id:ownerId,username:"Discord-Nutzer"}):null,targetTitle:target.title||target.text||target.displayName||target.username||targetType};
+    });
+    if(result==="missing")return send(res,404,{error:"Gemeldeter Inhalt wurde nicht gefunden."});
+    if(result==="duplicate")return send(res,409,{error:"Du hast dieses Ziel bereits gemeldet."});
+    await notifyAdminReport({reportId:result.report.id,targetType,targetId,reason,reporterId:user.id,reporterName:user.username||"Discord-Nutzer",reportedUserId:result.report.reportedUserId,targetTitle:result.targetTitle,videoId:result.report.videoId,createdAt:result.report.createdAt});
     return send(res,201,{ok:true});
   }
   if (req.method === "DELETE" && url.pathname.startsWith("/api/videos/")) {
@@ -339,6 +370,7 @@ const server=http.createServer(async(req,res)=>{
       const expectedState=verify(cookie(req,"__Host-ksc_oauth_state"));
       const clearState="__Host-ksc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
       if(!data||!data.id||!expectedState||data.state!==expectedState.state)return send(res,400,"Discord-Anmeldung ungültig oder abgelaufen. Bitte erneut versuchen.","text/plain; charset=utf-8",{"set-cookie":clearState});
+      const existing=await loadData();if(existing.bannedUsers?.[data.id])return send(res,403,"Dieses Discord-Konto ist für KSR Videos gesperrt.","text/plain; charset=utf-8");
       const session=sign({id:data.id,username:data.username,avatar:data.avatar||null,exp:Math.floor(Date.now()/1000)+315360000});
       await mutate(db=>{const previous=db.users[data.id]||{};db.users[data.id]={...previous,id:data.id,username:data.username,avatar:data.avatar||null};});
       res.setHeader("Set-Cookie",[clearState,COOKIE+"="+encodeURIComponent(session)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=315360000"]);
