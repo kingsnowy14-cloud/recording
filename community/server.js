@@ -141,7 +141,8 @@ async function communityStart(res) {
 async function handleApi(req, res, url) {
   if (req.method === "GET" && url.pathname === "/api/me") {
     const user = currentUser(req);
-    return send(res, 200, { authenticated: Boolean(user), user: user ? userView(user) : null, uploadLimitBytes: MAX_VIDEO_BYTES });
+    const stored = user ? (await loadData()).users[user.id] : null;
+    return send(res, 200, { authenticated: Boolean(user), user: user ? userView({ ...user, ...(stored||{}) }) : null, uploadLimitBytes: MAX_VIDEO_BYTES });
   }
   if (req.method === "GET" && url.pathname === "/api/feed") {
     const data = await loadData();
