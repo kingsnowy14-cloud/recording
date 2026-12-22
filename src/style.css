@@ -731,3 +731,13 @@ input,select,textarea{accent-color:var(--ksr-accent)}
 .first-launch-website{min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:17px;font-weight:800;padding:14px 18px}
 .first-launch-website span{font-size:11px;font-weight:500;opacity:.85}
 .first-launch-bot{min-height:76px;font-size:14px}
+
+/* Discord human-verification challenge */
+.ksr-human-overlay{position:fixed;inset:0;z-index:99999;background:rgba(3,8,18,.82);display:grid;place-items:center;padding:22px;backdrop-filter:blur(8px)}
+.ksr-human-card{width:min(440px,100%);background:var(--panel,#151d2b);border:1px solid rgba(130,170,220,.25);border-radius:18px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.ksr-human-card h2{margin:0 0 8px;font-size:22px}.ksr-human-instruction{color:var(--muted,#aab6c8);margin:0 0 16px}
+.ksr-human-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.ksr-human-tile{height:76px;border:1px solid rgba(130,170,220,.25);border-radius:12px;background:rgba(120,150,190,.09);font-size:30px;cursor:pointer}
+.ksr-human-tile.selected{border:2px solid #65aaff;background:rgba(70,140,255,.22)}
+.ksr-human-error{min-height:20px;color:#ff9c9c;font-size:13px;margin:12px 0}
+.ksr-human-actions{display:flex;justify-content:flex-end;gap:10px}
