@@ -35,7 +35,7 @@ function libraryDir(kind) {
 }
 function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'), 'hotkeys.json'), JSON.stringify(hotkeys, null, 2)); } catch (e) { console.error(e); } }
 function fireHotkey(channel) {
-  if (channel === 'hotkey-show') { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } return; }
+  if (channel === 'hotkey-show') { send(channel); return; }
   if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
   send(channel);
 }
