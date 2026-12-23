@@ -63,7 +63,7 @@ function clearCookie(res) {
 function currentUser(req) {
   const authorization=String(req.headers.authorization||"");
   const bearer=authorization.match(/^Bearer\\s+(.+)$/i);
-  return (bearer?verify(bearer[1]):null)||verify(cookie(req,COOKIE));
+  return (bearer?verify(bearer[1],COMMUNITY_SECRET):null)||verify(cookie(req,COOKIE));
 }
 function send(res, status, body, type = "application/json; charset=utf-8", extra = {}) {
   const payload = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
