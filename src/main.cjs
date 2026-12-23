@@ -8,7 +8,11 @@ const fs = require('node:fs');
 let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
-function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
+let overlayReady = false, lastOverlayState = { visible: false, recording: false, message: '' };
+function overlayUpdate(data = {}) {
+  lastOverlayState = { ...lastOverlayState, ...data, language: appLanguage };
+  if (overlayReady && overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', lastOverlayState);
+}
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
@@ -78,13 +82,27 @@ function registerHotkeys(next = hotkeys) {
   return failures;
 }
 function getOverlayDisplay() { return screen.getAllDisplays().find(d => selectedCaptureDisplayId && String(d.id) === String(selectedCaptureDisplayId)) || screen.getPrimaryDisplay(); }
-function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = getOverlayDisplay().bounds; overlayWin.setBounds({ x: area.x, y: area.y, width: area.width, height: area.height }); }
+function positionOverlayWindow() {
+  if (!overlayWin || overlayWin.isDestroyed()) return;
+  const area = getOverlayDisplay().bounds;
+  const width = Math.min(440, Math.max(300, area.width - 24));
+  const height = Math.min(180, Math.max(120, area.height - 24));
+  overlayWin.setBounds({ x: Math.round(area.x + area.width - width - 12), y: Math.round(area.y + area.height - height - 12), width, height });
+}
 function createOverlayWindow() {
   const area = getOverlayDisplay().bounds;
-  overlayWin = new BrowserWindow({ width: area.width, height: area.height, x: area.x, y: area.y, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  const width = Math.min(440, Math.max(300, area.width - 24));
+  const height = Math.min(180, Math.max(120, area.height - 24));
+  overlayWin = new BrowserWindow({ width, height, x: area.x + area.width - width - 12, y: area.y + area.height - height - 12, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
+  overlayWin.webContents.on('did-finish-load', () => {
+    overlayReady = true;
+    overlayWin.webContents.send('overlay:update', lastOverlayState);
+    if (appBehavior.desktopOverlay && lastOverlayState.visible) overlayWin.showInactive();
+  });
+  overlayWin.on('closed', () => { overlayReady = false; overlayWin = null; });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
 }
 function createWindow() {
