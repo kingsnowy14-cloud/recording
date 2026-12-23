@@ -60,13 +60,21 @@ function setCookie(res, token) {
 function clearCookie(res) {
   res.setHeader("Set-Cookie", COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
 }
-function currentUser(req) { return verify(cookie(req, COOKIE)); }
+function currentUser(req) {
+  const authorization=String(req.headers.authorization||"");
+  const bearer=authorization.match(/^Bearer\\s+(.+)$/i);
+  return (bearer?verify(bearer[1]):null)||verify(cookie(req,COOKIE));
+}
 function send(res, status, body, type = "application/json; charset=utf-8", extra = {}) {
   const payload = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
   res.writeHead(status, {
     "content-type": type, "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "cache-control": "no-store", ...extra
+    "cache-control": "no-store",
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "access-control-allow-headers": "Authorization, Content-Type",
+    ...extra
   });
   res.end(payload);
 }
@@ -130,6 +138,7 @@ async function notifyAdminReport(report) {
 function validOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
+  if (origin === "null" && currentUser(req)) return true;
   try { return new URL(origin).host === new URL(COMMUNITY_REDIRECT_URI).host; } catch { return false; }
 }
 function userView(user) {
@@ -409,6 +418,7 @@ async function handleApi(req, res, url) {
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,"http://localhost");
+    if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, PUT, DELETE, OPTIONS","access-control-allow-headers":"Authorization, Content-Type","access-control-max-age":"86400"});return res.end();}
     if(url.pathname==="/health")return send(res,200,{ok:true,authReady:Boolean(COMMUNITY_SECRET&&COMMUNITY_REDIRECT_URI),storageReady:bucketReady});
     if(url.pathname==="/auth/discord")return communityStart(res);
     if(url.pathname==="/auth/discord/finish"){
