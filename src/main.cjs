@@ -5,7 +5,7 @@ const path = require('node:path');
 // Avoid GPU compositing failures that can blank the renderer when the pointer enters the window.
 app.disableHardwareAcceleration();
 const fs = require('node:fs');
-let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null;
+let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 function overlayUpdate(data = {}) { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:update', { ...data, language: appLanguage }); }
@@ -77,9 +77,10 @@ function registerHotkeys(next = hotkeys) {
   hotkeyLocalOnly = localOnly;
   return failures;
 }
-function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = screen.getPrimaryDisplay().workArea; overlayWin.setBounds({ x: area.x, y: area.y, width: area.width, height: area.height }); }
+function getOverlayDisplay() { return screen.getAllDisplays().find(d => selectedCaptureDisplayId && String(d.id) === String(selectedCaptureDisplayId)) || screen.getPrimaryDisplay(); }
+function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = getOverlayDisplay().bounds; overlayWin.setBounds({ x: area.x, y: area.y, width: area.width, height: area.height }); }
 function createOverlayWindow() {
-  const area = screen.getPrimaryDisplay().workArea;
+  const area = getOverlayDisplay().bounds;
   overlayWin = new BrowserWindow({ width: area.width, height: area.height, x: area.x, y: area.y, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
@@ -133,7 +134,7 @@ ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavi
 ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay) return; overlayUpdate(data); if (data.visible) { if (overlayWin && !overlayWin.isVisible()) overlayWin.showInactive(); } else if (overlayWin?.isVisible() && !data.recording && !data.message) overlayWin.hide(); });
 ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
-ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error(appLanguage==='en'?'Recording source not found.':'Aufnahmequelle nicht gefunden.');selectedCaptureSourceId=s.id;return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
+ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error(appLanguage==='en'?'Recording source not found.':'Aufnahmequelle nicht gefunden.');selectedCaptureSourceId=s.id;selectedCaptureDisplayId=s.display_id||null;positionOverlayWindow();return{id:s.id,name:s.name,display:screen.getAllDisplays().find(d=>String(d.id)===String(selectedCaptureDisplayId))?.size||screen.getPrimaryDisplay().size};});
 ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow,failures:hotkeyFailures,localOnly:hotkeyLocalOnly}));
 ipcMain.on('hotkey:local',(_event,action)=>{if(['toggle','replay','show','screenshot','overlay'].includes(action))dispatchHotkey('hotkey-'+action);});
 ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['toggle','replay','show','screenshot','overlay'];const normalized={};for(const name of names){const key=normalizeSingleKey(k?.[name]);if(!key)throw Error(appLanguage==='en'?'Each shortcut must be exactly one letter, number or function key.':'Jeder Hotkey muss genau eine Taste sein (Buchstabe, Zahl oder Funktionstaste).');normalized[name]=key;}if(new Set(Object.values(normalized)).size!==names.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');hotkeyBehavior={...hotkeyBehavior,...data?.behavior};for(const name of names)if(!['single','double','hold'].includes(hotkeyBehavior[name]))hotkeyBehavior[name]='single';hotkeyPressWindow=Math.max(250,Math.min(1200,Number(data?.pressWindow)||450));const failures=registerHotkeys(normalized);try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,failures};});
