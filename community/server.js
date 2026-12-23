@@ -215,8 +215,12 @@ async function handleApi(req, res, url) {
     const data = await loadData();
     const video = data.videos.find(v => v.id === id && v.status === "ready");
     if (!video) return send(res, 404, { error:"Video nicht gefunden." });
-    const signed = await getSignedUrl(s3, new GetObjectCommand({ Bucket:process.env.COMMUNITY_S3_BUCKET, Key:video.key, ResponseContentType:video.mimeType }), { expiresIn: 900 });
-    res.writeHead(302, { location:signed, "cache-control":"private, no-store" }); return res.end();
+    const range=req.headers.range;
+    const object=await s3.send(new GetObjectCommand({Bucket:process.env.COMMUNITY_S3_BUCKET,Key:video.key,...(range?{Range:range}:{})}));
+    const headers={"content-type":video.mimeType||object.ContentType||"application/octet-stream","accept-ranges":"bytes","cache-control":"private, no-store","x-content-type-options":"nosniff"};
+    if(object.ContentLength!==undefined)headers["content-length"]=String(object.ContentLength);
+    if(object.ContentRange)headers["content-range"]=object.ContentRange;
+    res.writeHead(object.ContentRange?206:200,headers);object.Body.pipe(res);return;
   }
   if (req.method === "GET" && url.pathname.startsWith("/api/videos/") && url.pathname.endsWith("/comments")) {
     const id=url.pathname.split("/")[3], data=await loadData();
