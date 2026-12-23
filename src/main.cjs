@@ -19,8 +19,8 @@ autoUpdater.on('update-not-available', info => updateStatus('latest', { version:
 autoUpdater.on('download-progress', p => updateStatus('progress', { percent: Math.round(p.percent) }));
 autoUpdater.on('update-downloaded', info => updateStatus('downloaded', { version: info.version }));
 autoUpdater.on('error', e => updateStatus('error', { message: e.message }));
-let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F7' };
-let hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single' };
+let hotkeys = { toggle: 'F8', replay: 'F9', show: 'F10', screenshot: 'F7', overlay: 'F6' };
+let hotkeyBehavior = { toggle: 'single', replay: 'single', show: 'single', screenshot: 'single', overlay: 'single' };
 let hotkeyPressWindow = 450;
 const hotkeyPressState = new Map();
 function send(channel, payload) {
@@ -35,9 +35,17 @@ function libraryDir(kind) {
 }
 function saveHotkeys() { try { fs.writeFileSync(path.join(app.getPath('userData'), 'hotkeys.json'), JSON.stringify(hotkeys, null, 2)); } catch (e) { console.error(e); } }
 function fireHotkey(channel) {
-  if (channel === 'hotkey-show') { send(channel); return; }
+  if (channel === 'hotkey-show' || channel === 'hotkey-overlay') { send(channel); return; }
   if (!appBehavior.hotkeysWhenHidden && (!win || win.isDestroyed() || !win.isVisible())) return;
   send(channel);
+}
+function dispatchHotkey(channel) {
+  const name = channel.replace('hotkey-', ''), behavior = hotkeyBehavior[name] || 'single';
+  if (behavior !== 'double') { fireHotkey(channel); return; }
+  const previous = hotkeyPressState.get(channel);
+  if (previous) { clearTimeout(previous); hotkeyPressState.delete(channel); fireHotkey(channel); return; }
+  const timer = setTimeout(() => { hotkeyPressState.delete(channel); }, hotkeyPressWindow);
+  hotkeyPressState.set(channel, timer);
 }
 function normalizeSingleKey(value) {
   const raw = String(value || '').trim();
@@ -46,10 +54,11 @@ function normalizeSingleKey(value) {
   const names = { SPACE:'Space', TAB:'Tab', ENTER:'Enter', ESC:'Esc', ESCAPE:'Esc', BACKSPACE:'Backspace', DELETE:'Delete', INSERT:'Insert', HOME:'Home', END:'End', PAGEUP:'PageUp', PAGEDOWN:'PageDown', UP:'Up', DOWN:'Down', LEFT:'Left', RIGHT:'Right' };
   return names[raw.toUpperCase()] || null;
 }
+let hotkeyFailures = [];
 function registerHotkeys(next = hotkeys) {
   globalShortcut.unregisterAll();
   hotkeys = { ...hotkeys, ...next };
-  const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot']];
+  const entries = [[hotkeys.toggle, 'hotkey-toggle'], [hotkeys.replay, 'hotkey-replay'], [hotkeys.show, 'hotkey-show'], [hotkeys.screenshot, 'hotkey-screenshot'], [hotkeys.overlay, 'hotkey-overlay']];
   const seen = new Set();
   const failures = [];
   for (const [rawKey, channel] of entries) {
@@ -57,12 +66,13 @@ function registerHotkeys(next = hotkeys) {
     if (!key || seen.has(key)) { failures.push(String(rawKey || '')); continue; }
     seen.add(key);
     try {
-      if (!globalShortcut.register(key, () => fireHotkey(channel))) {
+      if (!globalShortcut.register(key, () => dispatchHotkey(channel))) {
         failures.push(key);
         console.warn('KSR shortcut unavailable:', key);
       }
     } catch (e) { failures.push(key); console.warn('KSR shortcut unavailable:', key, e.message); }
   }
+  hotkeyFailures = failures;
   return failures;
 }
 function positionOverlayWindow() { if (!overlayWin || overlayWin.isDestroyed()) return; const area = screen.getPrimaryDisplay().workArea; overlayWin.setBounds({ x: area.x, y: area.y, width: area.width, height: area.height }); }
@@ -118,7 +128,7 @@ function createTray() {
   updateTrayMenu();
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{session.defaultSession.setDisplayMediaRequestHandler(async(_request,callback)=>{try{const sources=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const source=sources.find(item=>item.id===selectedCaptureSourceId);if(!source)return callback({});callback({video:source});}catch(error){console.error('KSR display capture source error:',error);callback({});}});try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};for(const name of ['toggle','replay','show','screenshot'])if(String(hotkeys[name]).includes('+'))hotkeys[name]=({toggle:'F8',replay:'F9',show:'F10',screenshot:'F7'})[name];if(String(hotkeys.screenshot).toUpperCase()==='F12')hotkeys.screenshot='F7';hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{session.defaultSession.setDisplayMediaRequestHandler(async(_request,callback)=>{try{const sources=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const source=sources.find(item=>item.id===selectedCaptureSourceId);if(!source)return callback({});callback({video:source});}catch(error){console.error('KSR display capture source error:',error);callback({});}});try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};for(const name of ['toggle','replay','show','screenshot','overlay'])if(String(hotkeys[name]).includes('+'))hotkeys[name]=({toggle:'F8',replay:'F9',show:'F10',screenshot:'F7',overlay:'F6'})[name];if(String(hotkeys.screenshot).toUpperCase()==='F12')hotkeys.screenshot='F7';hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:open-external', async (_e, url) => { const parsed = new URL(String(url || '')); if (parsed.protocol !== 'https:' || !['ksr.up.railway.app','ksr-videos.up.railway.app','kingsnowy-bot.up.railway.app','discord.com'].includes(parsed.hostname)) throw Error('External link not allowed.'); return shell.openExternal(parsed.toString()); });
@@ -128,8 +138,8 @@ ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverla
 ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:sources',async()=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:true});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error(appLanguage==='en'?'Recording source not found.':'Aufnahmequelle nicht gefunden.');selectedCaptureSourceId=s.id;return{id:s.id,name:s.name,display:screen.getPrimaryDisplay().size};});
-ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow}));
-ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['toggle','replay','show','screenshot'];const normalized={};for(const name of names){const key=normalizeSingleKey(k?.[name]);if(!key)throw Error(appLanguage==='en'?'Each shortcut must be exactly one letter, number or function key.':'Jeder Hotkey muss genau eine Taste sein (Buchstabe, Zahl oder Funktionstaste).');normalized[name]=key;}if(new Set(Object.values(normalized)).size!==names.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');const previous={...hotkeys};const failures=registerHotkeys(normalized);if(failures.length){hotkeys=previous;registerHotkeys(previous);throw Error((appLanguage==='en'?'These keys are already in use or unavailable: ':'Diese Tasten sind bereits belegt oder nicht verfügbar: ')+failures.join(', '));}try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys},null,2));}catch(e){console.error(e);}return{keys:hotkeys};});
+ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow,failures:hotkeyFailures}));
+ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['toggle','replay','show','screenshot','overlay'];const normalized={};for(const name of names){const key=normalizeSingleKey(k?.[name]);if(!key)throw Error(appLanguage==='en'?'Each shortcut must be exactly one letter, number or function key.':'Jeder Hotkey muss genau eine Taste sein (Buchstabe, Zahl oder Funktionstaste).');normalized[name]=key;}if(new Set(Object.values(normalized)).size!==names.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');hotkeyBehavior={...hotkeyBehavior,...data?.behavior};for(const name of names)if(!['single','double'].includes(hotkeyBehavior[name]))hotkeyBehavior[name]='single';hotkeyPressWindow=Math.max(250,Math.min(1200,Number(data?.pressWindow)||450));const failures=registerHotkeys(normalized);try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,failures};});
 ipcMain.handle('library:list',()=>['clips','screenshots'].flatMap(kind=>fs.readdirSync(libraryDir(kind),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>{const p=path.join(libraryDir(kind),x.name),st=fs.statSync(p);return{name:x.name,path:p,kind,size:st.size,modified:st.mtimeMs};})).sort((a,b)=>b.modified-a.modified));
 ipcMain.handle('library:save-as',async(_e,{name,bytes,kind})=>{const safe=path.basename(String(name||'Export.bin')).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g,'_');const ext=path.extname(safe).toLowerCase();const filters=ext==='.png'?[{name:appLanguage==='en'?'PNG image':'PNG-Bild',extensions:['png']}]:ext==='.jpg'||ext==='.jpeg'?[{name:appLanguage==='en'?'JPEG image':'JPEG-Bild',extensions:['jpg','jpeg']}]:[{name:appLanguage==='en'?'Media file':'Medien-Datei',extensions:[ext.replace('.','')||'webm','mp4','mov','mkv']}];const result=await dialog.showSaveDialog(win,{title:appLanguage==='en'?'Save export':'Export speichern',defaultPath:safe,filters});if(result.canceled||!result.filePath)return{canceled:true};fs.writeFileSync(result.filePath,Buffer.from(bytes));return{name:path.basename(result.filePath),path:result.filePath,kind:kind||'clips',size:fs.statSync(result.filePath).size,modified:Date.now()};});
 ipcMain.handle('library:save',(_e,{kind,name,bytes})=>{if(!['clips','screenshots'].includes(kind))throw Error(appLanguage==='en'?'Invalid media type.':'Ungültiger Medientyp.');const safe=path.basename(String(name||'Aufnahme.bin')).replace(/[<>:"/\\|?*\x00-\x1F]/g,'_');const dir=libraryDir(kind);let target=path.join(dir,safe);if(fs.existsSync(target)){const ext=path.extname(safe),stem=path.basename(safe,ext);target=path.join(dir,stem+'-'+Date.now()+ext);}fs.writeFileSync(target,Buffer.from(bytes));return{name:path.basename(target),path:target,kind,size:fs.statSync(target).size,modified:Date.now()};});
