@@ -86,8 +86,8 @@ function registerHotkeys(next = hotkeys) {
     try {
       if(globalShortcut.register(requested,handler)){hotkeys[name]=requested;continue;}
       const base=requested.split('+').pop();
-      const alreadyControl=requested.split('+').slice(0,-1).includes('Control');
-      const assignedCandidate=alreadyControl?null:'Control+'+base;
+      // Conflict fallback is deliberately Control + the selected base key only.
+      const assignedCandidate='Control+'+base;
       let assigned=null;
       if(assignedCandidate&&assignedCandidate!==requested){try{if(globalShortcut.register(assignedCandidate,handler))assigned=assignedCandidate;}catch{}}
       const pretty='Strg + '+base;
