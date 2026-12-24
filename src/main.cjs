@@ -4,7 +4,8 @@ const path = require('node:path');
 
 // Keep hardware acceleration enabled: desktop video capture uses Chromium's GPU pipeline.
 // Keep the main capture renderer scheduled while recording behind other applications.
-const fs = require('node:fs');\nconst { execFile } = require('node:child_process');
+const fs = require('node:fs');
+const { execFile } = require('node:child_process');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
@@ -129,7 +130,9 @@ function createOverlayWindow() {
   overlayWin = new BrowserWindow({ width, height, x: area.x + 12, y: area.y + 12, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
-  overlayWin.setIgnoreMouseEvents(true, { forward: true });\n  // Keep the overlay visible on the desktop, but exclude it from screen/window capture.\n  overlayWin.setContentProtection(true);
+  overlayWin.setIgnoreMouseEvents(true, { forward: true });
+  // Keep the overlay visible on the desktop, but exclude it from screen/window capture.
+  overlayWin.setContentProtection(true);
   overlayWin.webContents.on('did-finish-load', () => {
     overlayReady = true;
     overlayWin.webContents.send('overlay:update', lastOverlayState);
