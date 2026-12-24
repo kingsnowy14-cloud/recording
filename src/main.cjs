@@ -2,8 +2,7 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, desktopCapturer
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 
-// Avoid GPU compositing failures that can blank the renderer when the pointer enters the window.
-app.disableHardwareAcceleration();
+// Keep hardware acceleration enabled: desktop video capture uses Chromium's GPU pipeline.
 const fs = require('node:fs');
 let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
