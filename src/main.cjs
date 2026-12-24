@@ -120,7 +120,7 @@ function createOverlayWindow() {
   overlayWin.webContents.on('did-finish-load', () => {
     overlayReady = true;
     overlayWin.webContents.send('overlay:update', lastOverlayState);
-    if (appBehavior.desktopOverlay && lastOverlayState.visible) overlayWin.showInactive();
+    if ((appBehavior.desktopOverlay || lastOverlayState.manual) && lastOverlayState.visible) overlayWin.showInactive();
   });
   overlayWin.on('closed', () => { overlayReady = false; overlayWin = null; });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
