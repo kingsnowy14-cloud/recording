@@ -91,9 +91,17 @@ function registerHotkeys(next = hotkeys) {
       let assigned=null;
       if(assignedCandidate&&assignedCandidate!==requested){try{if(globalShortcut.register(assignedCandidate,handler))assigned=assignedCandidate;}catch{}}
       const pretty='Strg + '+base;
+      const actionNames = appLanguage === 'en'
+        ? {toggle:'start/stop recording',replay:'save replay',show:'open the app',screenshot:'take a screenshot',overlay:'show/hide the counter'}
+        : {toggle:'die Aufnahme zu starten/stoppen',replay:'den Replay-Clip zu speichern',show:'die App zu öffnen',screenshot:'einen Screenshot zu machen',overlay:'den Counter ein-/auszublenden'};
+      const actionName = actionNames[name] || (appLanguage === 'en' ? 'run this action' : 'diese Aktion auszuführen');
       const notice=assigned
-        ? 'Diese Taste wird bereits benutzt. Drücke '+pretty+' für KSR.'
-        : 'Diese Taste wird bereits benutzt. Auch '+pretty+' ist belegt. Bitte wähle eine andere Taste.';
+        ? (appLanguage === 'en'
+          ? 'Hotkey already in use! Press '+pretty+' to '+actionName+'.'
+          : 'Hotkey bereits belegt! Drücke '+pretty+', um '+actionName+'.')
+        : (appLanguage === 'en'
+          ? 'Hotkey already in use! '+pretty+' is also occupied. Choose another key.'
+          : 'Hotkey bereits belegt! Auch '+pretty+' ist belegt. Bitte wähle eine andere Taste.');
       overlayUpdate({message:notice,visible:true,manual:false,hotkeyNotice:true});
       if(overlayReady&&overlayWin&&!overlayWin.isDestroyed())overlayWin.showInactive();
       setTimeout(()=>{if(lastOverlayState.hotkeyNotice&&lastOverlayState.message===notice){const stillVisible=!!(lastOverlayState.recording||lastOverlayState.replay||lastOverlayState.manual);overlayUpdate({message:'',visible:stillVisible,hotkeyNotice:false});if(!stillVisible&&overlayWin&&!overlayWin.isDestroyed())overlayWin.hide();}},10000);
