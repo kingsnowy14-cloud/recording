@@ -1,18 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI",Arial,sans-serif;color:#eff9ff;pointer-events:none}
-#timer-panel{position:absolute;right:18px;bottom:18px;display:none;align-items:center;gap:8px;min-width:118px;padding:7px 10px;border:1px solid rgba(40,127,180,.38);border-radius:9px;background:rgba(5,18,38,.48);box-shadow:0 4px 16px #0005}
-#dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#ff6686;box-shadow:0 0 7px #ff6686}
-#label{font-size:8px;font-weight:800;letter-spacing:1px;color:#8bdfff}
-#timer{font-size:17px;font-weight:750;letter-spacing:.5px;line-height:1.15}#timer-panel.counter-hidden #timer{display:none}#timer-panel.counter-hidden{min-width:0}
-#message-panel{position:absolute;right:18px;bottom:68px;display:none;align-items:center;gap:8px;max-width:min(360px,calc(100vw - 36px));padding:8px 11px;border:1px solid rgba(40,127,180,.38);border-radius:9px;background:rgba(5,18,38,.56);box-shadow:0 4px 16px #0005}
-#message-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#51d5ff;box-shadow:0 0 10px #51d5ff}
-#message{font-size:10px;font-weight:650;line-height:1.35;color:#e4f6ff;overflow-wrap:anywhere}
+#timer-panel{position:absolute;left:8px;top:8px;display:none;align-items:center;gap:14px;min-width:220px;padding:12px 18px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.78);box-shadow:0 5px 22px #0008}
+#dot{width:13px;height:13px;flex:0 0 13px;border-radius:50%;background:#ff6686;box-shadow:0 0 12px #ff6686}
+#label{font-size:13px;font-weight:850;letter-spacing:1.3px;color:#8bdfff}
+#timer{font-size:38px;font-weight:800;letter-spacing:1px;line-height:1.15;font-variant-numeric:tabular-nums}
+#timer-panel.counter-hidden #timer{display:none}#timer-panel.counter-hidden{min-width:0}
+#message-panel{position:absolute;right:8px;top:8px;display:none;align-items:center;gap:12px;max-width:min(48%,680px);padding:14px 18px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.82);box-shadow:0 5px 22px #0008}
+#message-dot{width:12px;height:12px;flex:0 0 12px;border-radius:50%;background:#51d5ff;box-shadow:0 0 12px #51d5ff}
+#message{font-size:17px;font-weight:750;line-height:1.4;color:#e4f6ff;overflow-wrap:anywhere}
 #timer-panel.paused #dot{background:#ffca66;box-shadow:0 0 12px #ffca66}
 #timer-panel.paused #label{color:#ffd78a}
 </style></head><body>
-<div id="timer-panel"><div id="dot"></div><div><div id="label">● REC ON · RECORDING</div><div id="timer">00:00</div></div></div>
+<div id="timer-panel"><div id="dot"></div><div><div id="label">● AUFNAHME: AN</div><div id="timer">00:00</div></div></div>
 <div id="message-panel"><div id="message-dot"></div><div id="message" role="status" aria-live="polite"></div></div>
 <script>
 const timerPanel=document.getElementById('timer-panel'),timer=document.getElementById('timer'),messagePanel=document.getElementById('message-panel'),message=document.getElementById('message'),label=document.getElementById('label');
@@ -21,7 +22,6 @@ window.rec.on('overlay:update',data=>{
  timerPanel.style.display=(data.recording||data.replay||data.manual)?'flex':'none';
  timerPanel.classList.toggle('paused',!!data.paused);
  timerPanel.classList.toggle('counter-hidden',data.counterVisible===false);
- const state=data.recording?(data.language==='de'?'ON':'ON'):(data.language==='de'?'OFF':'OFF');
  label.textContent=data.language==='de'?(data.paused?'Ⅱ PAUSIERT · AUFNAHME AN':data.replay?'● REPLAY · AN':'● AUFNAHME: '+(data.recording?'AN':'AUS')):(data.paused?'Ⅱ PAUSED · RECORDING ON':data.replay?'● REPLAY · ON':'● RECORDING: '+(data.recording?'ON':'OFF'));
  timer.textContent=data.time||'00:00';
  messagePanel.style.display=data.message?'flex':'none';
