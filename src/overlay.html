@@ -2,14 +2,14 @@
 <html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Segoe UI",Arial,sans-serif;color:#eff9ff;pointer-events:none}
-#timer-panel{position:absolute;left:8px;top:8px;display:none;align-items:center;gap:14px;min-width:220px;padding:12px 18px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.78);box-shadow:0 5px 22px #0008}
+#timer-panel{position:absolute;left:8px;top:8px;display:none;align-items:center;gap:14px;min-width:300px;padding:16px 22px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.78);box-shadow:0 5px 22px #0008}
 #dot{width:13px;height:13px;flex:0 0 13px;border-radius:50%;background:#ff6686;box-shadow:0 0 12px #ff6686}
-#label{font-size:13px;font-weight:850;letter-spacing:1.3px;color:#8bdfff}
-#timer{font-size:38px;font-weight:800;letter-spacing:1px;line-height:1.15;font-variant-numeric:tabular-nums}
+#label{font-size:16px;font-weight:900;letter-spacing:1.3px;color:#8bdfff}
+#timer{font-size:56px;font-weight:900;letter-spacing:1px;line-height:1.15;font-variant-numeric:tabular-nums}
 #timer-panel.counter-hidden #timer{display:none}#timer-panel.counter-hidden{min-width:0}
-#message-panel{position:absolute;right:8px;top:8px;display:none;align-items:center;gap:12px;max-width:min(48%,680px);padding:14px 18px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.82);box-shadow:0 5px 22px #0008}
+#message-panel{position:absolute;right:8px;top:8px;display:none;align-items:center;gap:12px;max-width:min(48%,820px);padding:18px 22px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.82);box-shadow:0 5px 22px #0008}
 #message-dot{width:12px;height:12px;flex:0 0 12px;border-radius:50%;background:#51d5ff;box-shadow:0 0 12px #51d5ff}
-#message{font-size:17px;font-weight:750;line-height:1.4;color:#e4f6ff;overflow-wrap:anywhere}
+#message{font-size:23px;font-weight:850;line-height:1.4;color:#e4f6ff;overflow-wrap:anywhere}
 #timer-panel.paused #dot{background:#ffca66;box-shadow:0 0 12px #ffca66}
 #timer-panel.paused #label{color:#ffd78a}
 </style></head><body>
