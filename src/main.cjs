@@ -86,13 +86,18 @@ function registerHotkeys(next = hotkeys) {
     try {
       if(globalShortcut.register(requested,handler)){hotkeys[name]=requested;continue;}
       const base=requested.split('+').pop();
-      const candidates=['Shift+','Control+Shift+','Alt+Shift+','Control+Alt+Shift+','Alt+','Control+','Control+Alt+'].map(prefix=>prefix+base);
+      const alreadyControl=requested.split('+').slice(0,-1).includes('Control');
+      const assignedCandidate=alreadyControl?null:'Control+'+base;
       let assigned=null;
-      for(const accelerator of [...new Set(candidates)]) {
-        if(accelerator===requested)continue;
-        try{if(globalShortcut.register(accelerator,handler)){assigned=accelerator;break;}}catch{}
-      }
-      if(assigned){hotkeyFallbacks[requested]=assigned;hotkeys[name]=assigned;const pretty=assigned.replace('Control','Strg').replace('Shift','Umschalt').replace('Alt','Alt').replaceAll('+',' + ');const notice='KSR-Hotkey belegt. Benutze '+pretty+' für KSR.';overlayUpdate({message:notice,visible:true,manual:false,hotkeyNotice:true});if(overlayReady&&overlayWin&&!overlayWin.isDestroyed())overlayWin.showInactive();setTimeout(()=>{if(lastOverlayState.hotkeyNotice&&lastOverlayState.message===notice){const stillVisible=!!(lastOverlayState.recording||lastOverlayState.replay||lastOverlayState.manual);overlayUpdate({message:'',visible:stillVisible,hotkeyNotice:false});if(!stillVisible&&overlayWin&&!overlayWin.isDestroyed())overlayWin.hide();}},8000);console.warn('KSR shortcut conflict; using',assigned,'instead of',requested);}
+      if(assignedCandidate&&assignedCandidate!==requested){try{if(globalShortcut.register(assignedCandidate,handler))assigned=assignedCandidate;}catch{}}
+      const pretty='Strg + '+base;
+      const notice=assigned
+        ? 'Diese Taste wird bereits benutzt. Drücke '+pretty+' für KSR.'
+        : 'Diese Taste wird bereits benutzt. Auch '+pretty+' ist belegt. Bitte wähle eine andere Taste.';
+      overlayUpdate({message:notice,visible:true,manual:false,hotkeyNotice:true});
+      if(overlayReady&&overlayWin&&!overlayWin.isDestroyed())overlayWin.showInactive();
+      setTimeout(()=>{if(lastOverlayState.hotkeyNotice&&lastOverlayState.message===notice){const stillVisible=!!(lastOverlayState.recording||lastOverlayState.replay||lastOverlayState.manual);overlayUpdate({message:'',visible:stillVisible,hotkeyNotice:false});if(!stillVisible&&overlayWin&&!overlayWin.isDestroyed())overlayWin.hide();}},10000);
+      if(assigned){hotkeyFallbacks[requested]=assigned;hotkeys[name]=assigned;console.warn('KSR shortcut conflict; using',assigned,'instead of',requested);}
       else{failures.push(requested);hotkeys[name]=requested;console.warn('KSR shortcut unavailable:',requested);}
     }catch(e){failures.push(requested);console.warn('KSR shortcut unavailable:',requested,e.message);}
   }
