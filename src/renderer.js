@@ -188,13 +188,14 @@ function applyAudioPreset(p){if(p==='custom')return;const mic=p==='mic'||p==='mi
 function trimBuffer(){const cut=Date.now()-clipSeconds*1000;while(buffer.length&&(buffer[0].time<cut||bufferBytes>MAX_BUFFER_BYTES)){bufferBytes-=buffer[0].blob.size;buffer.shift();}}
 async function switchFocusedWindow(){
  if(!recording||mode!=='window'||windowCaptureSourceIds.length<2||windowSwitchBusy)return;
+ windowSwitchBusy=true;
  try{
   const title=String(await window.rec.foregroundWindow()||'').trim().toLocaleLowerCase();if(!title)return;
   const matches=windowCaptureSources.filter(source=>windowCaptureSourceIds.includes(source.id)&&source.name&&title.includes(source.name.toLocaleLowerCase()));
   const chosen=matches.sort((a,b)=>b.name.length-a.name.length)[0];
   if(!chosen||chosen.id===windowCaptureActiveSourceId)return;
   if(windowCaptureSwitchPendingId&&Date.now()-windowSwitchPendingAt<5000)return;
-  windowCaptureSwitchPendingId=chosen.id;windowSwitchPendingAt=Date.now();windowSwitchBusy=true;
+  windowCaptureSwitchPendingId=chosen.id;windowSwitchPendingAt=Date.now();
   const result=await window.rec.captureSwitch({sourceId:chosen.id,fps:Number(prefs.fps)||30});
   if(result?.requested)window.rec.diagnostic('window-focus-switch-requested',chosen.name);
   else{windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;}
