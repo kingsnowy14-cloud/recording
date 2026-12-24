@@ -40,7 +40,7 @@ async function startCapture(config = {}) {
     const offer = await peer.createOffer();
     await peer.setLocalDescription(offer);
     window.rec.diagnostic('isolated-offer-created');
-    signal({ type: 'offer', sdp: peer.localDescription });
+    signal({ type: 'offer', sdp: { type: peer.localDescription.type, sdp: peer.localDescription.sdp } });
   } catch (error) {
     window.rec.diagnostic('isolated-capture-failed', JSON.stringify({ name: error?.name, message: error?.message }));
     signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' });
