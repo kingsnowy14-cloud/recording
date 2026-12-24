@@ -746,3 +746,15 @@ input,select,textarea{accent-color:var(--ksr-accent)}
 
 /* Compact hotkey mode controls beside each assigned key. */
 .hotkey-row>span{flex:1;min-width:170px}.hotkey-row select{width:auto;min-width:132px;max-width:160px;margin-left:8px;min-height:44px}.hotkey-row input{flex:0 0 104px}.hotkey-row select{flex:0 0 142px}@media(max-width:680px){.hotkey-row{flex-wrap:wrap;gap:8px}.hotkey-row>span{flex-basis:100%}.hotkey-row input{flex:1 1 90px}.hotkey-row select{flex:1 1 140px;max-width:none;margin-left:0}}
+
+/* Neutral KSR theme: keep window selection and the app interface from flashing blue. */
+.mode.selected{border-color:#aaa18d!important;background:linear-gradient(145deg,#383830,#20211d)!important;box-shadow:inset 0 0 0 1px #aaa18d33,0 0 14px #0002!important}
+.mode-icon{color:#c5bda8!important}
+.source-row select,.field select,.setting-row select,select{background:#20211d!important;border:1px solid #666657!important;color:#eeeae1!important}
+.source-tag{background:#303129!important;border:1px solid #55564b!important;color:#c5bda8!important}
+.toggle-row{border-color:#414139!important;color:#eeeae1!important}
+.toggle-row small,.setting-row small{color:#aaa697!important}
+input[type=checkbox],input[type=range]{accent-color:#c5bda8!important}
+.replay-info{background:#1c1d19!important;border:1px solid #414139!important;color:#aaa697!important}
+.replay-info span,.replay-info b{color:#d8cfbc!important}
+.control-bar{background:linear-gradient(120deg,#24251f,#1d211e)!important;border:1px solid #55564b!important;box-shadow:0 10px 24px #0003!important}
