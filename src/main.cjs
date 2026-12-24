@@ -224,7 +224,7 @@ ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverla
 ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:foreground-title', async () => {
   if (process.platform !== 'win32') return '';
-  const script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; using System.Text; public static class KsrForegroundWindow { [DllImport(\\"user32.dll\\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\\"user32.dll\\", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count); }'; $h=[KsrForegroundWindow]::GetForegroundWindow(); $b=New-Object System.Text.StringBuilder 512; [void][KsrForegroundWindow]::GetWindowText($h,$b,$b.Capacity); [Console]::Write($b.ToString())";
+  const script = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; using System.Text; public static class KsrForegroundWindow { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count); }'; $h=[KsrForegroundWindow]::GetForegroundWindow(); $b=New-Object System.Text.StringBuilder 512; [void][KsrForegroundWindow]::GetWindowText($h,$b,$b.Capacity); [Console]::Write($b.ToString())`;
   return await new Promise(resolve => execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,timeout:1800,maxBuffer:4096},(error,stdout)=>resolve(error?'':String(stdout||'').trim())));
 });
 ipcMain.handle('capture:isolated-switch', async (_event, config = {}) => {
