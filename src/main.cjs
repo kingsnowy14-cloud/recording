@@ -212,7 +212,7 @@ ipcMain.handle('background:load', async () => null);
 ipcMain.handle('capture:isolated-start', async (_event, config = {}) => {
   await ensureCaptureWindow();
   if (!captureWin || captureWin.isDestroyed()) throw new Error('Separater Aufnahmeprozess ist nicht verfügbar.');
-  captureWin.webContents.send('capture:command', { action: 'start', sourceId: config.sourceId, fps: config.fps });
+  captureWin.webContents.send('capture:command', { action: 'start', sourceId: config.sourceId, fps: config.fps, systemAudio: !!config.systemAudio });
   return { started: true };
 });
 ipcMain.on('capture:isolated-stop', () => { if (captureWin && !captureWin.isDestroyed()) captureWin.webContents.send('capture:command', { action: 'stop' }); });
