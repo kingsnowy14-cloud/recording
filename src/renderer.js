@@ -23,7 +23,7 @@ function setActiveHotkeys(keys){
 new MutationObserver(()=>refreshHotkeyText()).observe(document.body,{subtree:true,childList:true,characterData:true});
 
 let updateReadyToInstall=false,desktopMessage='',desktopMessageUntil=0,audioMeterStream=null,audioMeterContext=null,audioMeterFrame=0,pendingMedia=[],editorFile=null,editorUrl=null,editorRotation=0,editorSegments=[];
-let windowCaptureSourceIds=[],windowCaptureSources=[],windowCaptureActiveSourceId=null,windowSwitchTimer=null,windowSwitchBusy=false,mode='screen',activeAudioRecorder=false,currentCaptureIsAudio=false,stream=null,previewStream=null,previewOnly=false,recorder=null,recording=false,paused=false,watermarkImage=null,discordLinked=false,customWatermarkAllowed=false,captureOverlayText='',captureOverlayUntil=0,chunks=[],buffer=[],bufferBytes=0,startedAt=0,elapsedTimer=null,clipSeconds=30,replayOn=true,currentMime='video/webm',audioContext=null,inputStreams=[],backgroundReplayStream=null,backgroundReplayRecorder=null,backgroundReplayStarting=null,backgroundReplayStartedAt=0,replayCaptureActive=false;
+let windowCaptureSourceIds=[],windowCaptureSources=[],windowCaptureActiveSourceId=null,windowCaptureSwitchPendingId=null,windowSwitchPendingAt=0,windowSwitchTimer=null,windowSwitchBusy=false,mode='screen',activeAudioRecorder=false,currentCaptureIsAudio=false,stream=null,previewStream=null,previewOnly=false,recorder=null,recording=false,paused=false,watermarkImage=null,discordLinked=false,customWatermarkAllowed=false,captureOverlayText='',captureOverlayUntil=0,chunks=[],buffer=[],bufferBytes=0,startedAt=0,elapsedTimer=null,clipSeconds=30,replayOn=true,currentMime='video/webm',audioContext=null,inputStreams=[],backgroundReplayStream=null,backgroundReplayRecorder=null,backgroundReplayStarting=null,backgroundReplayStartedAt=0,replayCaptureActive=false;
 let prefs={mode:'screen',mic:true,system:true,micDevice:'default',fps:30,bitrate:6500000,replay:true,replayLength:30,masterMute:false,masterVolume:100,micMuted:false,systemMuted:false,micVolume:100,systemVolume:100,audioPreset:'custom'};
 let communityToken="",communityTokenExpiresAt=0;
 let isolatedCapturePeer=null,isolatedCaptureResolve=null,isolatedCaptureReject=null,isolatedCaptureCandidates=[],isolatedCaptureStream=null;
@@ -121,7 +121,7 @@ window.rec.on('capture:signal',async message=>{
   }else if(message.type==='ice'&&message.candidate){
    if(!peer.remoteDescription)isolatedCaptureCandidates.push(message.candidate);
    else await peer.addIceCandidate(new RTCIceCandidate(message.candidate));
-  }else if(message.type==='error'){
+  }else if(message.type==='window-switched'){\n   windowCaptureActiveSourceId=message.sourceId||windowCaptureActiveSourceId;windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;window.rec.diagnostic('window-focus-switch-confirmed',windowCaptureActiveSourceId||'');\n  }else if(message.type==='error'){\n   windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;
    const error=new Error(message.message||'Der separate Aufnahmeprozess ist fehlgeschlagen.');error.name=message.name||'CaptureError';
    isolatedCaptureReject?.(error);window.rec.diagnostic('isolated-capture-error',JSON.stringify({name:error.name,message:error.message}));
   }
