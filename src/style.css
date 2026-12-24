@@ -758,3 +758,4 @@ input[type=checkbox],input[type=range]{accent-color:#c5bda8!important}
 .replay-info{background:#1c1d19!important;border:1px solid #414139!important;color:#aaa697!important}
 .replay-info span,.replay-info b{color:#d8cfbc!important}
 .control-bar{background:linear-gradient(120deg,#24251f,#1d211e)!important;border:1px solid #55564b!important;box-shadow:0 10px 24px #0003!important}
+\n/* Multi-window picker */\n#sourceSelect[multiple]{min-height:132px;height:auto;padding:8px 12px;line-height:1.55}#sourceSelect[multiple] option{padding:5px 8px;border-radius:5px}#sourceSelect[multiple] option:checked{background:#39434e linear-gradient(0deg,#39434e 0%,#39434e 100%);color:#fff}\n
