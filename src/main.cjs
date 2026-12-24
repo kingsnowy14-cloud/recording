@@ -155,7 +155,7 @@ function ensureCaptureWindow() {
   });
 }
 function createWindow() {
-  win = new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:680,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
+  win = new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:680,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
   win.webContents.on('did-finish-load', () => {
     rendererReady = true;
     while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
