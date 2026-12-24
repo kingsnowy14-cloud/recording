@@ -132,7 +132,7 @@ function createWindow() {
     while (pendingHotkeyActions.length) { const [channel, payload] = pendingHotkeyActions.shift(); send(channel, payload); }
     registerHotkeys();
   });
-  win.webContents.on('console-message', (_event, details = {}) => { console.log('RENDERER_CONSOLE', JSON.stringify({ level: details.level, message: details.message, line: details.lineNumber, sourceId: details.sourceId })); });
+  win.webContents.on('console-message', (_event, details = {}) => { const entry={level:details.level,message:details.message,line:details.lineNumber,sourceId:details.sourceId}; console.log('RENDERER_CONSOLE',JSON.stringify(entry)); writeDiagnostic('RENDERER',JSON.stringify(entry)); });
   win.webContents.on('render-process-gone', (_event, details = {}) => {
     rendererReady = false;
     console.error('KSR renderer process exited; automatic restart/reload is disabled', { version: app.getVersion(), reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, serviceName: details.serviceName || null });
@@ -163,8 +163,23 @@ function createTray() {
   updateTrayMenu();
   tray.on('click',()=>{win?.show();win?.focus();});
 }
-if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{console.log('KSR_APP_START',JSON.stringify({version:app.getVersion(),packaged:app.isPackaged,exe:process.execPath,appPath:app.getAppPath(),userData:app.getPath('userData'),resourcesPath:process.resourcesPath,platform:process.platform,arch:process.arch,at:new Date().toISOString()}));session.defaultSession.setDisplayMediaRequestHandler(async(_request,callback)=>{try{const sources=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const source=sources.find(item=>item.id===selectedCaptureSourceId);if(!source)return callback({});callback({video:source});}catch(error){console.error('KSR display capture source error:',error);callback({});}});try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};for(const name of ['toggle','replay','show','screenshot','overlay'])hotkeys[name]=normalizeHotkey(hotkeys[name])||({toggle:'F8',replay:'F9',show:'F10',screenshot:'F7',overlay:'F6'})[name];hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
+if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();});app.whenReady().then(()=>{const startup={version:app.getVersion(),packaged:app.isPackaged,exe:process.execPath,appPath:app.getAppPath(),userData:app.getPath('userData'),resourcesPath:process.resourcesPath,platform:process.platform,arch:process.arch,at:new Date().toISOString()};console.log('KSR_APP_START',JSON.stringify(startup));writeDiagnostic('APP_START',JSON.stringify(startup));session.defaultSession.setDisplayMediaRequestHandler(async(_request,callback)=>{try{const sources=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const source=sources.find(item=>item.id===selectedCaptureSourceId);if(!source)return callback({});callback({video:source});}catch(error){console.error('KSR display capture source error:',error);callback({});}});try{const saved=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'hotkeys.json'),'utf8'));if(saved.keys){hotkeys={...hotkeys,...saved.keys};for(const name of ['toggle','replay','show','screenshot','overlay'])hotkeys[name]=normalizeHotkey(hotkeys[name])||({toggle:'F8',replay:'F9',show:'F10',screenshot:'F7',overlay:'F6'})[name];hotkeyBehavior={...hotkeyBehavior,...saved.behavior};hotkeyPressWindow=saved.pressWindow||450;}else{hotkeys={...hotkeys,...saved};}}catch{} try{appBehavior={...appBehavior,...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'behavior.json'),'utf8'))};}catch{} try{appLanguage=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'app-language.json'),'utf8')).language==='de'?'de':'en';}catch{} createWindow();createOverlayWindow();createTray();app.on('activate',()=>{win?.show();win?.focus();});});}else{app.quit();}
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
+const diagnosticLogPath=()=>path.join(app.getPath('userData'),'diagnostics.log');
+function writeDiagnostic(level,message){
+ try{fs.appendFileSync(diagnosticLogPath(),`[${new Date().toISOString()}] ${level} ${String(message).slice(0,12000)}\\n`,'utf8');}catch{}
+}
+process.on('uncaughtException',error=>writeDiagnostic('UNCAUGHT',error?.stack||error));
+process.on('unhandledRejection',error=>writeDiagnostic('UNHANDLED',error?.stack||error));
+ipcMain.handle('admin:export-diagnostics',async()=>{
+ const log=diagnosticLogPath();
+ const result=await dialog.showSaveDialog(win,{title:appLanguage==='en'?'Export diagnostic log':'Diagnoseprotokoll exportieren',defaultPath:`KSR-Diagnose-${new Date().toISOString().replace(/[:.]/g,'-')}.txt`,filters:[{name:'Textdatei',extensions:['txt']}]});
+ if(result.canceled||!result.filePath)return{canceled:true};
+ const header=[`KSR Diagnoseprotokoll`,`Version: ${app.getVersion()}`,`Plattform: ${process.platform} ${process.arch}`,`Zeit: ${new Date().toISOString()}`,'' ].join('\\n');
+ const body=fs.existsSync(log)?fs.readFileSync(log,'utf8'):'Noch keine Diagnoseereignisse aufgezeichnet.';
+ fs.writeFileSync(result.filePath,header+body,'utf8');
+ return{name:path.basename(result.filePath)};
+});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:open-external', async (_e, url) => { const parsed = new URL(String(url || '')); if (parsed.protocol !== 'https:' || !['ksr.up.railway.app','ksr-videos.up.railway.app','kingsnowy-bot.up.railway.app','discord.com'].includes(parsed.hostname)) throw Error('External link not allowed.'); return shell.openExternal(parsed.toString()); });
 ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'de' ? 'de' : 'en'; try { fs.writeFileSync(path.join(app.getPath('userData'), 'app-language.json'), JSON.stringify({language:appLanguage}, null, 2)); } catch {} updateTrayMenu(); return appLanguage; });
