@@ -3,7 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 
 // Keep hardware acceleration enabled: desktop video capture uses Chromium's GPU pipeline.
-const fs = require('node:fs');
+const fs = require('node:fs');\nconst { execFile } = require('node:child_process');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
@@ -128,7 +128,7 @@ function createOverlayWindow() {
   overlayWin = new BrowserWindow({ width, height, x: area.x + 12, y: area.y + 12, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
-  overlayWin.setIgnoreMouseEvents(true, { forward: true });
+  overlayWin.setIgnoreMouseEvents(true, { forward: true });\n  // Keep the overlay visible on the desktop, but exclude it from screen/window capture.\n  overlayWin.setContentProtection(true);
   overlayWin.webContents.on('did-finish-load', () => {
     overlayReady = true;
     overlayWin.webContents.send('overlay:update', lastOverlayState);
@@ -222,6 +222,16 @@ ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'd
 ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavior, ...next }; try { fs.writeFileSync(path.join(app.getPath('userData'), 'behavior.json'), JSON.stringify(appBehavior, null, 2)); } catch {} registerHotkeys(); if (!appBehavior.desktopOverlay) { overlayWin?.hide(); } return appBehavior; });
 ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay && !data.manual && !data.message) { if(overlayWin?.isVisible())overlayWin.hide(); return; } overlayUpdate(data); if (data.visible) { overlayWin?.setAlwaysOnTop(true,'screen-saver'); if (overlayWin && !overlayWin.isVisible()) overlayWin.showInactive(); } else if (overlayWin?.isVisible() && !data.recording && !data.message) overlayWin.hide(); });
 ipcMain.handle('background:load', async () => null);
+ipcMain.handle('capture:foreground-title', async () => {
+  if (process.platform !== 'win32') return '';
+  const script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; using System.Text; public static class KsrForegroundWindow { [DllImport(\\"user32.dll\\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\\"user32.dll\\", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count); }'; $h=[KsrForegroundWindow]::GetForegroundWindow(); $b=New-Object System.Text.StringBuilder 512; [void][KsrForegroundWindow]::GetWindowText($h,$b,$b.Capacity); [Console]::Write($b.ToString())";
+  return await new Promise(resolve => execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,timeout:1800,maxBuffer:4096},(error,stdout)=>resolve(error?'':String(stdout||'').trim())));
+});
+ipcMain.handle('capture:isolated-switch', async (_event, config = {}) => {
+  if (!captureWin || captureWin.isDestroyed()) throw new Error('Separater Aufnahmeprozess ist nicht verfügbar.');
+  captureWin.webContents.send('capture:command', { action: 'switch', sourceId: config.sourceId, fps: config.fps });
+  return { requested: true };
+});
 ipcMain.handle('capture:isolated-start', async (_event, config = {}) => {
   await ensureCaptureWindow();
   if (!captureWin || captureWin.isDestroyed()) throw new Error('Separater Aufnahmeprozess ist nicht verfügbar.');
