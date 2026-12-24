@@ -121,7 +121,10 @@ window.rec.on('capture:signal',async message=>{
   }else if(message.type==='ice'&&message.candidate){
    if(!peer.remoteDescription)isolatedCaptureCandidates.push(message.candidate);
    else await peer.addIceCandidate(new RTCIceCandidate(message.candidate));
-  }else if(message.type==='window-switched'){\n   windowCaptureActiveSourceId=message.sourceId||windowCaptureActiveSourceId;windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;window.rec.diagnostic('window-focus-switch-confirmed',windowCaptureActiveSourceId||'');\n  }else if(message.type==='error'){\n   windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;
+  }else if(message.type==='window-switched'){
+   windowCaptureActiveSourceId=message.sourceId||windowCaptureActiveSourceId;windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;window.rec.diagnostic('window-focus-switch-confirmed',windowCaptureActiveSourceId||'');
+  }else if(message.type==='error'){
+   windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;
    const error=new Error(message.message||'Der separate Aufnahmeprozess ist fehlgeschlagen.');error.name=message.name||'CaptureError';
    isolatedCaptureReject?.(error);window.rec.diagnostic('isolated-capture-error',JSON.stringify({name:error.name,message:error.message}));
   }
@@ -190,8 +193,11 @@ async function switchFocusedWindow(){
   const matches=windowCaptureSources.filter(source=>windowCaptureSourceIds.includes(source.id)&&source.name&&title.includes(source.name.toLocaleLowerCase()));
   const chosen=matches.sort((a,b)=>b.name.length-a.name.length)[0];
   if(!chosen||chosen.id===windowCaptureActiveSourceId)return;
-  windowSwitchBusy=true;const result=await window.rec.captureSwitch({sourceId:chosen.id,fps:Number(prefs.fps)||30});
-  if(result?.requested){windowCaptureActiveSourceId=chosen.id;window.rec.diagnostic('window-focus-switch-requested',chosen.name);}
+  if(windowCaptureSwitchPendingId&&Date.now()-windowSwitchPendingAt<5000)return;
+  windowCaptureSwitchPendingId=chosen.id;windowSwitchPendingAt=Date.now();windowSwitchBusy=true;
+  const result=await window.rec.captureSwitch({sourceId:chosen.id,fps:Number(prefs.fps)||30});
+  if(result?.requested)window.rec.diagnostic('window-focus-switch-requested',chosen.name);
+  else{windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;}
  }catch(error){window.rec.diagnostic('window-focus-switch-error',error?.message||String(error));}
  finally{windowSwitchBusy=false;}
 }
