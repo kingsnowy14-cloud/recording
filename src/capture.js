@@ -1,0 +1,64 @@
+'use strict';
+let stream = null;
+let peer = null;
+let stopped = true;
+let pendingCandidates = [];
+function signal(payload) { try { window.rec.captureSignal(payload); } catch (_) {} }
+async function stopCapture() {
+  stopped = true;
+  if (peer) { try { peer.close(); } catch (_) {} peer = null; }
+  if (stream) { stream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} }); stream = null; }
+  pendingCandidates = [];
+  signal({ type: 'stopped' });
+}
+async function startCapture(config = {}) {
+  await stopCapture();
+  stopped = false;
+  try {
+    const selected = await window.rec.source(config.sourceId);
+    if (!selected || !selected.id) throw new Error('Aufnahmequelle wurde nicht gefunden.');
+    const fps = Math.max(1, Math.min(30, Number(config.fps) || 30));
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }
+    });
+    const track = stream.getVideoTracks()[0];
+    if (!track) throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');
+    track.addEventListener('ended', () => {
+      if (!stopped) signal({ type: 'error', message: 'Der Bildschirm-Videostream wurde unerwartet beendet.' });
+    }, { once: true });
+    peer = new RTCPeerConnection({ iceServers: [] });
+    peer.onicecandidate = event => { if (event.candidate && !stopped) signal({ type: 'ice', candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate }); };
+    peer.onconnectionstatechange = () => {
+      if (peer && peer.connectionState === 'failed' && !stopped) signal({ type: 'error', message: 'Die Verbindung zum Aufnahmefenster ist fehlgeschlagen.' });
+    };
+    stream.getTracks().forEach(item => peer.addTrack(item, stream));
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    signal({ type: 'offer', sdp: peer.localDescription });
+  } catch (error) {
+    signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' });
+    await stopCapture();
+  }
+}
+window.rec.on('capture:command', message => {
+  if (message?.action === 'start') startCapture(message);
+  else if (message?.action === 'stop') stopCapture();
+});
+window.rec.on('capture:signal', async message => {
+  if (!peer || !message) return;
+  try {
+    if (message.type === 'answer') {
+      await peer.setRemoteDescription(new RTCSessionDescription(message.sdp));
+      const queued = pendingCandidates; pendingCandidates = [];
+      for (const candidate of queued) await peer.addIceCandidate(new RTCIceCandidate(candidate));
+    } else if (message.type === 'ice' && message.candidate) {
+      if (!peer.remoteDescription) pendingCandidates.push(message.candidate);
+      else await peer.addIceCandidate(new RTCIceCandidate(message.candidate));
+    } else if (message.type === 'stop') {
+      await stopCapture();
+    }
+  } catch (error) {
+    signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' });
+  }
+});
