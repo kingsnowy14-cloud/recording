@@ -133,9 +133,12 @@ function createWindow() {
     registerHotkeys();
   });
   win.webContents.on('console-message', (_event, details = {}) => { const entry={level:details.level,message:details.message,line:details.lineNumber,sourceId:details.sourceId}; console.log('RENDERER_CONSOLE',JSON.stringify(entry)); writeDiagnostic('RENDERER',JSON.stringify(entry)); });
+  app.on('child-process-gone', (_event, details = {}) => { const failure={type:details.type||'unknown',reason:details.reason||'unknown',exitCode:details.exitCode??null,serviceName:details.serviceName||null,at:new Date().toISOString()}; writeDiagnostic('CHILD_PROCESS_GONE',JSON.stringify(failure)); });
   win.webContents.on('render-process-gone', (_event, details = {}) => {
     rendererReady = false;
-    console.error('KSR renderer process exited; automatic restart/reload is disabled', { version: app.getVersion(), reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, serviceName: details.serviceName || null });
+    const failure = { version: app.getVersion(), reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, serviceName: details.serviceName || null, at: new Date().toISOString() };
+    console.error('KSR renderer process exited; automatic restart/reload is disabled', failure);
+    writeDiagnostic('RENDER_PROCESS_GONE', JSON.stringify(failure));
   });
   win.loadFile(path.join(__dirname,'index.html'));
   win.on('close', event => { if (isQuitting) return; if (appBehavior.closeToTray) { event.preventDefault(); win.hide(); } else { isQuitting = true; app.quit(); } });
