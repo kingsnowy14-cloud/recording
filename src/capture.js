@@ -14,18 +14,22 @@ async function stopCapture() {
 async function startCapture(config = {}) {
   await stopCapture();
   stopped = false;
+  window.rec.diagnostic('isolated-capture-start', JSON.stringify({ fps: Math.max(1, Math.min(30, Number(config.fps) || 30)) }));
   try {
     const selected = await window.rec.source(config.sourceId);
     if (!selected || !selected.id) throw new Error('Aufnahmequelle wurde nicht gefunden.');
+    window.rec.diagnostic('isolated-source-selected');
     const fps = Math.max(1, Math.min(30, Number(config.fps) || 30));
+    window.rec.diagnostic('isolated-getusermedia-start');
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }
     });
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');
+    window.rec.diagnostic('isolated-stream-ready', JSON.stringify({ settings: track.getSettings?.() }));
     track.addEventListener('ended', () => {
-      if (!stopped) signal({ type: 'error', message: 'Der Bildschirm-Videostream wurde unerwartet beendet.' });
+      if (!stopped) { window.rec.diagnostic('isolated-video-track-ended'); signal({ type: 'error', message: 'Der Bildschirm-Videostream wurde unerwartet beendet.' }); }
     }, { once: true });
     peer = new RTCPeerConnection({ iceServers: [] });
     peer.onicecandidate = event => { if (event.candidate && !stopped) signal({ type: 'ice', candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate }); };
@@ -35,8 +39,10 @@ async function startCapture(config = {}) {
     stream.getTracks().forEach(item => peer.addTrack(item, stream));
     const offer = await peer.createOffer();
     await peer.setLocalDescription(offer);
+    window.rec.diagnostic('isolated-offer-created');
     signal({ type: 'offer', sdp: peer.localDescription });
   } catch (error) {
+    window.rec.diagnostic('isolated-capture-failed', JSON.stringify({ name: error?.name, message: error?.message }));
     signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' });
     await stopCapture();
   }
