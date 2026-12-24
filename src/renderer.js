@@ -174,7 +174,20 @@ async function loadCustomWatermark(){
 }
 loadWatermark().then(loadCustomWatermark);
 $('watermarkRefresh').onclick=()=>loadWatermark(true).then(loadCustomWatermark);
+const KSR_ADMIN_DISCORD_ID='1493110334280564807';
+function updateAdminDiagnostics(user){
+ const row=$('adminDiagnosticsRow');
+ const isAdmin=String(user?.userId||user?.id||'')===KSR_ADMIN_DISCORD_ID;
+ if(row)row.classList.toggle('hidden',!isAdmin);
+}
+$('exportDiagnostics')?.addEventListener('click',async()=>{
+ const button=$('exportDiagnostics');button.disabled=true;
+ try{const result=await window.rec.exportDiagnostics();if(result?.canceled)return;toast('Diagnoseprotokoll gespeichert: '+(result?.name||'Datei'),7000);}
+ catch(error){toast('Protokoll konnte nicht exportiert werden: '+error.message,9000);}
+ finally{button.disabled=false;}
+});
 function setDiscordEligibility(result){
+ updateAdminDiagnostics(result);
  const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile'),button=$('discordConnectBtn');
  discordLinked=(result?.status==='connected'||result?.status==='eligible')&&Number(result.expiresAt)>Date.now();
  if(result?.appToken&&Number(result.appTokenExpiresAt)>Date.now()){communityToken=result.appToken;communityTokenExpiresAt=Number(result.appTokenExpiresAt);localStorage.setItem('ksr-community-token',communityToken);localStorage.setItem('ksr-community-token-expiry',String(communityTokenExpiresAt));}
