@@ -11,6 +11,22 @@ async function stopCapture() {
   pendingCandidates = [];
   signal({ type: 'stopped' });
 }
+async function switchCapture(config = {}) {
+  if (stopped || !peer || !stream) return { switched: false };
+  const selected = await window.rec.source(config.sourceId);
+  if (!selected?.id) throw new Error('Aufnahmefenster wurde nicht gefunden.');
+  const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
+  const nextStream = await navigator.mediaDevices.getUserMedia({ video: { cursor: 'never', mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }, audio: false });
+  const nextTrack = nextStream.getVideoTracks()[0];
+  if (!nextTrack) { nextStream.getTracks().forEach(t => t.stop()); throw new Error('Das aktive Fenster liefert kein Videobild.'); }
+  const sender = peer.getSenders().find(item => item.track?.kind === 'video');
+  if (!sender) { nextStream.getTracks().forEach(t => t.stop()); throw new Error('Videoverbindung nicht gefunden.'); }
+  await sender.replaceTrack(nextTrack);
+  stream.getVideoTracks().forEach(track => { stream.removeTrack(track); try { track.stop(); } catch (_) {} });
+  stream.addTrack(nextTrack);
+  window.rec.diagnostic('isolated-window-switched', JSON.stringify({ fps }));
+  return { switched: true };
+}
 async function startCapture(config = {}) {
   await stopCapture();
   stopped = false;
@@ -47,7 +63,7 @@ async function startCapture(config = {}) {
     await stopCapture();
   }
 }
-window.rec.on('capture:command', message => {
+window.rec.on('capture:command', message => {\n  if (message?.action === 'switch') { switchCapture(message).catch(error => signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' })); return; }
   if (message?.action === 'start') startCapture(message);
   else if (message?.action === 'stop') stopCapture();
 });
