@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 
 // Keep hardware acceleration enabled: desktop video capture uses Chromium's GPU pipeline.
+// Keep the main capture renderer scheduled while recording behind other applications.
 const fs = require('node:fs');\nconst { execFile } = require('node:child_process');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
