@@ -25,6 +25,7 @@ async function switchCapture(config = {}) {
   stream.getVideoTracks().forEach(track => { stream.removeTrack(track); try { track.stop(); } catch (_) {} });
   stream.addTrack(nextTrack);
   window.rec.diagnostic('isolated-window-switched', JSON.stringify({ fps }));
+  signal({ type: 'window-switched', sourceId: config.sourceId });
   return { switched: true };
 }
 async function startCapture(config = {}) {
