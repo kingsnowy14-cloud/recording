@@ -14,16 +14,16 @@ async function stopCapture() {
 async function startCapture(config = {}) {
   await stopCapture();
   stopped = false;
-  window.rec.diagnostic('isolated-capture-start', JSON.stringify({ fps: Math.max(1, Math.min(30, Number(config.fps) || 30)) }));
+  window.rec.diagnostic('isolated-capture-start', JSON.stringify({ fps: Math.max(1, Math.min(60, Number(config.fps) || 30)) }));
   try {
     const selected = await window.rec.source(config.sourceId);
     if (!selected || !selected.id) throw new Error('Aufnahmequelle wurde nicht gefunden.');
     window.rec.diagnostic('isolated-source-selected');
-    const fps = Math.max(1, Math.min(30, Number(config.fps) || 30));
+    const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
     window.rec.diagnostic('isolated-getusermedia-start');
     stream = await navigator.mediaDevices.getUserMedia({
       audio: config.systemAudio ? { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } } : false,
-      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }
+      video: { cursor: 'never', mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }
     });
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');
