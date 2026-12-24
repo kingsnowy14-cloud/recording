@@ -5,7 +5,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 #timer-panel{position:absolute;left:8px;top:8px;display:none;align-items:center;gap:9px;min-width:220px;padding:9px 13px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.78);box-shadow:0 5px 22px #0008}
 #dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff6686;box-shadow:0 0 12px #ff6686}
 #label{font-size:12px;font-weight:850;letter-spacing:1px;color:#8bdfff}
-#timer{font-size:38px;font-weight:850;letter-spacing:1px;line-height:1.15;font-variant-numeric:tabular-nums}
+#timer{font-size:34px;font-weight:850;letter-spacing:1px;line-height:1.15;font-variant-numeric:tabular-nums}
 #timer-panel.counter-hidden #timer{display:none}#timer-panel.counter-hidden{min-width:0}
 #message-panel{position:absolute;right:8px;top:8px;display:none;align-items:center;gap:8px;max-width:min(42%,560px);padding:10px 14px;border:1px solid rgba(40,127,180,.55);border-radius:14px;background:rgba(5,18,38,.82);box-shadow:0 5px 22px #0008}
 #message-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#51d5ff;box-shadow:0 0 12px #51d5ff}
@@ -13,7 +13,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 #timer-panel.paused #dot{background:#ffca66;box-shadow:0 0 12px #ffca66}
 #timer-panel.paused #label{color:#ffd78a}
 </style></head><body>
-<div id="timer-panel"><div id="dot"></div><div><div id="label">● AUFNAHME: AN</div><div id="timer">00:00</div></div></div>
+<div id="timer-panel"><div id="dot"></div><div><div id="label">● AUFNAHME: AN</div><div id="timer">00:00:00</div></div></div>
 <div id="message-panel"><div id="message-dot"></div><div id="message" role="status" aria-live="polite"></div></div>
 <script>
 const timerPanel=document.getElementById('timer-panel'),timer=document.getElementById('timer'),messagePanel=document.getElementById('message-panel'),message=document.getElementById('message'),label=document.getElementById('label');
@@ -23,7 +23,7 @@ window.rec.on('overlay:update',data=>{
  timerPanel.classList.toggle('paused',!!data.paused);
  timerPanel.classList.toggle('counter-hidden',data.counterVisible===false);
  label.textContent=data.language==='de'?(data.paused?'Ⅱ PAUSIERT · AUFNAHME AN':data.replay?'● REPLAY · AN':'● AUFNAHME: '+(data.recording?'AN':'AUS')):(data.paused?'Ⅱ PAUSED · RECORDING ON':data.replay?'● REPLAY · ON':'● RECORDING: '+(data.recording?'ON':'OFF'));
- timer.textContent=data.time||'00:00';
+ timer.textContent=data.time||'00:00:00';
  messagePanel.style.display=data.message?'flex':'none';
  message.textContent=data.message||'';
 });
