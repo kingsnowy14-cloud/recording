@@ -64,7 +64,8 @@ async function startCapture(config = {}) {
     await stopCapture();
   }
 }
-window.rec.on('capture:command', message => {\n  if (message?.action === 'switch') { switchCapture(message).catch(error => signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' })); return; }
+window.rec.on('capture:command', message => {
+  if (message?.action === 'switch') { switchCapture(message).catch(error => signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' })); return; }
   if (message?.action === 'start') startCapture(message);
   else if (message?.action === 'stop') stopCapture();
 });
