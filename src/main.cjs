@@ -110,13 +110,13 @@ function positionOverlayWindow() {
   if (!overlayWin || overlayWin.isDestroyed()) return;
   const area = getOverlayDisplay().bounds;
   const width = Math.max(320, area.width - 24);
-  const height = 112;
+  const height = 176;
   overlayWin.setBounds({ x: Math.round(area.x + 12), y: Math.round(area.y + 12), width, height });
 }
 function createOverlayWindow() {
   const area = getOverlayDisplay().bounds;
   const width = Math.max(320, area.width - 24);
-  const height = 112;
+  const height = 176;
   overlayWin = new BrowserWindow({ width, height, x: area.x + 12, y: area.y + 12, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, focusable: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   screen.on('display-metrics-changed', positionOverlayWindow);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
