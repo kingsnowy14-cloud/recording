@@ -85,7 +85,7 @@ window.rec.on('capture:signal',async message=>{
    const queued=isolatedCaptureCandidates;isolatedCaptureCandidates=[];
    for(const candidate of queued)await peer.addIceCandidate(new RTCIceCandidate(candidate));
    const answer=await peer.createAnswer();await peer.setLocalDescription(answer);
-   window.rec.captureSignal({type:'answer',sdp:peer.localDescription});
+   window.rec.captureSignal({type:'answer',sdp:{type:peer.localDescription.type,sdp:peer.localDescription.sdp}});
   }else if(message.type==='ice'&&message.candidate){
    if(!peer.remoteDescription)isolatedCaptureCandidates.push(message.candidate);
    else await peer.addIceCandidate(new RTCIceCandidate(message.candidate));
