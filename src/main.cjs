@@ -4,7 +4,7 @@ const path = require('node:path');
 
 // Keep hardware acceleration enabled: desktop video capture uses Chromium's GPU pipeline.
 const fs = require('node:fs');
-let win, tray, overlayWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
+let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 let overlayReady = false, lastOverlayState = { visible: false, recording: false, message: '' };
@@ -124,6 +124,23 @@ function createOverlayWindow() {
   overlayWin.on('closed', () => { overlayReady = false; overlayWin = null; });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
 }
+function ensureCaptureWindow() {
+  if (captureWin && !captureWin.isDestroyed() && captureWin.webContents && !captureWin.webContents.isDestroyed()) {
+    if (captureWin.webContents.isLoading()) return new Promise(resolve => captureWin.webContents.once('did-finish-load', resolve));
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    captureWin = new BrowserWindow({ width: 320, height: 240, show: false, backgroundColor: '#000000', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+    captureWin.webContents.once('did-finish-load', resolve);
+    captureWin.webContents.on('render-process-gone', (_event, details = {}) => {
+      const failure = { reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, at: new Date().toISOString() };
+      writeDiagnostic('CAPTURE_RENDERER_GONE', JSON.stringify(failure));
+      send('capture:signal', { type: 'error', message: 'Der separate Aufnahmeprozess ist abgestürzt.' });
+    });
+    captureWin.on('closed', () => { captureWin = null; });
+    captureWin.loadFile(path.join(__dirname, 'capture.html')).catch(reject);
+  });
+}
 function createWindow() {
   win = new BrowserWindow({width:1440,height:960,minWidth:900,minHeight:680,backgroundColor:'#050b18',icon:path.join(__dirname,'../build/ksr-icon.png'),show:false,frame:false,autoHideMenuBar:true,alwaysOnTop:false,skipTaskbar:false,title:'KingSnowy Recording',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false}});
   win.webContents.on('did-finish-load', () => {
@@ -192,6 +209,20 @@ ipcMain.handle('app:language', (_e, language) => { appLanguage = language === 'd
 ipcMain.handle('app:behavior', (_e, next = {}) => { appBehavior = { ...appBehavior, ...next }; try { fs.writeFileSync(path.join(app.getPath('userData'), 'behavior.json'), JSON.stringify(appBehavior, null, 2)); } catch {} registerHotkeys(); if (!appBehavior.desktopOverlay) { overlayWin?.hide(); } return appBehavior; });
 ipcMain.on('overlay:update', (_e, data = {}) => { if (!appBehavior.desktopOverlay && !data.manual) { if(overlayWin?.isVisible())overlayWin.hide(); return; } overlayUpdate(data); if (data.visible) { overlayWin?.setAlwaysOnTop(true,'screen-saver'); if (overlayWin && !overlayWin.isVisible()) overlayWin.showInactive(); } else if (overlayWin?.isVisible() && !data.recording && !data.message) overlayWin.hide(); });
 ipcMain.handle('background:load', async () => null);
+ipcMain.handle('capture:isolated-start', async (_event, config = {}) => {
+  await ensureCaptureWindow();
+  if (!captureWin || captureWin.isDestroyed()) throw new Error('Separater Aufnahmeprozess ist nicht verfügbar.');
+  captureWin.webContents.send('capture:command', { action: 'start', sourceId: config.sourceId, fps: config.fps });
+  return { started: true };
+});
+ipcMain.on('capture:isolated-stop', () => { if (captureWin && !captureWin.isDestroyed()) captureWin.webContents.send('capture:command', { action: 'stop' }); });
+ipcMain.on('capture:signal', (event, payload = {}) => {
+  if (event.sender === captureWin?.webContents) {
+    if (win && !win.isDestroyed()) win.webContents.send('capture:signal', payload);
+  } else if (event.sender === win?.webContents) {
+    if (captureWin && !captureWin.isDestroyed()) captureWin.webContents.send('capture:signal', payload);
+  }
+});
 ipcMain.handle('capture:sources',async(_e,requestedType='all')=>{const types=requestedType==='screen'?['screen']:requestedType==='window'?['window']:['screen','window'];const ss=await desktopCapturer.getSources({types,thumbnailSize:{width:0,height:0},fetchWindowIcons:false});return ss.map(s=>({id:s.id,name:s.name,type:s.id.startsWith('screen:')?'screen':'window'}));});
 ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:1,height:1}});const s=ss.find(x=>x.id===id);if(!s)throw Error(appLanguage==='en'?'Recording source not found.':'Aufnahmequelle nicht gefunden.');selectedCaptureSourceId=s.id;selectedCaptureDisplayId=s.display_id||null;positionOverlayWindow();return{id:s.id,name:s.name,display:screen.getAllDisplays().find(d=>String(d.id)===String(selectedCaptureDisplayId))?.size||screen.getPrimaryDisplay().size};});
 ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow,failures:hotkeyFailures,localOnly:hotkeyLocalOnly,fallbacks:hotkeyFallbacks}));
