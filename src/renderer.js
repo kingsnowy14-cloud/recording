@@ -91,7 +91,7 @@ let out=new MediaStream();if(capture&&mode!=='audio')capture.getVideoTracks().fo
 if(audioInputs.length){audioContext=new AudioContext();await audioContext.resume();const dest=audioContext.createMediaStreamDestination();const master=audioContext.createGain();master.gain.value=prefs.masterMute?0:Number(prefs.masterVolume??100)/100;master.connect(dest);for(const item of audioInputs){const src=audioContext.createMediaStreamSource(item.stream);const gain=audioContext.createGain();gain.gain.value=item.volume;const compressor=audioContext.createDynamicsCompressor();compressor.threshold.value=-22;compressor.knee.value=18;compressor.ratio.value=3;compressor.attack.value=.008;compressor.release.value=.22;src.connect(gain);gain.connect(compressor);compressor.connect(master);}dest.stream.getAudioTracks().forEach(t=>out.addTrack(t));}
 
 if(!out.getVideoTracks().length&&!out.getAudioTracks().length)throw Error('Keine Aufnahmequelle aktiv.');
-if(out.getVideoTracks().length){
+if(out.getVideoTracks().length && watermarkImage){
  const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();
  // Bound the compositor to 1080p so high-resolution displays cannot starve the UI renderer.
  const sourceWidth=video.videoWidth||1920,sourceHeight=video.videoHeight||1080,scale=Math.min(1,1920/sourceWidth,1080/sourceHeight);
