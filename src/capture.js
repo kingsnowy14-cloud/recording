@@ -22,12 +22,12 @@ async function startCapture(config = {}) {
     const fps = Math.max(1, Math.min(30, Number(config.fps) || 30));
     window.rec.diagnostic('isolated-getusermedia-start');
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
+      audio: config.systemAudio ? { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } } : false,
       video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }
     });
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');
-    window.rec.diagnostic('isolated-stream-ready', JSON.stringify({ settings: track.getSettings?.() }));
+    window.rec.diagnostic('isolated-stream-ready', JSON.stringify({ settings: track.getSettings?.(), audioTracks: stream.getAudioTracks().length }));
     track.addEventListener('ended', () => {
       if (!stopped) { window.rec.diagnostic('isolated-video-track-ended'); signal({ type: 'error', message: 'Der Bildschirm-Videostream wurde unerwartet beendet.' }); }
     }, { once: true });
