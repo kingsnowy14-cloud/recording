@@ -87,13 +87,13 @@ function registerHotkeys(next = hotkeys) {
     try {
       if(globalShortcut.register(requested,handler)){hotkeys[name]=requested;continue;}
       const base=requested.split('+').pop();
-      const candidates=['Control+Shift+Alt+','Control+Alt+','Shift+Alt+','Alt+Shift+','Control+Shift+','Alt+','Control+','Shift+'].map(prefix=>prefix+base);
+      const candidates=['Shift+','Control+Shift+','Alt+Shift+','Control+Alt+Shift+','Alt+','Control+','Control+Alt+'].map(prefix=>prefix+base);
       let assigned=null;
       for(const accelerator of [...new Set(candidates)]) {
         if(accelerator===requested)continue;
         try{if(globalShortcut.register(accelerator,handler)){assigned=accelerator;break;}}catch{}
       }
-      if(assigned){hotkeyFallbacks[requested]=assigned;hotkeys[name]=assigned;console.warn('KSR shortcut conflict; using',assigned,'instead of',requested);}
+      if(assigned){hotkeyFallbacks[requested]=assigned;hotkeys[name]=assigned;const pretty=assigned.replace('Control','Strg').replace('Shift','Umschalt').replace('Alt','Alt').replaceAll('+',' + ');const notice='KSR-Hotkey belegt. Benutze '+pretty+' für KSR.';overlayUpdate({message:notice,visible:true,manual:false,hotkeyNotice:true});if(overlayReady&&overlayWin&&!overlayWin.isDestroyed())overlayWin.showInactive();setTimeout(()=>{if(lastOverlayState.hotkeyNotice&&lastOverlayState.message===notice){const stillVisible=!!(lastOverlayState.recording||lastOverlayState.replay||lastOverlayState.manual);overlayUpdate({message:'',visible:stillVisible,hotkeyNotice:false});if(!stillVisible&&overlayWin&&!overlayWin.isDestroyed())overlayWin.hide();}},8000);console.warn('KSR shortcut conflict; using',assigned,'instead of',requested);}
       else{failures.push(requested);hotkeys[name]=requested;console.warn('KSR shortcut unavailable:',requested);}
     }catch(e){failures.push(requested);console.warn('KSR shortcut unavailable:',requested,e.message);}
   }
@@ -120,7 +120,7 @@ function createOverlayWindow() {
   overlayWin.webContents.on('did-finish-load', () => {
     overlayReady = true;
     overlayWin.webContents.send('overlay:update', lastOverlayState);
-    if ((appBehavior.desktopOverlay || lastOverlayState.manual) && lastOverlayState.visible) overlayWin.showInactive();
+    if ((appBehavior.desktopOverlay || lastOverlayState.manual || lastOverlayState.hotkeyNotice) && lastOverlayState.visible) overlayWin.showInactive();
   });
   overlayWin.on('closed', () => { overlayReady = false; overlayWin = null; });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
