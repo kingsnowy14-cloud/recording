@@ -167,10 +167,14 @@ if(gotSingleInstanceLock){app.on('second-instance',()=>{if(!win||win.isDestroyed
 app.on('before-quit',()=>{isQuitting=true;globalShortcut.unregisterAll();});
 const diagnosticLogPath=()=>path.join(app.getPath('userData'),'diagnostics.log');
 function writeDiagnostic(level,message){
- try{fs.appendFileSync(diagnosticLogPath(),`[${new Date().toISOString()}] ${level} ${String(message).slice(0,12000)}\\n`,'utf8');}catch{}
+ try{fs.appendFileSync(diagnosticLogPath(),`[${new Date().toISOString()}] ${level} ${String(message).slice(0,12000)}\n`,'utf8');}catch{}
 }
 process.on('uncaughtException',error=>writeDiagnostic('UNCAUGHT',error?.stack||error));
 process.on('unhandledRejection',error=>writeDiagnostic('UNHANDLED',error?.stack||error));
+ipcMain.on('diagnostic:event',(_event,payload={})=>{
+ const safe={stage:String(payload.stage||'unknown').slice(0,100),detail:String(payload.detail||'').slice(0,4000),at:new Date().toISOString()};
+ writeDiagnostic('CAPTURE',JSON.stringify(safe));
+});
 ipcMain.handle('admin:export-diagnostics',async()=>{
  const log=diagnosticLogPath();
  const result=await dialog.showSaveDialog(win,{title:appLanguage==='en'?'Export diagnostic log':'Diagnoseprotokoll exportieren',defaultPath:`KSR-Diagnose-${new Date().toISOString().replace(/[:.]/g,'-')}.txt`,filters:[{name:'Textdatei',extensions:['txt']}]});
