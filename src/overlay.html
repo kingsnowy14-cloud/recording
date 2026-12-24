@@ -18,7 +18,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 const timerPanel=document.getElementById('timer-panel'),timer=document.getElementById('timer'),messagePanel=document.getElementById('message-panel'),message=document.getElementById('message'),label=document.getElementById('label');
 window.rec.on('overlay:update',data=>{
  if(!data)return;
- timerPanel.style.display=data.visible?'flex':'none';
+ timerPanel.style.display=(data.recording||data.replay||data.manual)?'flex':'none';
  timerPanel.classList.toggle('paused',!!data.paused);
  timerPanel.classList.toggle('counter-hidden',data.counterVisible===false);
  const state=data.recording?(data.language==='de'?'ON':'ON'):(data.language==='de'?'OFF':'OFF');
