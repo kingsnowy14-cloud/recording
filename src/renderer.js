@@ -56,6 +56,7 @@ document.querySelectorAll('.settings-side-btn').forEach(b=>b.addEventListener('c
 function showMainPage(tab,button){
  if(!['home','record','audioRecorder','clips','editor','settings','admin'].includes(tab))return;
  if(tab==='admin'&&currentAdminUserId!==KSR_ADMIN_DISCORD_ID)return;
+ if(tab==='admin'){$('adminPage')?.classList.remove('admin-locked');const status=$('adminAccessStatus');if(status)status.textContent='Administratorzugriff aktiv · Discord-ID bestätigt';}
  $('openCommunity')?.addEventListener('click',()=>window.rec.openExternal('https://ksr-videos.up.railway.app/community/'));
 document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
  for(const name of ['home','record','audioRecorder','clips','editor','settings','admin']){const page=$(name+'Page');if(page)page.classList.toggle('hidden',name!==tab);}
@@ -390,7 +391,7 @@ function updateAdminDiagnostics(user={}){
  let userId=String(user?.userId||user?.id||user?.discordUserId||user?.discordId||user?.discord?.id||user?.user?.id||user?.account?.id||'');
  const token=String(user?.appToken||communityToken||'');
  if(!userId&&token){try{const part=token.split('.')[0];const raw=atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'='));const bytes=Uint8Array.from(raw,char=>char.charCodeAt(0));const payload=JSON.parse(new TextDecoder().decode(bytes));userId=String(payload.id||payload.userId||payload.discordId||payload.sub||'');}catch{}}
- currentAdminUserId=userId;
+ if(userId)currentAdminUserId=userId;else if(token)currentAdminUserId='';
  const isAdmin=currentAdminUserId===KSR_ADMIN_DISCORD_ID;
  $('adminNav')?.classList.toggle('hidden',!isAdmin);
  if(!isAdmin&&document.getElementById('adminPage')&&!$('adminPage').classList.contains('hidden'))showMainPage('home');
