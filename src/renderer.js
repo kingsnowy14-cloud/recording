@@ -755,6 +755,14 @@ window.rec.on('update:status',d=>{const s=$('updateStatus'),detail=$('updateDeta
 $('minimizeBtn').onclick=()=>window.rec.minimize();$('maximizeBtn').onclick=()=>window.rec.toggleMaximize();$('closeBtn').onclick=()=>window.rec.hide();window.rec.on('window:maximized',v=>{$('maximizeBtn').textContent=v?'❐':'□';$('maximizeBtn').title=v?'Wiederherstellen':'Vergrößern';});
 const shot=document.createElement('button');shot.className='secondary';shot.textContent='▧ Screenshot';shot.onclick=screenshot;$('recordBtn').parentElement.prepend(shot);
 
+window.showMainPage=showMainPage;
+window.setMode=setMode;
+window.refreshCapturePreview=refreshCapturePreview;
+window.togglePreview=togglePreview;
+window.togglePause=togglePause;
+window.toggleRecording=toggleRecording;
+window.closeSourcePicker=closeSourcePicker;
+window.toggleSourcePicker=()=>{const menu=$('sourcePickerMenu'),button=$('sourcePickerToggle');const open=menu?.classList.contains('hidden');menu?.classList.toggle('hidden',!open);button?.setAttribute('aria-expanded',String(!!open));if(open)$('sourcePickerSearch')?.focus();};
 loadPrefs();setStatus('Bereit');showMainPage('home');
 window.rec.getVersion().then(v=>{const el=$('appVersion');if(el)el.textContent='v'+v;const home=$('homeVersion');if(home)home.textContent='v'+v;}).catch(()=>{});
 const behaviorDefaults={closeToTray:true,hotkeysWhenHidden:true,desktopOverlay:true};
