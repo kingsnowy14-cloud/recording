@@ -131,37 +131,35 @@ window.rec.on('capture:signal',async message=>{
   }
  }catch(error){isolatedCaptureReject?.(error);window.rec.diagnostic('isolated-capture-signal-error',JSON.stringify({name:error?.name,message:error?.message}));}
 });
-async function getIsolatedDesktopVideoStream(id,fps,withSystemAudio=false){
- closeIsolatedCapture();
- const peer=new RTCPeerConnection({iceServers:[]});isolatedCapturePeer=peer;
- const rate=Math.max(1,Math.min(60,Number(fps)||30));
- const result=new Promise((resolve,reject)=>{
-  isolatedCaptureResolve=resolve;isolatedCaptureReject=reject;
-  const timeout=setTimeout(()=>reject(new Error('Der separate Aufnahmeprozess hat nicht rechtzeitig geantwortet.')),20000);
-  peer.ontrack=event=>{
-   const received=event.streams?.[0]||new MediaStream([event.track]);isolatedCaptureStream=received;
-   clearTimeout(timeout);window.rec.diagnostic('isolated-capture-stream-ready',JSON.stringify({video:received.getVideoTracks().length}));
-   resolve(received);
-  };
-  peer.onicecandidate=event=>{if(event.candidate)window.rec.captureSignal({type:'ice',candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate});};
-  peer.onconnectionstatechange=()=>{if(peer.connectionState==='failed'||peer.connectionState==='closed'){clearTimeout(timeout);reject(new Error('Verbindung zum separaten Aufnahmeprozess verloren.'));}};
- });
- try{await window.rec.captureStart({sourceId:id,fps:rate,systemAudio:withSystemAudio});}
- catch(error){isolatedCaptureReject?.(error);throw error;}
- try{return await result;}catch(error){closeIsolatedCapture();throw error;}
+async function getDesktopVideoStream(id,fps,withSystemAudio=false){
+ const selected=await window.rec.source(id);
+ const rate=Math.max(1,Math.min(30,Number(fps)||30));
+ window.rec.diagnostic('desktop-capture-main-renderer-request',JSON.stringify({mode,rate,systemAudio:!!withSystemAudio}));
+ const videoStream=await navigator.mediaDevices.getUserMedia({video:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:selected.id,maxFrameRate:rate}},audio:false});
+ if(!videoStream.getVideoTracks().length){videoStream.getTracks().forEach(track=>track.stop());throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');}
+ if(withSystemAudio){
+  try{
+   const audioStream=await navigator.mediaDevices.getUserMedia({audio:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:selected.id}},video:false});
+   audioStream.getAudioTracks().forEach(track=>videoStream.addTrack(track));
+   inputStreams.push(audioStream);
+   window.rec.diagnostic('desktop-system-audio-ready',String(audioStream.getAudioTracks().length));
+  }catch(error){window.rec.diagnostic('desktop-system-audio-unavailable',error?.message||String(error));}
+ }
+ window.rec.diagnostic('desktop-capture-main-renderer-ready',JSON.stringify({video:videoStream.getVideoTracks().length,audio:videoStream.getAudioTracks().length,settings:videoStream.getVideoTracks()[0]?.getSettings?.()}));
+ return videoStream;
 }
-async function getDesktopVideoStream(id,fps,withSystemAudio=false){window.rec.diagnostic('desktop-capture-isolated',JSON.stringify({mode,sourceType:mode==='window'?'window':'screen'}));return getIsolatedDesktopVideoStream(id,fps,withSystemAudio);}
 async function makeCapture(reusePreviewStream=null){window.rec.diagnostic('make-capture-start',JSON.stringify({mode,source: $('sourceSelect')?.value,windowSources:windowCaptureSourceIds.length}));let capture=null;const audioInputs=[];if(mode!=='audio'){
  const selectedIds=[mode==='window'?(windowCaptureActiveSourceId||windowCaptureSourceIds[0]||$('sourceSelect').value):$('sourceSelect').value];
  if(!selectedIds.length||!selectedIds[0])throw Error('Bitte mindestens eine Aufnahmequelle wählen.');
  const sourceStreams=[];
  for(let index=0;index<selectedIds.length;index++){const id=selectedIds[index];window.rec.diagnostic('capture-source-opening',JSON.stringify({index,sourceId:id}));const wantSystemAudio=index===0&&mode==='screen'&&$('systemToggle').checked&&!prefs.systemMuted;const sourceStream=index===0&&reusePreviewStream?reusePreviewStream:await getDesktopVideoStream(id,Number(prefs.fps)||30,wantSystemAudio);sourceStreams.push(sourceStream);inputStreams.push(sourceStream);if(wantSystemAudio&&sourceStream.getAudioTracks().length)audioInputs.push({stream:new MediaStream(sourceStream.getAudioTracks()),volume:Number(prefs.systemVolume??100)/100});window.rec.diagnostic('capture-source-opened',JSON.stringify({index,tracks:sourceStream.getTracks().map(t=>({kind:t.kind,state:t.readyState}))}));}
- if(mode==='window'&&sourceStreams.length>1){
-  const videos=sourceStreams.map(sourceStream=>{const video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream(sourceStream.getVideoTracks());video.play().catch(()=>{});return video;});
-  const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;const ctx=canvas.getContext('2d');let active=true;
-  const drawWindows=()=>{if(!active)return;ctx.fillStyle='#080f1b';ctx.fillRect(0,0,canvas.width,canvas.height);const cols=Math.ceil(Math.sqrt(videos.length)),rows=Math.ceil(videos.length/cols),gap=16,cellW=(canvas.width-gap*(cols+1))/cols,cellH=(canvas.height-gap*(rows+1))/rows;videos.forEach((video,index)=>{if(video.readyState<2)return;const col=index%cols,row=Math.floor(index/cols),x=gap+col*(cellW+gap),y=gap+row*(cellH+gap),scale=Math.min(cellW/video.videoWidth,cellH/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,x+(cellW-w)/2,y+(cellH-h)/2,w,h);});requestAnimationFrame(drawWindows);};
-  drawWindows();capture=canvas.captureStream(Number(prefs.fps)||30);capture.__stopComposite=()=>{active=false;videos.forEach(video=>{video.pause();video.srcObject=null;});};inputStreams.push(capture);
- }else capture=sourceStreams[0];
+ if(mode==='window'&&windowCaptureSourceIds.length>1){
+  const video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream(sourceStreams[0].getVideoTracks());await video.play();
+  const canvas=document.createElement('canvas');const firstTrack=sourceStreams[0].getVideoTracks()[0],settings=firstTrack?.getSettings?.()||{};canvas.width=Math.min(1920,settings.width||1920);canvas.height=Math.min(1080,settings.height||1080);const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});let active=true,activeStream=sourceStreams[0],switching=false;
+  const drawWindow=()=>{if(!active)return;if(video.readyState>=2)ctx.drawImage(video,0,0,canvas.width,canvas.height);requestAnimationFrame(drawWindow);};drawWindow();
+  window.__ksrSwitchDirectWindow=async nextId=>{if(switching||!active||!nextId||nextId===windowCaptureActiveSourceId)return;switching=true;let next=null;try{next=await getDesktopVideoStream(nextId,Number(prefs.fps)||30,false);const nextVideo=new MediaStream(next.getVideoTracks());video.srcObject=nextVideo;await video.play();const previous=activeStream;activeStream=next;previous.getTracks().forEach(track=>track.stop());}catch(error){next?.getTracks().forEach(track=>track.stop());throw error;}finally{switching=false;}};
+  capture=canvas.captureStream(Math.max(1,Math.min(30,Number(prefs.fps)||30)));capture.__stopComposite=()=>{active=false;video.pause();video.srcObject=null;activeStream?.getTracks().forEach(track=>track.stop());window.__ksrSwitchDirectWindow=null;};inputStreams.push(capture);
+ }else{window.__ksrSwitchDirectWindow=null;capture=sourceStreams[0];}
  if(mode!=='screen'&&$('systemToggle').checked&&!prefs.systemMuted){let audioSourceId=selectedIds[0];if(mode==='window'){const available=await window.rec.sources();audioSourceId=available.find(s=>s.type==='screen')?.id||audioSourceId;}try{await window.rec.source(audioSourceId);const desktopAudio=await navigator.mediaDevices.getUserMedia({audio:{mandatory:{chromeMediaSource:'desktop',chromeMediaSourceId:audioSourceId}},video:false});inputStreams.push(desktopAudio);if(desktopAudio.getAudioTracks().length)audioInputs.push({stream:desktopAudio,volume:Number(prefs.systemVolume??100)/100});}catch(e){console.warn('Desktop audio capture unavailable',e);}}
 }
 const micEnabled=activeAudioRecorder?$('audioMicToggle').checked:($('micToggle').checked&&prefs.mic!==false);const selectedMic=activeAudioRecorder?$('audioMicDevice').value:$('micSelect').value;if(micEnabled&&(activeAudioRecorder||!prefs.micMuted)){try{const mic=await navigator.mediaDevices.getUserMedia({audio:{deviceId:selectedMic&&selectedMic!=='default'?{exact:selectedMic}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});inputStreams.push(mic);audioInputs.push({stream:mic,volume:activeAudioRecorder?1:(prefs.micMuted?0:Number(prefs.micVolume??100)/100)});}catch(e){if(!audioInputs.length&&mode==='audio')throw Error('Mikrofon konnte nicht geöffnet werden: '+e.message);}}
@@ -197,9 +195,10 @@ async function switchFocusedWindow(){
   if(!chosen||chosen.id===windowCaptureActiveSourceId)return;
   if(windowCaptureSwitchPendingId&&Date.now()-windowSwitchPendingAt<5000)return;
   windowCaptureSwitchPendingId=chosen.id;windowSwitchPendingAt=Date.now();
-  const result=await window.rec.captureSwitch({sourceId:chosen.id,fps:Number(prefs.fps)||30});
-  if(result?.requested)window.rec.diagnostic('window-focus-switch-requested',chosen.name);
-  else{windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;}
+  if(typeof window.__ksrSwitchDirectWindow!=='function')return;
+  await window.__ksrSwitchDirectWindow(chosen.id);
+  windowCaptureActiveSourceId=chosen.id;windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;
+  window.rec.diagnostic('window-focus-switch-confirmed',chosen.name);
  }catch(error){window.rec.diagnostic('window-focus-switch-error',error?.message||String(error));}
  finally{windowSwitchBusy=false;}
 }
