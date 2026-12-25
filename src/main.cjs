@@ -10,7 +10,7 @@ const ffmpegPackagePath = require('ffmpeg-static');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 function saveAdminWatermarkData(dataUrl){
  if(typeof dataUrl!=='string'||!dataUrl)return null;
- const match=dataUrl.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+ const match=dataUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
  if(!match)throw new Error('Das Admin-Wasserzeichen muss PNG, JPG oder WebP sein.');
  const bytes=Buffer.from(match[2],'base64');
  if(!bytes.length||bytes.length>1500000)throw new Error('Das Admin-Wasserzeichen darf höchstens 1,5 MB groß sein.');
