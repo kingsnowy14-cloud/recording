@@ -329,6 +329,7 @@ async function readCachedWatermark(){const db=await openWatermarkCache();return 
 async function cacheWatermark(blob){const db=await openWatermarkCache();return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').put(blob,'central-watermark');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 async function showWatermarkBlob(blob){if(watermarkIsCustom)return;const url=URL.createObjectURL(blob),img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});watermarkImage=img;watermarkIsCustom=false;$('watermarkPreview').src=url;$('watermarkPreview').classList.remove('hidden');const previewMark=$('capturePreviewWatermark');if(previewMark){previewMark.src=url;previewMark.classList.toggle('hidden',!previewOnly);}$('watermarkStatus').textContent='Standard-Wasserzeichen aktiv.';updateWatermarkControls();}
 async function loadWatermark(force=false){try{if(!force){const cached=await readCachedWatermark();if(cached){await showWatermarkBlob(cached);return;}}$('watermarkStatus').textContent='Lade zentrales Wasserzeichen …';const response=await fetch('https://rec-studio-media-api-production.up.railway.app/api/watermark',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const blob=await response.blob();await cacheWatermark(blob);await showWatermarkBlob(blob);}catch(e){if(!watermarkImage){$('watermarkStatus').textContent='Wasserzeichen offline nicht verfügbar – bitte bei Bedarf manuell aktualisieren.';}$('watermarkPreview').classList.toggle('hidden',!watermarkImage);}}
+const KSR_ADMIN_DISCORD_ID='1493110334280564807';
 const watermarkDefaults={opacity:70,size:18,position:'bottom-right'};
 let watermarkIsCustom=false;
 let watermarkSettings={...watermarkDefaults};
@@ -354,7 +355,6 @@ for(const id of ['watermarkOpacity','watermarkSize','watermarkPosition']){const 
 saveWatermarkSettings();updateWatermarkControls();
 loadCustomWatermark().then(loaded=>{if(!loaded)loadWatermark();});
 $('watermarkRefresh').onclick=async()=>{if(await loadCustomWatermark())return;watermarkIsCustom=false;await loadWatermark(true);updateWatermarkControls();};
-const KSR_ADMIN_DISCORD_ID='1493110334280564807';
 $('adminRefreshLogs')?.addEventListener('click',async()=>{
  const button=$('adminRefreshLogs'),view=$('adminLogView');button.disabled=true;
  try{
@@ -632,71 +632,6 @@ $('editorExport').onclick=async()=>{if(!editorFile)return;const btn=$('editorExp
 document.querySelectorAll('.hotkey-row input[id^="hotkey"]').forEach(el=>{el.readOnly=true;el.title='Klicken und danach eine Taste oder eine Kombination mit Strg, Umschalt oder Alt drücken';el.addEventListener('click',()=>{el.dataset.previousKey=el.value;el.readOnly=false;el.value='Tastenkombination drücken …';el.focus();});el.addEventListener('keydown',e=>{e.preventDefault();if(['Shift','Control','Alt','Meta'].includes(e.key))return;const aliases={' ':'Space','ArrowUp':'Up','ArrowDown':'Down','ArrowLeft':'Left','ArrowRight':'Right','Escape':'Esc'};const key=aliases[e.key]||(e.key.length===1?e.key.toUpperCase():e.key);if(!/^(?:[A-Z0-9]|F(?:[1-9]|1[01])|Space|Tab|Enter|Esc|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Up|Down|Left|Right)$/.test(key)){toast('Diese Taste ist nicht verfügbar. F12 ist reserviert.');return;}const modifiers=[];if(e.ctrlKey)modifiers.push('Control');if(e.altKey)modifiers.push('Alt');if(e.shiftKey)modifiers.push('Shift');if(e.metaKey)modifiers.push('Super');el.value=[...modifiers,key].join('+');el.readOnly=true;});el.addEventListener('blur',()=>{if(!el.readOnly){el.value=el.dataset.previousKey||'F8';el.readOnly=true;}});});
 async function toggleRecording(){if(recording){stopCapture();return;}await startCapture();}$('recordBtn').onclick=toggleRecording;$('previewBtn').onclick=togglePreview;$('pauseBtn').onclick=togglePause;$('saveHotkeys').onclick=async()=>{const keys={toggle:$('hotkeyToggle').value.trim(),replay:$('hotkeyReplay').value.trim(),show:$('hotkeyShow').value.trim(),screenshot:$('hotkeyScreenshot').value.trim(),overlay:$('hotkeyOverlay').value.trim()};const behavior={toggle:$('hotkeyToggleMode').value,replay:$('hotkeyReplayMode').value,show:$('hotkeyShowMode').value,screenshot:$('hotkeyScreenshotMode').value,overlay:$('hotkeyOverlayMode').value};try{const saved=await window.rec.setHotkeys({keys,behavior});setActiveHotkeys(saved?.keys||keys);for(const [id,key] of [['hotkeyToggle','toggle'],['hotkeyReplay','replay'],['hotkeyShow','show'],['hotkeyScreenshot','screenshot'],['hotkeyOverlay','overlay']])if(saved?.keys?.[key])$(id).value=saved.keys[key];localHotkeyBehavior=behavior;localFallbackHotkeys=new Set([...(saved?.localOnly||[])]);const fallbackText=Object.entries(saved?.fallbacks||{}).map(([key,combo])=>key+' ist belegt – KSR verwendet '+combo.replace('CommandOrControl','Strg').replace('Control','Strg').replace('Shift','Umschalt').replaceAll('+',' + ')).join('; ');toast([saved?.failures?.length?'Nicht verfügbar: '+saved.failures.join(', '):'',fallbackText,'Hotkeys gespeichert.'].filter(Boolean).join(' '),5000,!!(saved?.failures?.length||fallbackText));}catch(e){toast(e.message);}};
 let localFallbackHotkeys=new Set(),localHotkeyBehavior={},localHoldTimers=new Map();window.rec.getHotkeys().then(saved=>{const keys=saved.keys||{},behavior=saved.behavior||{};localHotkeyBehavior=behavior;setActiveHotkeys(keys);for(const [id,key] of [['hotkeyToggle','toggle'],['hotkeyReplay','replay'],['hotkeyShow','show'],['hotkeyScreenshot','screenshot'],['hotkeyOverlay','overlay']])if(keys[key])$(id).value=keys[key];for(const [id,key] of [['hotkeyToggleMode','toggle'],['hotkeyReplayMode','replay'],['hotkeyShowMode','show'],['hotkeyScreenshotMode','screenshot'],['hotkeyOverlayMode','overlay']])if(behavior[key])$(id).value=behavior[key];localFallbackHotkeys=new Set([...(saved.failures||[]),...(saved.localOnly||[])]);if(Object.keys(saved.fallbacks||{}).length)toast(Object.entries(saved.fallbacks).map(([key,combo])=>key+' ist belegt – KSR nutzt '+combo.replace('CommandOrControl','Strg').replace('Control','Strg').replace('Shift','Umschalt').replaceAll('+',' + ')).join('; '),5000,true);else if(saved.failures?.length)toast('Nicht verfügbar: '+saved.failures.join(', '),5000,true);}).catch(()=>{});
-function openWatermarkCache(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ksr-local-assets',1);req.onupgradeneeded=()=>req.result.createObjectStore('assets');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-async function readCachedWatermark(){const db=await openWatermarkCache();return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readonly'),req=tx.objectStore('assets').get('central-watermark');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
-async function cacheWatermark(blob){const db=await openWatermarkCache();return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').put(blob,'central-watermark');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
-async function showWatermarkBlob(blob){if(watermarkIsCustom)return;const url=URL.createObjectURL(blob),img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});watermarkImage=img;watermarkIsCustom=false;$('watermarkPreview').src=url;$('watermarkPreview').classList.remove('hidden');const previewMark=$('capturePreviewWatermark');if(previewMark){previewMark.src=url;previewMark.classList.toggle('hidden',!previewOnly);}$('watermarkStatus').textContent='Standard-Wasserzeichen aktiv.';updateWatermarkControls();}
-async function loadWatermark(force=false){try{if(!force){const cached=await readCachedWatermark();if(cached){await showWatermarkBlob(cached);return;}}$('watermarkStatus').textContent='Lade zentrales Wasserzeichen …';const response=await fetch('https://rec-studio-media-api-production.up.railway.app/api/watermark',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const blob=await response.blob();await cacheWatermark(blob);await showWatermarkBlob(blob);}catch(e){if(!watermarkImage){$('watermarkStatus').textContent='Wasserzeichen offline nicht verfügbar – bitte bei Bedarf manuell aktualisieren.';}$('watermarkPreview').classList.toggle('hidden',!watermarkImage);}}
-const watermarkDefaults={opacity:70,size:18,position:'bottom-right'};
-let watermarkIsCustom=false;
-let watermarkSettings={...watermarkDefaults};
-try{watermarkSettings={...watermarkDefaults,...JSON.parse(localStorage.getItem('ksr-watermark-settings')||'{}')};}catch{}
-function saveWatermarkSettings(){watermarkSettings={opacity:Number($('watermarkOpacity')?.value??70),size:Number($('watermarkSize')?.value??18),position:$('watermarkPosition')?.value||'bottom-right'};localStorage.setItem('ksr-watermark-settings',JSON.stringify(watermarkSettings));$('watermarkOpacityValue').textContent=watermarkSettings.opacity+' %';$('watermarkSizeValue').textContent=watermarkSettings.size+' %';}
-function watermarkDataForNative(){return watermarkIsCustom?localStorage.getItem('ksr-custom-watermark')||null:null;}
-function watermarkNativeOptions(){return watermarkIsCustom?{...watermarkSettings}:null;}
-function updateWatermarkControls(){const tuning=document.querySelector('.watermark-tuning');if(tuning)tuning.classList.toggle('hidden',!watermarkIsCustom);}
-function applyWatermarkPreviewSettings(){const mark=$('capturePreviewWatermark');if(!mark||!watermarkIsCustom)return;const pos=watermarkSettings.position;mark.style.opacity=String(watermarkSettings.opacity/100);mark.style.width=watermarkSettings.size+'%';mark.style.maxWidth='none';mark.style.maxHeight='none';mark.style.left=pos.endsWith('left')?'3%':'auto';mark.style.right=pos.endsWith('right')?'3%':'auto';mark.style.top=pos.startsWith('top')?'5%':'auto';mark.style.bottom=pos.endsWith('bottom')?'5%':'auto';}
-async function loadCustomWatermark(){
- try{
-  const ownerAdmin=currentAdminUserId===KSR_ADMIN_DISCORD_ID;
-  if(!ownerAdmin&&!customWatermarkAllowed)return false;
-  let saved=localStorage.getItem('ksr-custom-watermark');
-  if(!saved&&ownerAdmin){saved=localStorage.getItem('ksr-admin-watermark');if(saved){localStorage.setItem('ksr-custom-watermark',saved);localStorage.removeItem('ksr-admin-watermark');}}
-  if(!saved)return false;
-  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=saved;});
-  watermarkImage=img;watermarkIsCustom=true;$('watermarkPreview').src=saved;$('watermarkPreview').classList.remove('hidden');const previewMark=$('capturePreviewWatermark');if(previewMark){previewMark.src=saved;previewMark.classList.toggle('hidden',!previewOnly);}
-  $('watermarkStatus').textContent='Eigenes Wasserzeichen aktiv – Standard-Wasserzeichen ersetzt.';updateWatermarkControls();applyWatermarkPreviewSettings();return true;
- }catch(error){console.warn('Custom watermark could not be loaded:',error);return false;}
-}
-for(const id of ['watermarkOpacity','watermarkSize','watermarkPosition']){const el=$(id);if(el){el.value=String(watermarkSettings[id==='watermarkOpacity'?'opacity':id==='watermarkSize'?'size':'position']);el.addEventListener('input',()=>{saveWatermarkSettings();applyWatermarkPreviewSettings();});el.addEventListener('change',()=>{saveWatermarkSettings();applyWatermarkPreviewSettings();});}}
-saveWatermarkSettings();updateWatermarkControls();
-loadCustomWatermark().then(loaded=>{if(!loaded)loadWatermark();});
-$('watermarkRefresh').onclick=async()=>{if(await loadCustomWatermark())return;watermarkIsCustom=false;await loadWatermark(true);updateWatermarkControls();};
-const KSR_ADMIN_DISCORD_ID='1493110334280564807';
-$('adminRefreshLogs')?.addEventListener('click',async()=>{
- const button=$('adminRefreshLogs'),view=$('adminLogView');button.disabled=true;
- try{
-  if(currentAdminUserId!==KSR_ADMIN_DISCORD_ID)throw new Error('Keine Administratorberechtigung.');
-  const result=await window.rec.getAdminDiagnostics(currentAdminUserId);
-  view.textContent=result?.text||'Noch keine Protokolleinträge vorhanden.';
-  $('adminLogUpdated').textContent='Aktualisiert: '+new Date().toLocaleTimeString();
- }catch(error){view.textContent='Protokoll konnte nicht geladen werden: '+error.message;}
- finally{button.disabled=false;}
-});
-$('adminWatermarkFile')?.addEventListener('change',async event=>{
- const file=event.target.files?.[0];if(!file)return;
- if(currentAdminUserId!==KSR_ADMIN_DISCORD_ID){toast('Nur der KSR-Administrator kann dieses Admin-Wasserzeichen ändern.');event.target.value='';return;}
- if(file.size>1500000){toast('Bitte ein Bild mit höchstens 1,5 MB auswählen.');event.target.value='';return;}
- try{
-  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);});
-  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=data;});
-  localStorage.setItem('ksr-admin-watermark',data);watermarkImage=img;
-  $('adminWatermarkPreview').src=data;$('adminWatermarkPreview').classList.remove('hidden');
-  $('watermarkPreview').src=data;$('watermarkPreview').classList.remove('hidden');
-  $('adminWatermarkStatus').textContent='Admin-Wasserzeichen gespeichert und aktiv.';
-  $('watermarkStatus').textContent='Admin-Wasserzeichen lokal aktiv.';
- }catch(error){toast('Wasserzeichen konnte nicht gespeichert werden: '+error.message);}
-});
-$('adminWatermarkReset')?.addEventListener('click',async()=>{
- if(currentAdminUserId!==KSR_ADMIN_DISCORD_ID)return;
- localStorage.removeItem('ksr-admin-watermark');
- $('adminWatermarkPreview').classList.add('hidden');$('adminWatermarkPreview').removeAttribute('src');
- $('adminWatermarkStatus').textContent='Admin-Wasserzeichen entfernt.';
- watermarkImage=null;await loadWatermark(true);if(customWatermarkAllowed)await loadCustomWatermark();
-});
-document.querySelectorAll('.nav[data-tab]').forEach(button=>button.addEventListener('click',()=>{
- if(button.dataset.tab==='admin'&&currentAdminUserId===KSR_ADMIN_DISCORD_ID)$('adminRefreshLogs')?.click();
-}));
 function updateAdminDiagnostics(user={}){
  let userId=String(user?.userId||user?.id||user?.discordUserId||user?.discordId||user?.discord?.id||user?.user?.id||user?.account?.id||'');
  const token=String(user?.appToken||communityToken||'');
@@ -705,7 +640,7 @@ function updateAdminDiagnostics(user={}){
  const isAdmin=currentAdminUserId===KSR_ADMIN_DISCORD_ID;
  $('adminNav')?.classList.toggle('hidden',!isAdmin);
  if(!isAdmin&&document.getElementById('adminPage')&&!$('adminPage').classList.contains('hidden'))showMainPage('home');
- if(isAdmin){loadAdminWatermark();$('adminPage')?.classList.remove('admin-locked');}else $('adminPage')?.classList.add('admin-locked');
+ if(isAdmin){$('adminPage')?.classList.remove('admin-locked');}else $('adminPage')?.classList.add('admin-locked');
 }
 function setDiscordEligibility(result){
  if(result?.appToken&&Number(result.appTokenExpiresAt)>Date.now()){communityToken=result.appToken;communityTokenExpiresAt=Number(result.appTokenExpiresAt);localStorage.setItem('ksr-community-token',communityToken);localStorage.setItem('ksr-community-token-expiry',String(communityTokenExpiresAt));}
