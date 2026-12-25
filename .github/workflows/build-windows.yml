@@ -1,5 +1,5 @@
 name: Build KingSnowy Recording for Windows and macOS
-# Trigger rebuild for KSR 1.1.140 scene dock and FFmpeg preview fixes
+# Trigger rebuild for KSR 1.1.158 corrected page nesting and microphone selection
 on:
   workflow_dispatch:
   push:
