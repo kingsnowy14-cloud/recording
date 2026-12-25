@@ -383,13 +383,14 @@ document.querySelectorAll('.nav[data-tab]').forEach(button=>button.addEventListe
  if(button.dataset.tab==='admin'&&currentAdminUserId===KSR_ADMIN_DISCORD_ID)$('adminRefreshLogs')?.click();
 }));
 function updateAdminDiagnostics(user={}){
- let userId=String(user?.userId||user?.id||user?.discordUserId||user?.discordId||'');
- if(!userId&&communityToken){try{const part=communityToken.split('.')[0];const raw=atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'='));const bytes=Uint8Array.from(raw,char=>char.charCodeAt(0));const payload=JSON.parse(new TextDecoder().decode(bytes));userId=String(payload.id||payload.userId||'');}catch{}}
+ let userId=String(user?.userId||user?.id||user?.discordUserId||user?.discordId||user?.discord?.id||user?.user?.id||user?.account?.id||'');
+ const token=String(user?.appToken||communityToken||'');
+ if(!userId&&token){try{const part=token.split('.')[0];const raw=atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'='));const bytes=Uint8Array.from(raw,char=>char.charCodeAt(0));const payload=JSON.parse(new TextDecoder().decode(bytes));userId=String(payload.id||payload.userId||payload.discordId||payload.sub||'');}catch{}}
  currentAdminUserId=userId;
  const isAdmin=currentAdminUserId===KSR_ADMIN_DISCORD_ID;
  $('adminNav')?.classList.toggle('hidden',!isAdmin);
  if(!isAdmin&&document.getElementById('adminPage')&&!$('adminPage').classList.contains('hidden'))showMainPage('home');
- if(isAdmin)loadAdminWatermark();
+ if(isAdmin){loadAdminWatermark();$('adminPage')?.classList.remove('admin-locked');}else $('adminPage')?.classList.add('admin-locked');
 }
 $('exportDiagnostics')?.addEventListener('click',async()=>{
  const button=$('exportDiagnostics');button.disabled=true;
@@ -398,8 +399,9 @@ $('exportDiagnostics')?.addEventListener('click',async()=>{
  finally{button.disabled=false;}
 });
 function setDiscordEligibility(result){
+ if(result?.appToken&&Number(result.appTokenExpiresAt)>Date.now()){communityToken=result.appToken;communityTokenExpiresAt=Number(result.appTokenExpiresAt);localStorage.setItem('ksr-community-token',communityToken);localStorage.setItem('ksr-community-token-expiry',String(communityTokenExpiresAt));}
  updateAdminDiagnostics(result);
- if(currentAdminUserId===KSR_ADMIN_DISCORD_ID)loadCustomWatermark();
+ if(currentAdminUserId===KSR_ADMIN_DISCORD_ID){loadCustomWatermark();$('adminRefreshLogs')?.click();}
  const status=$('discordLinkStatus'),label=$('customWatermarkLabel'),file=$('customWatermarkFile'),button=$('discordConnectBtn');
  discordLinked=(result?.status==='connected'||result?.status==='eligible')&&Number(result.expiresAt)>Date.now();
  if(result?.appToken&&Number(result.appTokenExpiresAt)>Date.now()){communityToken=result.appToken;communityTokenExpiresAt=Number(result.appTokenExpiresAt);localStorage.setItem('ksr-community-token',communityToken);localStorage.setItem('ksr-community-token-expiry',String(communityTokenExpiresAt));}
@@ -525,6 +527,14 @@ $('checkUpdates').onclick=()=>window.rec.checkUpdates();$('downloadUpdate').oncl
 window.rec.on('update:status',d=>{const s=$('updateStatus'),detail=$('updateDetail'),btn=$('downloadUpdate'),homeBtn=$('homeUpdateBtn');if(!s)return;if(d.status==='checking'){updateReadyToInstall=false;s.textContent='Suche läuft …';btn.classList.add('hidden');detail.textContent='Prüfe, ob eine neuere Version veröffentlicht wurde.';}else if(d.status==='available'){updateReadyToInstall=false;s.textContent='Neue Version verfügbar';detail.textContent='Version '+d.version+' herunterladen.';btn.classList.remove('hidden');btn.textContent='Jetzt aktualisieren';if(homeBtn){homeBtn.classList.remove('hidden');homeBtn.textContent='Neue Version '+d.version+' · Aktualisieren';}}else if(d.status==='progress'){s.textContent='Download '+d.percent+' %';btn.textContent='Download läuft …';}else if(d.status==='downloaded'){updateReadyToInstall=true;s.textContent='Update heruntergeladen';detail.textContent='Installiere das Update und starte KingSnowy Recording neu.';btn.classList.remove('hidden');btn.textContent='Installieren und neu starten';if(homeBtn){homeBtn.classList.remove('hidden');homeBtn.textContent='Update installieren · Neustart';}btn.onclick=()=>window.rec.installUpdate();}else if(d.status==='latest'){s.textContent='App ist aktuell';detail.textContent='Du verwendest Version '+d.version+'.';btn.classList.add('hidden');if(homeBtn)homeBtn.classList.add('hidden');}else if(d.status==='error'){s.textContent='Update-Prüfung fehlgeschlagen';detail.textContent=d.message||'Bitte später erneut versuchen.';}else if(d.status==='dev'){s.textContent='Entwicklerversion';detail.textContent='Updates funktionieren in der installierten App.';}});
 $('minimizeBtn').onclick=()=>window.rec.minimize();$('maximizeBtn').onclick=()=>window.rec.toggleMaximize();$('closeBtn').onclick=()=>window.rec.hide();window.rec.on('window:maximized',v=>{$('maximizeBtn').textContent=v?'❐':'□';$('maximizeBtn').title=v?'Wiederherstellen':'Vergrößern';});
 const shot=document.createElement('button');shot.className='secondary';shot.textContent='▧ Screenshot';shot.onclick=screenshot;$('recordBtn').parentElement.prepend(shot);
+
+/* OBS-style local scene collection presets. */
+function readKsrScenes(){try{return JSON.parse(localStorage.getItem('ksr-scenes')||'[]').filter(item=>item&&typeof item.name==='string');}catch{return[];}}
+function renderKsrScenes(){const select=$('sceneCollection');if(!select)return;const scenes=readKsrScenes(),current=select.value;select.innerHTML='<option value="">Szene auswählen …</option>';scenes.forEach((scene,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=scene.name;select.append(option);});if(scenes[current])select.value=current;}
+$('sceneSave')?.addEventListener('click',()=>{const name=prompt('Name der Szene:');if(!name||!name.trim())return;const scenes=readKsrScenes();const scene={name:name.trim().slice(0,40),mode,sourceId:$('sourceSelect')?.value||'',sourceIds:[...windowCaptureSourceIds],fps:Number(prefs.fps)||30,bitrate:Number(prefs.bitrate)||6500000,replayLength:Number(prefs.replayLength)||30,mic:$('micToggle')?.checked!==false,system:$('systemToggle')?.checked!==false};const existing=scenes.findIndex(item=>item.name.toLocaleLowerCase()===scene.name.toLocaleLowerCase());if(existing>=0)scenes[existing]=scene;else scenes.push(scene);localStorage.setItem('ksr-scenes',JSON.stringify(scenes));renderKsrScenes();$('sceneCollection').value=String(scenes.findIndex(item=>item.name===scene.name));toast('Szene gespeichert: '+scene.name);});
+$('sceneLoad')?.addEventListener('click',async()=>{const scenes=readKsrScenes(),scene=scenes[Number($('sceneCollection')?.value)];if(!scene)return;mode=scene.mode==='window'?'window':'screen';prefs.mode=mode;$('prefMode').value=mode;$('quickMode').value=mode;document.querySelectorAll('.mode').forEach(button=>button.classList.toggle('selected',button.dataset.mode===mode));if(mode==='window')windowCaptureSourceIds=Array.isArray(scene.sourceIds)?scene.sourceIds.slice(0,4):[];prefs.fps=scene.fps;prefs.bitrate=scene.bitrate;prefs.replayLength=scene.replayLength;prefs.mic=scene.mic;prefs.system=scene.system;$('prefFps').value=String(scene.fps);$('prefBitrate').value=String(scene.bitrate);$('prefReplayLength').value=String(scene.replayLength);$('micToggle').checked=scene.mic;$('systemToggle').checked=scene.system;savePrefs();await loadSources();if(mode==='screen'&&scene.sourceId&&Array.from($('sourceSelect').options).some(option=>option.value===scene.sourceId)){$('sourceSelect').value=scene.sourceId;windowCaptureActiveSourceId=scene.sourceId;renderSourcePicker();}if(mode==='window'&&windowCaptureSourceIds.length){Array.from($('sourceSelect').options).forEach(option=>option.selected=windowCaptureSourceIds.includes(option.value));renderSourcePicker();}await refreshCapturePreview();toast('Szene geladen: '+scene.name);});
+$('sceneDelete')?.addEventListener('click',()=>{const select=$('sceneCollection'),scenes=readKsrScenes(),index=Number(select?.value);if(!scenes[index])return;const name=scenes[index].name;scenes.splice(index,1);localStorage.setItem('ksr-scenes',JSON.stringify(scenes));renderKsrScenes();toast('Szene entfernt: '+name);});
+renderKsrScenes();
 loadPrefs();loadSources().catch(e=>console.warn('Aufnahmequellen konnten nicht geladen werden',e));setStatus('Bereit');showMainPage('home');
 window.rec.getVersion().then(v=>{const el=$('appVersion');if(el)el.textContent='v'+v;const home=$('homeVersion');if(home)home.textContent='v'+v;}).catch(()=>{});
 const behaviorDefaults={closeToTray:true,hotkeysWhenHidden:true,desktopOverlay:true};
