@@ -9,6 +9,9 @@ const { execFile, spawn } = require('node:child_process');
 const ffmpegPackagePath = require('ffmpeg-static');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
 let nativeCaptureProcess = null, nativeCaptureOutput = null, nativeCaptureClose = null, nativeCaptureError = '';
+let nativePreviewProcess = null, nativePreviewOutput = null, nativePreviewTimer = null, nativePreviewMtime = 0;
+function stopNativePreviewProcess(){if(nativePreviewTimer){clearInterval(nativePreviewTimer);nativePreviewTimer=null;}if(nativePreviewProcess){try{nativePreviewProcess.kill();}catch{}nativePreviewProcess=null;}if(nativePreviewOutput){try{fs.rmSync(nativePreviewOutput,{force:true});}catch{}nativePreviewOutput=null;}nativePreviewMtime=0;}
+function startNativePreviewFeed(file){if(nativePreviewTimer)clearInterval(nativePreviewTimer);nativePreviewOutput=file;nativePreviewMtime=0;nativePreviewTimer=setInterval(()=>{try{if(!win||win.isDestroyed()||!fs.existsSync(file))return;const stat=fs.statSync(file);if(stat.size<500||stat.mtimeMs===nativePreviewMtime)return;nativePreviewMtime=stat.mtimeMs;const data=fs.readFileSync(file).toString('base64');win.webContents.send('native-capture:preview','data:image/jpeg;base64,'+data);}catch{}},450);}
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 let overlayReady = false, lastOverlayState = { visible: false, recording: false, message: '' };
@@ -288,12 +291,14 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   if (!executable) throw new Error('Die native Aufnahme-Komponente ist nicht installiert.');
   executable = executable.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
   if (!fs.existsSync(executable)) throw new Error('Die native Aufnahme-Komponente fehlt.');
+  stopNativePreviewProcess();
   const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
   const output = path.join(app.getPath('temp'), 'ksr-capture-' + Date.now() + '.mp4');
+  const previewOutput = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'warning', '-f', 'gdigrab', '-framerate', String(fps), '-draw_mouse', '0'];
   if (selected.id.startsWith('screen:')) args.push('-i', 'desktop');
   else args.push('-i', 'title=' + selected.name);
-  args.push('-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output);
+  args.push('-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', '0:v:0', '-vf', 'fps=2,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   nativeCaptureProcess = child;
@@ -317,9 +322,33 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
     nativeCaptureProcess = null; nativeCaptureOutput = null; nativeCaptureClose = null;
     throw new Error('Native Bildschirmaufnahme konnte nicht starten: ' + error.message);
   }
-  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceType: selected.id.startsWith('screen:') ? 'screen' : 'window', fps }));
+  startNativePreviewFeed(previewOutput);
+  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceType: selected.id.startsWith('screen:') ? 'screen' : 'window', fps, preview: true }));
   return { started: true };
 });
+ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
+  if (process.platform !== 'win32') throw new Error('Native Vorschau ist derzeit nur unter Windows verfügbar.');
+  if (nativeCaptureProcess) return { started: true, recording: true };
+  stopNativePreviewProcess();
+  const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
+  const selected = sources.find(item => item.id === config.sourceId);
+  if (!selected) throw new Error('Die ausgewählte Vorschauquelle wurde nicht gefunden.');
+  let executable = ffmpegPackagePath;
+  if (!executable) throw new Error('Die native Vorschau-Komponente ist nicht installiert.');
+  executable = executable.replace(/app\\.asar([\\/])/i, 'app.asar.unpacked$1');
+  if (!fs.existsSync(executable)) throw new Error('Die native Vorschau-Komponente fehlt.');
+  const output = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
+  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'gdigrab', '-framerate', '2', '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name, '-vf', 'fps=2,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', output];
+  const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  nativePreviewProcess = child;
+  child.once('error', error => { writeDiagnostic('NATIVE_PREVIEW_ERROR', error.message); if (nativePreviewProcess === child) nativePreviewProcess = null; });
+  child.once('close', () => { if (nativePreviewProcess === child) nativePreviewProcess = null; });
+  await new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error('Zeitüberschreitung beim Start der Vorschau.')), 6000); child.once('spawn', () => { clearTimeout(timer); resolve(); }); child.once('error', error => { clearTimeout(timer); reject(error); }); });
+  startNativePreviewFeed(output);
+  writeDiagnostic('NATIVE_PREVIEW_STARTED', JSON.stringify({ sourceType: selected.id.startsWith('screen:') ? 'screen' : 'window' }));
+  return { started: true };
+});
+ipcMain.on('native-capture:preview-stop', () => { if (!nativeCaptureProcess) stopNativePreviewProcess(); });
 ipcMain.handle('native-capture:screenshot', async (_event, config = {}) => {
   if (process.platform !== 'win32') throw new Error('Native Screenshots sind derzeit nur unter Windows verfügbar.');
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
@@ -348,10 +377,13 @@ ipcMain.handle('native-capture:screenshot', async (_event, config = {}) => {
 ipcMain.handle('native-capture:stop', async () => {
   const child = nativeCaptureProcess, output = nativeCaptureOutput, close = nativeCaptureClose;
   if (!child || !output) throw new Error('Es läuft keine native Aufnahme.');
+  if(nativePreviewTimer){clearInterval(nativePreviewTimer);nativePreviewTimer=null;}
   try { child.stdin.write('q\n'); } catch {}
   const result = await Promise.race([close, new Promise(resolve => setTimeout(() => resolve({ timeout: true }), 12000))]);
   if (result.timeout) { try { child.kill(); } catch {} await close; }
   nativeCaptureProcess = null; nativeCaptureOutput = null; nativeCaptureClose = null;
+  if(nativePreviewOutput){try{fs.rmSync(nativePreviewOutput,{force:true});}catch{}nativePreviewOutput=null;}
+  nativePreviewMtime=0;
   if (!fs.existsSync(output) || fs.statSync(output).size < 1024) {
     try { fs.rmSync(output, { force: true }); } catch {}
     throw new Error('Die Aufnahme wurde nicht fertiggestellt. ' + nativeCaptureError);
