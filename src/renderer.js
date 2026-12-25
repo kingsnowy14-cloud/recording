@@ -67,7 +67,10 @@ document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.t
  if(tab==='settings')showSettingsPanel(document.querySelector('.settings-side-btn.active')?.dataset.settingsTab||'capture');
  const content=document.querySelector('.content');if(content)content.scrollTop=0;
 }
-document.querySelectorAll('.nav[data-tab]').forEach(b=>b.addEventListener('click',()=>showMainPage(b.dataset.tab,b))); $('goRecordNow')?.addEventListener('click',()=>showMainPage('record')); $('goLibraryNow')?.addEventListener('click',()=>showMainPage('clips'));
+const sidebar=document.querySelector('aside');
+// Route sidebar clicks in capture phase, preventing unrelated bubbling handlers from changing pages.
+sidebar?.addEventListener('click',event=>{const nav=event.target?.closest?.('.nav[data-tab]');if(!nav||!sidebar.contains(nav))return;event.preventDefault();event.stopPropagation();showMainPage(nav.dataset.tab,nav);},true);
+$('goRecordNow')?.addEventListener('click',()=>showMainPage('record')); $('goLibraryNow')?.addEventListener('click',()=>showMainPage('clips'));
 
 function updateSourcePickerSummary(){
  const label=$('sourcePickerLabel'),count=$('sourcePickerCount');
