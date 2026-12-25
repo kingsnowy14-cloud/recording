@@ -374,15 +374,19 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   const output = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
   for (const selected of selectedItems) args.push('-f', 'gdigrab', '-framerate', '10', '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name);
-  let previewMap = '0:v:0';
-  if (selectedItems.length > 1) {
-    const filters = selectedItems.map((_, index) => `[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
-    const layout = selectedItems.map((_, index) => index === 0 ? '0_0' : index === 1 ? 'w0_0' : index === 2 ? '0_h0' : 'w0_h0').join('|');
-    const stackInputs = selectedItems.map((_, index) => `[v${index}]`).join('');
-    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vprev]`);
-    args.push('-filter_complex', filters.join(';'));
-    previewMap = '[vprev]';
-  }
+  const watermarkPath=saveAdminWatermarkData(config.watermarkDataUrl);
+  if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
+  const filters=[];
+  if(selectedItems.length>1){
+   for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
+   const layout=selectedItems.map((_,index)=>index===0?'0_0':index===1?'w0_0':index===2?'0_h0':'w0_h0').join('|');
+   const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
+   filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
+  }else filters.push('[0:v]null[vbase]');
+  if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto[vprev]`);
+  else filters.push('[vbase]null[vprev]');
+  args.push('-filter_complex',filters.join(';'));
+  const previewMap='[vprev]';
   args.push('-map', previewMap, '-vf', 'fps=10,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', output);
   const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   nativePreviewProcess = child;
