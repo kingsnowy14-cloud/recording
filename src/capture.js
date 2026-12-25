@@ -11,6 +11,17 @@ async function stopCapture() {
   pendingCandidates = [];
   signal({ type: 'stopped' });
 }
+async function acquireVideoStream(sourceId, fps) {
+  await window.rec.source(sourceId);
+  const videoStream = await navigator.mediaDevices.getDisplayMedia({
+    video: { cursor: 'never', frameRate: { max: fps } },
+    audio: false
+  });
+  const track = videoStream.getVideoTracks()[0];
+  if (!track) { videoStream.getTracks().forEach(item => item.stop()); throw new Error('Kein Videostream verfügbar.'); }
+  try { await track.applyConstraints({ frameRate: { max: fps } }); } catch (_) {}
+  return videoStream;
+}
 async function switchCapture(config = {}) {
   if (stopped || !peer || !stream) return { switched: false };
   const selected = await window.rec.source(config.sourceId);
