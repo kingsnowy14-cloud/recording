@@ -865,3 +865,15 @@ button:not(:disabled):hover{transform:none}
 .source-picker-footer button{min-height:30px;padding:5px 12px}
 .source-picker-empty{padding:14px;color:#9ba3ab;font-size:12px;text-align:center}
 .native-capture-preview{display:block;width:100%;max-height:460px;object-fit:contain;background:#101214;border:1px solid #465058;border-radius:4px}
+
+
+/* Dedicated admin workspace */
+.admin-panel-card{margin:0 0 18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.admin-panel-card .panel-head{margin-bottom:0}
+.admin-actions,.admin-watermark-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-log-view{width:100%;height:min(48vh,520px);min-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#111416;border:1px solid #3c454b;border-radius:5px;color:#cbd4d9;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.admin-watermark-controls label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#adminWatermarkPreview{max-width:min(100%,360px);max-height:140px;object-fit:contain;object-position:left center;background:#15191c;border:1px solid #414a50;border-radius:5px;padding:10px}
+#adminNav:not(.hidden){color:#9fe0b5}
+#adminNav:not(.hidden).active{background:#29352e;border-left:2px solid #55bd7a}
+#adminPage{padding-bottom:30px}
