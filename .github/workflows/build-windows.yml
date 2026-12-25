@@ -1,5 +1,5 @@
 name: Build KingSnowy Recording for Windows and macOS
-# Trigger rebuild for KSR 1.1.158 corrected page nesting and microphone selection
+# Trigger rebuild for KSR 1.1.159 custom watermark controls
 on:
   workflow_dispatch:
   push:
