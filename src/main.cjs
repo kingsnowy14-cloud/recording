@@ -5,8 +5,10 @@ const path = require('node:path');
 // Keep hardware acceleration enabled: desktop video capture uses Chromium's GPU pipeline.
 // Keep the main capture renderer scheduled while recording behind other applications.
 const fs = require('node:fs');
-const { execFile } = require('node:child_process');
+const { execFile, spawn } = require('node:child_process');
+const ffmpegPackagePath = require('ffmpeg-static');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
+let nativeCaptureProcess = null, nativeCaptureOutput = null, nativeCaptureClose = null, nativeCaptureError = '';
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 let overlayReady = false, lastOverlayState = { visible: false, recording: false, message: '' };
@@ -276,6 +278,68 @@ ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.ge
 ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow,failures:hotkeyFailures,localOnly:hotkeyLocalOnly,fallbacks:hotkeyFallbacks}));
 ipcMain.on('hotkey:local',(_event,action)=>{if(['toggle','replay','show','screenshot','overlay'].includes(action))dispatchHotkey('hotkey-'+action);});
 ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['toggle','replay','show','screenshot','overlay'];const normalized={};for(const name of names){const key=normalizeHotkey(k?.[name]);if(!key)throw Error(appLanguage==='en'?'Use one key or a modifier combination (Ctrl, Shift, Alt) plus one key. F12 is reserved.':'Nutze eine Taste oder eine Kombination aus Strg, Umschalt, Alt und einer Taste. F12 ist reserviert.');normalized[name]=key;}if(new Set(Object.values(normalized)).size!==names.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');hotkeyBehavior={...hotkeyBehavior,...data?.behavior};for(const name of names)if(!['single','double','hold'].includes(hotkeyBehavior[name]))hotkeyBehavior[name]='single';hotkeyPressWindow=Math.max(250,Math.min(1200,Number(data?.pressWindow)||450));const failures=registerHotkeys(normalized);try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,failures,fallbacks:hotkeyFallbacks,localOnly:hotkeyLocalOnly};});
+ipcMain.handle('native-capture:start', async (_event, config = {}) => {
+  if (process.platform !== 'win32') throw new Error('Die native Aufnahme ist derzeit nur unter Windows verfügbar.');
+  if (nativeCaptureProcess) throw new Error('Es läuft bereits eine native Aufnahme.');
+  const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
+  const selected = sources.find(item => item.id === config.sourceId);
+  if (!selected) throw new Error('Die ausgewählte Aufnahmequelle wurde nicht gefunden.');
+  let executable = ffmpegPackagePath;
+  if (!executable) throw new Error('Die native Aufnahme-Komponente ist nicht installiert.');
+  executable = executable.replace(/app\\.asar([\\/])/i, 'app.asar.unpacked$1');
+  if (!fs.existsSync(executable)) throw new Error('Die native Aufnahme-Komponente fehlt.');
+  const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
+  const output = path.join(app.getPath('temp'), 'ksr-capture-' + Date.now() + '.mp4');
+  const args = ['-y', '-hide_banner', '-loglevel', 'warning', '-f', 'gdigrab', '-framerate', String(fps), '-draw_mouse', '0'];
+  if (selected.id.startsWith('screen:')) args.push('-i', 'desktop');
+  else args.push('-i', 'title=' + selected.name);
+  args.push('-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output);
+  nativeCaptureError = '';
+  const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
+  nativeCaptureProcess = child;
+  nativeCaptureOutput = output;
+  nativeCaptureClose = new Promise(resolve => child.once('close', (code, signal) => resolve({ code, signal })));
+  child.stderr.on('data', chunk => { nativeCaptureError = (nativeCaptureError + chunk.toString()).slice(-5000); });
+  child.once('error', error => { nativeCaptureError = error.message; });
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Zeitüberschreitung beim Start der nativen Aufnahme.')), 8000);
+      child.once('spawn', () => { clearTimeout(timer); resolve(); });
+      child.once('error', error => { clearTimeout(timer); reject(error); });
+    });
+    await new Promise(resolve => setTimeout(resolve, 700));
+    if (child.exitCode !== null) {
+      const result = await nativeCaptureClose;
+      throw new Error('FFmpeg wurde beendet (' + result.code + '). ' + nativeCaptureError);
+    }
+  } catch (error) {
+    try { child.kill(); } catch {}
+    nativeCaptureProcess = null; nativeCaptureOutput = null; nativeCaptureClose = null;
+    throw new Error('Native Bildschirmaufnahme konnte nicht starten: ' + error.message);
+  }
+  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceType: selected.id.startsWith('screen:') ? 'screen' : 'window', fps }));
+  return { started: true };
+});
+ipcMain.handle('native-capture:stop', async () => {
+  const child = nativeCaptureProcess, output = nativeCaptureOutput, close = nativeCaptureClose;
+  if (!child || !output) throw new Error('Es läuft keine native Aufnahme.');
+  try { child.stdin.write('q\\n'); } catch {}
+  const result = await Promise.race([close, new Promise(resolve => setTimeout(() => resolve({ timeout: true }), 12000))]);
+  if (result.timeout) { try { child.kill(); } catch {} await close; }
+  nativeCaptureProcess = null; nativeCaptureOutput = null; nativeCaptureClose = null;
+  if (!fs.existsSync(output) || fs.statSync(output).size < 1024) {
+    try { fs.rmSync(output, { force: true }); } catch {}
+    throw new Error('Die Aufnahme wurde nicht fertiggestellt. ' + nativeCaptureError);
+  }
+  const dir = libraryDir('clips');
+  const name = 'KSR-Aufnahme-' + new Date().toISOString().replace(/[:.]/g, '-') + '.mp4';
+  let target = path.join(dir, name);
+  if (fs.existsSync(target)) target = path.join(dir, Date.now() + '-' + name);
+  fs.renameSync(output, target);
+  writeDiagnostic('NATIVE_CAPTURE_SAVED', JSON.stringify({ size: fs.statSync(target).size, exitCode: result.code ?? null }));
+  return { name: path.basename(target), path: target, kind: 'clips', size: fs.statSync(target).size, modified: Date.now() };
+});
+ipcMain.on('native-capture:pause', () => { if (nativeCaptureProcess && !nativeCaptureProcess.killed) { try { nativeCaptureProcess.stdin.write('p'); } catch {} } });
 ipcMain.handle('library:list',()=>['clips','screenshots'].flatMap(kind=>fs.readdirSync(libraryDir(kind),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>{const p=path.join(libraryDir(kind),x.name),st=fs.statSync(p);return{name:x.name,path:p,kind,size:st.size,modified:st.mtimeMs};})).sort((a,b)=>b.modified-a.modified));
 ipcMain.handle('library:save-as',async(_e,{name,bytes,kind})=>{const safe=path.basename(String(name||'Export.bin')).replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g,'_');const ext=path.extname(safe).toLowerCase();const filters=ext==='.png'?[{name:appLanguage==='en'?'PNG image':'PNG-Bild',extensions:['png']}]:ext==='.jpg'||ext==='.jpeg'?[{name:appLanguage==='en'?'JPEG image':'JPEG-Bild',extensions:['jpg','jpeg']}]:[{name:appLanguage==='en'?'Media file':'Medien-Datei',extensions:[ext.replace('.','')||'webm','mp4','mov','mkv']}];const result=await dialog.showSaveDialog(win,{title:appLanguage==='en'?'Save export':'Export speichern',defaultPath:safe,filters});if(result.canceled||!result.filePath)return{canceled:true};fs.writeFileSync(result.filePath,Buffer.from(bytes));return{name:path.basename(result.filePath),path:result.filePath,kind:kind||'clips',size:fs.statSync(result.filePath).size,modified:Date.now()};});
 ipcMain.handle('library:save',(_e,{kind,name,bytes})=>{if(!['clips','screenshots'].includes(kind))throw Error(appLanguage==='en'?'Invalid media type.':'Ungültiger Medientyp.');const safe=path.basename(String(name||'Aufnahme.bin')).replace(/[<>:"/\\|?*\x00-\x1F]/g,'_');const dir=libraryDir(kind);let target=path.join(dir,safe);if(fs.existsSync(target)){const ext=path.extname(safe),stem=path.basename(safe,ext);target=path.join(dir,stem+'-'+Date.now()+ext);}fs.writeFileSync(target,Buffer.from(bytes));return{name:path.basename(target),path:target,kind,size:fs.statSync(target).size,modified:Date.now()};});
