@@ -892,3 +892,19 @@ button:not(:disabled):hover{transform:none}
 #adminPage .admin-panel-card .hint{color:#b4c3b9;font-size:11px;line-height:1.6}
 #adminPage .admin-actions .primary,#adminPage .admin-watermark-controls .secondary{border-color:#4d8c65}
 #adminPage #adminLogUpdated,#adminPage #adminWatermarkStatus{color:#a8cbb5}
+
+/* Strict workspace isolation: never let the capture workspace leak onto other pages. */
+body[data-active-page="home"] .content > .page:not(#homePage),
+body[data-active-page="record"] .content > .page:not(#recordPage),
+body[data-active-page="audioRecorder"] .content > .page:not(#audioRecorderPage),
+body[data-active-page="clips"] .content > .page:not(#clipsPage),
+body[data-active-page="editor"] .content > .page:not(#editorPage),
+body[data-active-page="settings"] .content > .page:not(#settingsPage),
+body[data-active-page="admin"] .content > .page:not(#adminPage){display:none!important}
+body[data-active-page="home"] #homePage,
+body[data-active-page="record"] #recordPage,
+body[data-active-page="audioRecorder"] #audioRecorderPage,
+body[data-active-page="clips"] #clipsPage,
+body[data-active-page="editor"] #editorPage,
+body[data-active-page="settings"] #settingsPage,
+body[data-active-page="admin"] #adminPage{display:block!important}
