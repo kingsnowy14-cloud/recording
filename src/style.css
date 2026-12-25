@@ -877,3 +877,24 @@ button:not(:disabled):hover{transform:none}
 #adminNav:not(.hidden){color:#9fe0b5}
 #adminNav:not(.hidden).active{background:#29352e;border-left:2px solid #55bd7a}
 #adminPage{padding-bottom:30px}
+
+/* OBS-inspired dock refinements and scene collection */
+:root{--ksr-accent:#45c77a;--ksr-line:#343a40;--ksr-panel:#202327;--ksr-bg:#17191c}
+body{background:#151719;color:#e8ebee}
+header{background:#1b1e21;border-bottom-color:#343a40}
+aside{background:#1c1f22;border-right-color:#343a40}
+.nav.active{background:#29352e;box-shadow:inset 3px 0 #45c77a}
+.panel{background:#202327;border:1px solid #394047;border-radius:7px;box-shadow:0 2px 8px #0002}
+.panel-head{padding-bottom:8px;border-bottom:1px solid #343a40}
+.mode{background:#202327;border:1px solid #394047;border-radius:6px}
+.mode.selected{background:#26332b;border-color:#45c77a;box-shadow:inset 0 0 0 1px #45c77a44}
+.mode-icon{color:#65d58d}
+.control-bar{background:#202327;border:1px solid #394047;border-radius:6px}
+.primary{background:#26884c!important;border-color:#3cb66a!important;color:#fff!important}
+.primary:hover{background:#2da258!important}
+.scene-dock{border-top:2px solid #45c77a;padding:14px 16px}
+.scene-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scene-controls select{flex:1;min-width:190px}
+.dock-live{font-size:9px;letter-spacing:1.2px;color:#67d58f;border:1px solid #376449;background:#1d3025;padding:4px 8px;border-radius:3px}
+.admin-locked{display:none!important}
+#adminNav.hidden{display:none!important}
