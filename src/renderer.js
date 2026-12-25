@@ -20,7 +20,8 @@ function setActiveHotkeys(keys){
  activeHotkeyLabels={toggle:keys?.toggle||'F8',replay:keys?.replay||'F9',show:keys?.show||'F10',screenshot:keys?.screenshot||'F7',overlay:keys?.overlay||'F6'};
  refreshHotkeyText();
 }
-new MutationObserver(()=>refreshHotkeyText()).observe(document.body,{subtree:true,childList:true,characterData:true});
+// Avoid rescanning the entire interface on every timer/text update; refresh only when hotkeys change.
+refreshHotkeyText();
 
 let nativeCaptureActive=false,updateReadyToInstall=false,desktopMessage='',desktopMessageUntil=0,audioMeterStream=null,audioMeterContext=null,audioMeterFrame=0,pendingMedia=[],editorFile=null,editorUrl=null,editorRotation=0,editorSegments=[];
 let windowCaptureSourceIds=[],windowCaptureSources=[],windowCaptureActiveSourceId=null,sourcePickerSources=[],windowCaptureSwitchPendingId=null,windowSwitchPendingAt=0,windowSwitchTimer=null,windowSwitchBusy=false,mode='screen',activeAudioRecorder=false,currentCaptureIsAudio=false,stream=null,previewStream=null,previewOnly=false,recorder=null,recording=false,paused=false,watermarkImage=null,discordLinked=false,customWatermarkAllowed=false,captureOverlayText='',captureOverlayUntil=0,chunks=[],buffer=[],bufferBytes=0,startedAt=0,elapsedTimer=null,clipSeconds=30,replayOn=true,currentMime='video/webm',audioContext=null,inputStreams=[],backgroundReplayStream=null,backgroundReplayRecorder=null,backgroundReplayStarting=null,backgroundReplayStartedAt=0,replayCaptureActive=false;
