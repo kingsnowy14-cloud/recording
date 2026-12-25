@@ -1,6 +1,6 @@
 {
   "name": "kingsnowy-recording",
-  "version": "1.1.137",
+  "version": "1.1.138",
   "description": "KingSnowy Recording – Windows screen, audio, instant replay and clip editor",
   "main": "src/main.cjs",
   "author": "KingSnowy",
