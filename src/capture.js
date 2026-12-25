@@ -24,14 +24,11 @@ async function acquireVideoStream(sourceId, fps) {
 }
 async function switchCapture(config = {}) {
   if (stopped || !peer || !stream) return { switched: false };
-  const selected = await window.rec.source(config.sourceId);
-  if (!selected?.id) throw new Error('Aufnahmefenster wurde nicht gefunden.');
   const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
-  const nextStream = await navigator.mediaDevices.getUserMedia({ video: { cursor: 'never', mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }, audio: false });
+  const nextStream = await acquireVideoStream(config.sourceId, fps);
   const nextTrack = nextStream.getVideoTracks()[0];
-  if (!nextTrack) { nextStream.getTracks().forEach(t => t.stop()); throw new Error('Das aktive Fenster liefert kein Videobild.'); }
   const sender = peer.getSenders().find(item => item.track?.kind === 'video');
-  if (!sender) { nextStream.getTracks().forEach(t => t.stop()); throw new Error('Videoverbindung nicht gefunden.'); }
+  if (!nextTrack || !sender) { nextStream.getTracks().forEach(t => t.stop()); throw new Error('Videoverbindung oder Aufnahmefenster nicht verfügbar.'); }
   await sender.replaceTrack(nextTrack);
   stream.getVideoTracks().forEach(track => { stream.removeTrack(track); try { track.stop(); } catch (_) {} });
   stream.addTrack(nextTrack);
@@ -44,15 +41,20 @@ async function startCapture(config = {}) {
   stopped = false;
   window.rec.diagnostic('isolated-capture-start', JSON.stringify({ fps: Math.max(1, Math.min(60, Number(config.fps) || 30)) }));
   try {
-    const selected = await window.rec.source(config.sourceId);
-    if (!selected || !selected.id) throw new Error('Aufnahmequelle wurde nicht gefunden.');
+    await window.rec.source(config.sourceId);
     window.rec.diagnostic('isolated-source-selected');
     const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
-    window.rec.diagnostic('isolated-getusermedia-start');
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: config.systemAudio ? { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } } : false,
-      video: { cursor: 'never', mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id, maxFrameRate: fps } }
-    });
+    window.rec.diagnostic('isolated-getdisplaymedia-start');
+    stream = await acquireVideoStream(config.sourceId, fps);
+    if (config.systemAudio) {
+      try {
+        const selected = await window.rec.source(config.sourceId);
+        const audioStream = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selected.id } }, video: false });
+        audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
+      } catch (audioError) {
+        window.rec.diagnostic('isolated-system-audio-unavailable', audioError?.message || String(audioError));
+      }
+    }
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');
     window.rec.diagnostic('isolated-stream-ready', JSON.stringify({ settings: track.getSettings?.(), audioTracks: stream.getAudioTracks().length }));
