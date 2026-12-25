@@ -12,14 +12,24 @@ async function stopCapture() {
   signal({ type: 'stopped' });
 }
 async function acquireVideoStream(sourceId, fps) {
-  await window.rec.source(sourceId);
-  const videoStream = await navigator.mediaDevices.getDisplayMedia({
-    video: { cursor: 'never', frameRate: { max: fps } },
+  const selected = await window.rec.source(sourceId);
+  window.rec.diagnostic('isolated-legacy-capture-request', JSON.stringify({ fps: Math.min(fps, 30) }));
+  const videoStream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      mandatory: {
+        chromeMediaSource: 'desktop',
+        chromeMediaSourceId: selected.id,
+        maxFrameRate: Math.min(fps, 30)
+      }
+    },
     audio: false
   });
   const track = videoStream.getVideoTracks()[0];
-  if (!track) { videoStream.getTracks().forEach(item => item.stop()); throw new Error('Kein Videostream verfügbar.'); }
-  try { await track.applyConstraints({ frameRate: { max: fps } }); } catch (_) {}
+  if (!track) {
+    videoStream.getTracks().forEach(item => item.stop());
+    throw new Error('Windows hat keinen Bildschirm-Videostream bereitgestellt.');
+  }
+  try { await track.applyConstraints({ frameRate: { max: Math.min(fps, 30) } }); } catch (_) {}
   return videoStream;
 }
 async function switchCapture(config = {}) {
