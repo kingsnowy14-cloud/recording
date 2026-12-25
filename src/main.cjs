@@ -236,7 +236,7 @@ ipcMain.handle('admin:get-diagnostics',async(_event,userId)=>{
  if(String(userId||'')!==KSR_ADMIN_DISCORD_ID)throw new Error('Keine Administratorberechtigung.');
  const log=diagnosticLogPath();
  const body=fs.existsSync(log)?fs.readFileSync(log,'utf8'):'Noch keine Diagnoseereignisse aufgezeichnet.';
- return {text:[`KSR Diagnoseprotokoll · Version ${app.getVersion()}`,`Plattform: ${process.platform} ${process.arch}`,`Aktualisiert: ${new Date().toLocaleString()}`,'',body].join('\\n')};
+ return {text:[`KSR Diagnoseprotokoll · Version ${app.getVersion()}`,`Plattform: ${process.platform} ${process.arch}`,`Aktualisiert: ${new Date().toLocaleString()}`,'',body].join('\n')};
 });
 ipcMain.handle('admin:export-diagnostics',async()=>{
  const log=diagnosticLogPath();
