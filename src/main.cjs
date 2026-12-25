@@ -347,7 +347,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   if (selectedItems.length > 4) throw new Error('Bitte wähle höchstens vier Fenster gleichzeitig aus.');
   let executable = ffmpegPackagePath;
   if (!executable) throw new Error('Die native Vorschau-Komponente ist nicht installiert.');
-  executable = executable.replace(/app\\.asar([\\/])/i, 'app.asar.unpacked$1');
+  executable = executable.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
   if (!fs.existsSync(executable)) throw new Error('Die native Vorschau-Komponente fehlt.');
   const output = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
