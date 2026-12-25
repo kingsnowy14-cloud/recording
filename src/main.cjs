@@ -8,6 +8,17 @@ const fs = require('node:fs');
 const { execFile, spawn } = require('node:child_process');
 const ffmpegPackagePath = require('ffmpeg-static');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
+function saveAdminWatermarkData(dataUrl){
+ if(typeof dataUrl!=='string'||!dataUrl)return null;
+ const match=dataUrl.match(/^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+ if(!match)throw new Error('Das Admin-Wasserzeichen muss PNG, JPG oder WebP sein.');
+ const bytes=Buffer.from(match[2],'base64');
+ if(!bytes.length||bytes.length>1500000)throw new Error('Das Admin-Wasserzeichen darf höchstens 1,5 MB groß sein.');
+ const extension=match[1]==='jpeg'?'jpg':match[1];
+ const file=path.join(app.getPath('userData'),'admin-watermark.'+extension);
+ fs.writeFileSync(file,bytes);
+ return file;
+}
 let nativeCaptureProcess = null, nativeCaptureOutput = null, nativeCaptureClose = null, nativeCaptureError = '';
 let nativePreviewProcess = null, nativePreviewOutput = null, nativePreviewTimer = null, nativePreviewMtime = 0;
 function stopNativePreviewProcess(){if(nativePreviewTimer){clearInterval(nativePreviewTimer);nativePreviewTimer=null;}if(nativePreviewProcess){try{nativePreviewProcess.kill();}catch{}nativePreviewProcess=null;}if(nativePreviewOutput){try{fs.rmSync(nativePreviewOutput,{force:true});}catch{}nativePreviewOutput=null;}nativePreviewMtime=0;}
@@ -306,15 +317,19 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   const previewOutput = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'warning'];
   for (const selected of selectedItems) args.push('-f', 'gdigrab', '-framerate', String(fps), '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name);
-  let recordMap = '0:v:0', previewMap = '0:v:0';
-  if (selectedItems.length > 1) {
-    const filters = selectedItems.map((_, index) => `[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
-    const layout = selectedItems.map((_, index) => index === 0 ? '0_0' : index === 1 ? 'w0_0' : index === 2 ? '0_h0' : 'w0_h0').join('|');
-    const stackInputs = selectedItems.map((_, index) => `[v${index}]`).join('');
-    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase];[vbase]split=2[vrec][vprev]`);
-    args.push('-filter_complex', filters.join(';'));
-    recordMap = '[vrec]'; previewMap = '[vprev]';
-  }
+  const watermarkPath=saveAdminWatermarkData(config.watermarkDataUrl);
+  if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
+  const filters=[];
+  if(selectedItems.length>1){
+   for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
+   const layout=selectedItems.map((_,index)=>index===0?'0_0':index===1?'w0_0':index===2?'0_h0':'w0_h0').join('|');
+   const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
+   filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
+  }else filters.push('[0:v]null[vbase]');
+  if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto,split=2[vrec][vprev]`);
+  else filters.push('[vbase]split=2[vrec][vprev]');
+  args.push('-filter_complex',filters.join(';'));
+  const recordMap='[vrec]',previewMap='[vprev]';
   args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-vf', 'fps=10,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
