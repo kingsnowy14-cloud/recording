@@ -92,7 +92,8 @@ function renderSourcePicker(items=sourcePickerSources){
   row.append(input,icon,copy);list.append(row);
   input.addEventListener('change',async()=>{
    if(mode==='window'){
-    let ids=Array.from(list.querySelectorAll('input:checked')).map(item=>item.value);
+    const visibleIds=new Set(Array.from(list.querySelectorAll('input')).map(item=>item.value));
+    let ids=windowCaptureSourceIds.filter(id=>!visibleIds.has(id)).concat(Array.from(list.querySelectorAll('input:checked')).map(item=>item.value));
     if(ids.length>4){input.checked=false;toast('Du kannst höchstens vier Fenster gleichzeitig auswählen.');return;}
     windowCaptureSourceIds=ids;windowCaptureActiveSourceId=ids[0]||null;
     try{localStorage.setItem('ksr-window-source-ids',JSON.stringify(ids));}catch{}
@@ -132,7 +133,7 @@ async function loadSources(){
    if(!selected.length&&previous&&filtered.some(item=>item.id===previous))selected.push(previous);
    if(!selected.length)selected.push(filtered[0].id);
    for(const source of filtered){const option=document.createElement('option');option.value=source.id;option.textContent=source.name;option.selected=selected.includes(source.id);sel.append(option);}
-   windowCaptureSources=filtered;windowCaptureSourceIds=selected;windowCaptureActiveSourceId=selected[0]||null;sel.value=selected[0]||'';
+   windowCaptureSources=filtered;windowCaptureSourceIds=selected;windowCaptureActiveSourceId=selected[0]||null;sel.value=selected[0]||'';Array.from(sel.options).forEach(option=>option.selected=selected.includes(option.value));
    try{localStorage.setItem('ksr-window-source-ids',JSON.stringify(selected));}catch{}
    $('sourceHint').textContent='Wähle bis zu vier Fenster aus. KSR nimmt sie gleichzeitig auf und zeigt sie gemeinsam in der Vorschau.';
   }else{
