@@ -320,6 +320,31 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceType: selected.id.startsWith('screen:') ? 'screen' : 'window', fps }));
   return { started: true };
 });
+ipcMain.handle('native-capture:screenshot', async (_event, config = {}) => {
+  if (process.platform !== 'win32') throw new Error('Native Screenshots sind derzeit nur unter Windows verfügbar.');
+  const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
+  const selected = sources.find(item => item.id === config.sourceId);
+  if (!selected) throw new Error('Die ausgewählte Aufnahmequelle wurde nicht gefunden.');
+  let executable = ffmpegPackagePath;
+  if (!executable) throw new Error('Die native Aufnahme-Komponente ist nicht installiert.');
+  executable = executable.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
+  const output = path.join(app.getPath('temp'), 'ksr-shot-' + Date.now() + '.png');
+  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'gdigrab', '-framerate', '1', '-draw_mouse', '0'];
+  args.push('-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name, '-frames:v', '1', output);
+  await new Promise((resolve, reject) => {
+    const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    let errorText = '';
+    child.stderr.on('data', chunk => { errorText = (errorText + chunk.toString()).slice(-3000); });
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve() : reject(new Error(errorText || 'Screenshot fehlgeschlagen (FFmpeg ' + code + ').')));
+  });
+  if (!fs.existsSync(output) || fs.statSync(output).size < 100) throw new Error('Screenshot wurde nicht erstellt.');
+  const dir = libraryDir('screenshots');
+  const name = 'KSR-Screenshot-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
+  const target = path.join(dir, name);
+  fs.renameSync(output, target);
+  return { name, path: target, kind: 'screenshots', size: fs.statSync(target).size, modified: Date.now() };
+});
 ipcMain.handle('native-capture:stop', async () => {
   const child = nativeCaptureProcess, output = nativeCaptureOutput, close = nativeCaptureClose;
   if (!child || !output) throw new Error('Es läuft keine native Aufnahme.');
