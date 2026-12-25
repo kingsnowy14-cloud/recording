@@ -324,9 +324,9 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
   const requestedIds = Array.isArray(config.sourceIds) ? [...new Set(config.sourceIds.map(String))].slice(0, 4) : [String(config.sourceId || '')];
   const requestedItems = requestedIds.map(id => sources.find(item => item.id === id)).filter(Boolean);
-  // A monitor mode selection is always exactly one display. Multi-source composition
-  // is reserved for explicitly selected application windows.
-  const selectedItems = requestedItems[0]?.id.startsWith('screen:') ? requestedItems.slice(0, 1) : requestedItems;
+  // Capture exactly one selected source at a time; never compose multiple windows
+  // into one simultaneous recording.
+  const selectedItems = requestedItems.slice(0, 1);
   if (!selectedItems.length) throw new Error('Die ausgewählte Aufnahmequelle wurde nicht gefunden.');
   if (selectedItems.length > 4) throw new Error('Bitte wähle höchstens vier Fenster gleichzeitig aus.');
   let executable = ffmpegPackagePath;
@@ -389,7 +389,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   stopNativePreviewProcess();
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
   const requestedIds = Array.isArray(config.sourceIds) ? [...new Set(config.sourceIds.map(String))].slice(0, 4) : [String(config.sourceId || '')];
-  const selectedItems = requestedIds.map(id => sources.find(item => item.id === id)).filter(Boolean);
+  const selectedItems = requestedIds.map(id => sources.find(item => item.id === id)).filter(Boolean).slice(0, 1);
   if (!selectedItems.length) throw new Error('Die ausgewählte Vorschauquelle wurde nicht gefunden.');
   if (selectedItems.length > 4) throw new Error('Bitte wähle höchstens vier Fenster gleichzeitig aus.');
   let executable = ffmpegPackagePath;
