@@ -459,7 +459,7 @@ function runDiscordHumanCheck(){
  });
 }
 try{const cached=JSON.parse(localStorage.getItem('ksr-discord-eligibility')||'null');if(cached)setDiscordEligibility(cached);}catch{}
-updateAdminDiagnostics({});
+updateAdminDiagnostics(communityToken ? {appToken:communityToken} : {});
 $('discordConnectBtn').addEventListener('click',async()=>{
  const button=$('discordConnectBtn'),status=$('discordLinkStatus');button.disabled=true;status.textContent=window.KSRI18n?.language==='en'?'Connecting Discord …':'Verbinde Discord …';
  try{
