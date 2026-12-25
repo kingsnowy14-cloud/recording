@@ -231,6 +231,13 @@ ipcMain.on('diagnostic:event',(_event,payload={})=>{
  const safe={stage:String(payload.stage||'unknown').slice(0,100),detail:String(payload.detail||'').slice(0,4000),at:new Date().toISOString()};
  writeDiagnostic('CAPTURE',JSON.stringify(safe));
 });
+const KSR_ADMIN_DISCORD_ID='1493110334280564807';
+ipcMain.handle('admin:get-diagnostics',async(_event,userId)=>{
+ if(String(userId||'')!==KSR_ADMIN_DISCORD_ID)throw new Error('Keine Administratorberechtigung.');
+ const log=diagnosticLogPath();
+ const body=fs.existsSync(log)?fs.readFileSync(log,'utf8'):'Noch keine Diagnoseereignisse aufgezeichnet.';
+ return {text:[`KSR Diagnoseprotokoll · Version ${app.getVersion()}`,`Plattform: ${process.platform} ${process.arch}`,`Aktualisiert: ${new Date().toLocaleString()}`,'',body].join('\\n')};
+});
 ipcMain.handle('admin:export-diagnostics',async()=>{
  const log=diagnosticLogPath();
  const result=await dialog.showSaveDialog(win,{title:appLanguage==='en'?'Export diagnostic log':'Diagnoseprotokoll exportieren',defaultPath:`KSR-Diagnose-${new Date().toISOString().replace(/[:.]/g,'-')}.txt`,filters:[{name:'Textdatei',extensions:['txt']}]});
