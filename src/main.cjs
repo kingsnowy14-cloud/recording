@@ -333,7 +333,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   filters.push('[vprevbase]scale=960:-1[vprev]');
   args.push('-filter_complex',filters.join(';'));
   const recordMap='[vrec]',previewMap='[vprev]';
-  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-crf', qualityCrf, '-maxrate', String(targetBitrate), '-bufsize', String(targetBitrate * 2), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '7', '-r', '10', '-f', 'image2', '-update', '1', previewOutput);
+  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-threads', '0', '-crf', qualityCrf, '-maxrate', String(targetBitrate), '-bufsize', String(targetBitrate * 2), '-pix_fmt', 'yuv420p', '-r', String(fps), '-fps_mode', 'cfr', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '8', '-r', '5', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   nativeCaptureProcess = child;
@@ -358,7 +358,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
     throw new Error('Native Bildschirmaufnahme konnte nicht starten: ' + error.message);
   }
   startNativePreviewFeed(previewOutput);
-  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceCount: selectedItems.length, sourceTypes: selectedItems.map(item => item.id.startsWith('screen:') ? 'screen' : 'window'), fps, targetBitrate, qualityCrf, preview: true }));
+  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceCount: selectedItems.length, sourceTypes: selectedItems.map(item => item.id.startsWith('screen:') ? 'screen' : 'window'), fps, targetBitrate, qualityCrf, preview: true, outputFps: fps, encoderPreset: 'ultrafast', previewFps: 5 }));
   return { started: true };
 });
 ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
