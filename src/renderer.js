@@ -59,8 +59,9 @@ function showMainPage(tab,button){
  if(tab==='admin'){$('adminPage')?.classList.remove('admin-locked');const status=$('adminAccessStatus');if(status)status.textContent='Administratorzugriff aktiv · Discord-ID bestätigt';}
  document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
  const pageTabs=['home','record','audioRecorder','clips','editor','settings','admin'];
- document.querySelectorAll('.content .page').forEach(page=>{const active=page.id===tab+'Page';page.classList.toggle('hidden',!active);page.hidden=!active;page.style.display=active?'block':'none';page.setAttribute('aria-hidden',String(!active));});
- for(const name of pageTabs){const page=$(name+'Page');if(page){const active=name===tab;page.classList.toggle('hidden',!active);page.hidden=!active;page.style.display=active?'block':'none';}}
+ document.body.dataset.activePage=tab;
+ document.querySelectorAll('.content .page').forEach(page=>{const active=page.id===tab+'Page';page.classList.toggle('hidden',!active);page.hidden=!active;page.style.setProperty('display',active?'block':'none','important');page.setAttribute('aria-hidden',String(!active));});
+ for(const name of pageTabs){const page=$(name+'Page');if(page){const active=name===tab;page.classList.toggle('hidden',!active);page.hidden=!active;page.style.setProperty('display',active?'block':'none','important');}}
  const side=$('settingsSideNav');if(side)side.classList.toggle('hidden',tab!=='settings');
  activeAudioRecorder=tab==='audioRecorder';
  if(activeAudioRecorder){mode='audio';$('audioMicDevice').value=prefs.micDevice||'default';if(!recording)startAudioMeter();}
