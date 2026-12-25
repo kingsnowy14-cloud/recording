@@ -286,7 +286,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   if (!selected) throw new Error('Die ausgewählte Aufnahmequelle wurde nicht gefunden.');
   let executable = ffmpegPackagePath;
   if (!executable) throw new Error('Die native Aufnahme-Komponente ist nicht installiert.');
-  executable = executable.replace(/app\\.asar([\\/])/i, 'app.asar.unpacked$1');
+  executable = executable.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
   if (!fs.existsSync(executable)) throw new Error('Die native Aufnahme-Komponente fehlt.');
   const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
   const output = path.join(app.getPath('temp'), 'ksr-capture-' + Date.now() + '.mp4');
@@ -323,7 +323,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
 ipcMain.handle('native-capture:stop', async () => {
   const child = nativeCaptureProcess, output = nativeCaptureOutput, close = nativeCaptureClose;
   if (!child || !output) throw new Error('Es läuft keine native Aufnahme.');
-  try { child.stdin.write('q\\n'); } catch {}
+  try { child.stdin.write('q\n'); } catch {}
   const result = await Promise.race([close, new Promise(resolve => setTimeout(() => resolve({ timeout: true }), 12000))]);
   if (result.timeout) { try { child.kill(); } catch {} await close; }
   nativeCaptureProcess = null; nativeCaptureOutput = null; nativeCaptureClose = null;
