@@ -1,5 +1,5 @@
 name: Build KingSnowy Recording for Windows and macOS
-# Trigger rebuild for KSR 1.1.159 custom watermark controls
+# Trigger rebuild for KSR 1.1.160 single replaceable watermarkntrols
 on:
   workflow_dispatch:
   push:
