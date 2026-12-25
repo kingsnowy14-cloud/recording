@@ -382,8 +382,10 @@ $('adminWatermarkReset')?.addEventListener('click',async()=>{
 document.querySelectorAll('.nav[data-tab]').forEach(button=>button.addEventListener('click',()=>{
  if(button.dataset.tab==='admin'&&currentAdminUserId===KSR_ADMIN_DISCORD_ID)$('adminRefreshLogs')?.click();
 }));
-function updateAdminDiagnostics(user){
- currentAdminUserId=String(user?.userId||user?.id||'');
+function updateAdminDiagnostics(user={}){
+ let userId=String(user?.userId||user?.id||user?.discordUserId||user?.discordId||'');
+ if(!userId&&communityToken){try{const part=communityToken.split('.')[0];const raw=atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'='));const bytes=Uint8Array.from(raw,char=>char.charCodeAt(0));const payload=JSON.parse(new TextDecoder().decode(bytes));userId=String(payload.id||payload.userId||'');}catch{}}
+ currentAdminUserId=userId;
  const isAdmin=currentAdminUserId===KSR_ADMIN_DISCORD_ID;
  $('adminNav')?.classList.toggle('hidden',!isAdmin);
  if(!isAdmin&&document.getElementById('adminPage')&&!$('adminPage').classList.contains('hidden'))showMainPage('home');
@@ -455,6 +457,7 @@ function runDiscordHumanCheck(){
  });
 }
 try{const cached=JSON.parse(localStorage.getItem('ksr-discord-eligibility')||'null');if(cached)setDiscordEligibility(cached);}catch{}
+updateAdminDiagnostics({});
 $('discordConnectBtn').addEventListener('click',async()=>{
  const button=$('discordConnectBtn'),status=$('discordLinkStatus');button.disabled=true;status.textContent=window.KSRI18n?.language==='en'?'Connecting Discord …':'Verbinde Discord …';
  try{
