@@ -302,11 +302,20 @@ ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['
 function nativeGdigrabInputArgs(selected, fps) {
   const base = ['-f', 'gdigrab', '-framerate', String(fps), '-draw_mouse', '0'];
   if (!selected.id.startsWith('screen:')) return [...base, '-i', 'title=' + selected.name];
-  const display = screen.getAllDisplays().find(item => String(item.id) === String(selected.display_id));
+  const displays = screen.getAllDisplays();
+  const display = displays.find(item => String(item.id) === String(selected.display_id));
   if (!display) throw new Error('Der ausgewählte Bildschirm wurde nicht gefunden. Bitte Quelle neu auswählen.');
+  // gdigrab offsets are relative to the virtual desktop's top-left corner,
+  // while Electron reports display positions relative to the primary display.
+  const physicalLeft = displays.map(item => Math.round(item.bounds.x * (Number(item.scaleFactor) || 1)));
+  const physicalTop = displays.map(item => Math.round(item.bounds.y * (Number(item.scaleFactor) || 1)));
+  const virtualLeft = Math.min(0, ...physicalLeft);
+  const virtualTop = Math.min(0, ...physicalTop);
   const scale = Number(display.scaleFactor) || 1;
-  const x = Math.round(display.bounds.x * scale), y = Math.round(display.bounds.y * scale);
+  const x = Math.round(display.bounds.x * scale) - virtualLeft;
+  const y = Math.round(display.bounds.y * scale) - virtualTop;
   const width = Math.round(display.bounds.width * scale), height = Math.round(display.bounds.height * scale);
+  writeDiagnostic('NATIVE_SCREEN_REGION', JSON.stringify({ sourceId: selected.id, displayId: selected.display_id, x, y, width, height, virtualLeft, virtualTop, bounds: display.bounds, scale }));
   return [...base, '-offset_x', String(x), '-offset_y', String(y), '-video_size', width + 'x' + height, '-i', 'desktop'];
 }
 ipcMain.handle('native-capture:start', async (_event, config = {}) => {
@@ -314,7 +323,10 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   if (nativeCaptureProcess) throw new Error('Es läuft bereits eine native Aufnahme.');
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1, height: 1 }, fetchWindowIcons: false });
   const requestedIds = Array.isArray(config.sourceIds) ? [...new Set(config.sourceIds.map(String))].slice(0, 4) : [String(config.sourceId || '')];
-  const selectedItems = requestedIds.map(id => sources.find(item => item.id === id)).filter(Boolean);
+  const requestedItems = requestedIds.map(id => sources.find(item => item.id === id)).filter(Boolean);
+  // A monitor mode selection is always exactly one display. Multi-source composition
+  // is reserved for explicitly selected application windows.
+  const selectedItems = requestedItems[0]?.id.startsWith('screen:') ? requestedItems.slice(0, 1) : requestedItems;
   if (!selectedItems.length) throw new Error('Die ausgewählte Aufnahmequelle wurde nicht gefunden.');
   if (selectedItems.length > 4) throw new Error('Bitte wähle höchstens vier Fenster gleichzeitig aus.');
   let executable = ffmpegPackagePath;
