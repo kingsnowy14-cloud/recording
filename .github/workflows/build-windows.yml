@@ -29,6 +29,7 @@ jobs:
           node --check src/main.cjs
           node --check src/preload.cjs
           node --check src/renderer.js
+          node --check src/startup-guard.js
           node --check src/i18n.js
           node --check src/onboarding.js
           node --check src/capture.js
