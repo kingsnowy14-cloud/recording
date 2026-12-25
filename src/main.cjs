@@ -141,21 +141,36 @@ function createOverlayWindow() {
   overlayWin.on('closed', () => { overlayReady = false; overlayWin = null; });
   overlayWin.loadFile(path.join(__dirname, 'overlay.html'));
 }
+let captureReady = false;
+const captureReadyWaiters = [];
+function waitForCaptureReady() {
+  if (captureReady && captureWin && !captureWin.isDestroyed()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Der separate Aufnahmeprozess wurde nicht bereit.')), 12000);
+    captureReadyWaiters.push(() => { clearTimeout(timer); resolve(); });
+  });
+}
 function ensureCaptureWindow() {
   if (captureWin && !captureWin.isDestroyed() && captureWin.webContents && !captureWin.webContents.isDestroyed()) {
-    if (captureWin.webContents.isLoading()) return new Promise(resolve => captureWin.webContents.once('did-finish-load', resolve));
-    return Promise.resolve();
+    return waitForCaptureReady();
   }
   return new Promise((resolve, reject) => {
+    captureReady = false;
     captureWin = new BrowserWindow({ width: 320, height: 240, show: false, backgroundColor: '#000000', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
-    captureWin.webContents.once('did-finish-load', resolve);
+    const ready = waitForCaptureReady();
     captureWin.webContents.on('render-process-gone', (_event, details = {}) => {
+      captureReady = false;
       const failure = { reason: details.reason || 'unknown', exitCode: details.exitCode ?? null, at: new Date().toISOString() };
       writeDiagnostic('CAPTURE_RENDERER_GONE', JSON.stringify(failure));
       send('capture:signal', { type: 'error', message: 'Der separate Aufnahmeprozess ist abgestürzt.' });
     });
-    captureWin.on('closed', () => { captureWin = null; });
+    captureWin.webContents.on('did-fail-load', (_event, code, description) => {
+      writeDiagnostic('CAPTURE_LOAD_FAILED', JSON.stringify({ code, description }));
+      reject(new Error('Das separate Aufnahmefenster konnte nicht geladen werden: ' + description));
+    });
+    captureWin.on('closed', () => { captureReady = false; captureWin = null; });
     captureWin.loadFile(path.join(__dirname, 'capture.html')).catch(reject);
+    ready.then(resolve, reject);
   });
 }
 function createWindow() {
@@ -244,6 +259,12 @@ ipcMain.handle('capture:isolated-start', async (_event, config = {}) => {
 });
 ipcMain.on('capture:isolated-stop', () => { if (captureWin && !captureWin.isDestroyed()) captureWin.webContents.send('capture:command', { action: 'stop' }); });
 ipcMain.on('capture:signal', (event, payload = {}) => {
+  if (event.sender === captureWin?.webContents && payload.type === 'ready') {
+    captureReady = true;
+    writeDiagnostic('CAPTURE_PROCESS_READY', 'capture.js IPC listener ready');
+    while (captureReadyWaiters.length) { try { captureReadyWaiters.shift()(); } catch {} }
+    return;
+  }
   if (event.sender === captureWin?.webContents) {
     if (win && !win.isDestroyed()) win.webContents.send('capture:signal', payload);
   } else if (event.sender === win?.webContents) {
