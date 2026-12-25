@@ -55,6 +55,31 @@
    route(nav.dataset.tab);
    return;
   }
+  const settingsButton=target.closest('.settings-side-btn[data-settings-tab]');
+  if(settingsButton){
+   event.preventDefault();event.stopImmediatePropagation();
+   const name=settingsButton.dataset.settingsTab;
+   const panel=document.querySelector('.settings-panel[data-settings-panel="'+name+'"]');
+   const valid=!!panel;
+   const selected=valid?name:'capture';
+   document.querySelectorAll('.settings-side-btn').forEach(button=>{
+    const active=button.dataset.settingsTab===selected;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+   });
+   document.querySelectorAll('.settings-panel').forEach(section=>{
+    const active=section.dataset.settingsPanel===selected;
+    section.classList.toggle('active',active);
+    section.hidden=!active;
+    section.setAttribute('aria-hidden',String(!active));
+   });
+   const panels=document.querySelector('.settings-panels');
+   if(panels)panels.scrollTop=0;
+   if(selected==='audio'&&typeof window.getDevices==='function'){
+    try{window.getDevices();}catch(error){console.warn('KSR audio device refresh failed:',error);}
+   }
+   return;
+  }
   if(id==='goRecordNow'||id==='goLibraryNow'){
    event.preventDefault();event.stopImmediatePropagation();
    route(id==='goRecordNow'?'record':'clips');
