@@ -336,6 +336,7 @@ function saveWatermarkSettings(){watermarkSettings={opacity:Number($('watermarkO
 function watermarkDataForNative(){if(currentAdminUserId==='1493110334280564807')return localStorage.getItem('ksr-admin-watermark')||localStorage.getItem('ksr-custom-watermark')||null;return customWatermarkAllowed?localStorage.getItem('ksr-custom-watermark'):null;}
 function watermarkNativeOptions(){return {...watermarkSettings};}
 function applyWatermarkPreviewSettings(){const mark=$('capturePreviewWatermark');if(!mark)return;const pos=watermarkSettings.position;mark.style.opacity=String(watermarkSettings.opacity/100);mark.style.width=watermarkSettings.size+'%';mark.style.maxWidth='none';mark.style.maxHeight='none';mark.style.left=pos.endsWith('left')?'3%':'auto';mark.style.right=pos.endsWith('right')?'3%':'auto';mark.style.top=pos.startsWith('top')?'5%':'auto';mark.style.bottom=pos.startsWith('bottom')?'5%':'auto';}
+function applyWatermarkPreviewSettings(){const mark=$('capturePreviewWatermark');if(!mark)return;const pos=watermarkSettings.position;mark.style.opacity=String(watermarkSettings.opacity/100);mark.style.width=watermarkSettings.size+'%';mark.style.maxWidth='none';mark.style.maxHeight='none';mark.style.left=pos.endsWith('left')?'3%':'auto';mark.style.right=pos.endsWith('right')?'3%':'auto';mark.style.top=pos.startsWith('top')?'5%':'auto';mark.style.bottom=pos.startsWith('bottom')?'5%':'auto';}
 async function loadCustomWatermark(){
  try{
   const isOwnerAdmin=currentAdminUserId==='1493110334280564807';
