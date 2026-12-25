@@ -880,3 +880,15 @@ button:not(:disabled):hover{transform:none}
 
 .admin-locked{display:none!important}
 #adminNav.hidden{display:none!important}
+
+
+/* High-contrast administrator workspace */
+.admin-access-banner{display:flex;align-items:center;gap:14px;margin:0 0 22px;padding:16px 18px;border:1px solid #347b58;border-left:4px solid #63d995;border-radius:10px;background:linear-gradient(110deg,#142c22,#1c2927 65%,#202c35);color:#eafff1;box-shadow:0 8px 26px #0005}
+.admin-access-mark{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;background:#245d40;color:#9dffc0;font-size:20px;font-weight:800}
+.admin-access-banner b,.admin-access-banner small{display:block}.admin-access-banner b{font-size:14px;letter-spacing:.2px}.admin-access-banner small{margin-top:3px;color:#a8c9b5;font-size:11px}
+.admin-access-id{margin-left:auto;padding:6px 10px;border:1px solid #47745b;border-radius:6px;color:#b9edcb;font-size:9px;font-weight:800;letter-spacing:1.3px}
+#adminPage .admin-panel-card{background:linear-gradient(145deg,#292d29,#202622);border-color:#46564b;box-shadow:0 8px 24px #0003}
+#adminPage .admin-panel-card .panel-head>b{color:#d8f4e2;font-size:12px;letter-spacing:.7px}
+#adminPage .admin-panel-card .hint{color:#b4c3b9;font-size:11px;line-height:1.6}
+#adminPage .admin-actions .primary,#adminPage .admin-watermark-controls .secondary{border-color:#4d8c65}
+#adminPage #adminLogUpdated,#adminPage #adminWatermarkStatus{color:#a8cbb5}
