@@ -57,9 +57,10 @@ function showMainPage(tab,button){
  if(!['home','record','audioRecorder','clips','editor','settings','admin'].includes(tab))return;
  if(tab==='admin'&&currentAdminUserId!==KSR_ADMIN_DISCORD_ID)return;
  if(tab==='admin'){$('adminPage')?.classList.remove('admin-locked');const status=$('adminAccessStatus');if(status)status.textContent='Administratorzugriff aktiv · Discord-ID bestätigt';}
- $('openCommunity')?.addEventListener('click',()=>window.rec.openExternal('https://ksr-videos.up.railway.app/community/'));
-document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
- for(const name of ['home','record','audioRecorder','clips','editor','settings','admin']){const page=$(name+'Page');if(page)page.classList.toggle('hidden',name!==tab);}
+ document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
+ const pageTabs=['home','record','audioRecorder','clips','editor','settings','admin'];
+ document.querySelectorAll('.content > .page').forEach(page=>{const active=page.id===tab+'Page';page.classList.toggle('hidden',!active);page.setAttribute('aria-hidden',String(!active));});
+ for(const name of pageTabs){const page=$(name+'Page');if(page)page.hidden=name!==tab;}
  const side=$('settingsSideNav');if(side)side.classList.toggle('hidden',tab!=='settings');
  activeAudioRecorder=tab==='audioRecorder';
  if(activeAudioRecorder){mode='audio';$('audioMicDevice').value=prefs.micDevice||'default';if(!recording)startAudioMeter();}
@@ -71,7 +72,7 @@ document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.t
 const sidebar=document.querySelector('aside');
 // Route sidebar clicks in capture phase, preventing unrelated bubbling handlers from changing pages.
 sidebar?.addEventListener('click',event=>{const nav=event.target?.closest?.('.nav[data-tab]');if(!nav||!sidebar.contains(nav))return;event.preventDefault();event.stopPropagation();showMainPage(nav.dataset.tab,nav);},true);
-$('goRecordNow')?.addEventListener('click',()=>showMainPage('record')); $('goLibraryNow')?.addEventListener('click',()=>showMainPage('clips'));
+$('goRecordNow')?.addEventListener('click',()=>showMainPage('record')); $('goLibraryNow')?.addEventListener('click',()=>showMainPage('clips')); $('openCommunity')?.addEventListener('click',()=>window.rec.openExternal('https://ksr-videos.up.railway.app/community/'));
 
 function updateSourcePickerSummary(){
  const label=$('sourcePickerLabel'),count=$('sourcePickerCount');
