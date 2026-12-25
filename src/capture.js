@@ -99,3 +99,6 @@ window.rec.on('capture:signal', async message => {
     signal({ type: 'error', message: error?.message || String(error), name: error?.name || 'Error' });
   }
 });
+
+window.rec.diagnostic('capture-process-ready');
+window.rec.captureSignal({ type: 'ready' });
