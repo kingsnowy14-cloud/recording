@@ -323,17 +323,17 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
   const filters=[];
   if(selectedItems.length>1){
-   for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
+   for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[v${index}]`);
    const layout=selectedItems.map((_,index)=>index===0?'0_0':index===1?'w0_0':index===2?'0_h0':'w0_h0').join('|');
    const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
   }else filters.push('[0:v]null[vbase]');
   if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto,split=2[vrec][vprevbase]`);
   else filters.push('[vbase]split=2[vrec][vprevbase]');
-  filters.push('[vprevbase]scale=960:-1[vprev]');
+  filters.push('[vprevbase]scale=1920:-1:flags=lanczos[vprev]');
   args.push('-filter_complex',filters.join(';'));
   const recordMap='[vrec]',previewMap='[vprev]';
-  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-threads', '0', '-crf', qualityCrf, '-maxrate', String(targetBitrate), '-bufsize', String(targetBitrate * 2), '-pix_fmt', 'yuv420p', '-r', String(fps), '-fps_mode', 'cfr', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '8', '-r', '5', '-f', 'image2', '-update', '1', previewOutput);
+  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-threads', '0', '-crf', qualityCrf, '-maxrate', String(targetBitrate), '-bufsize', String(targetBitrate * 2), '-pix_fmt', 'yuv420p', '-r', String(fps), '-fps_mode', 'cfr', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '4', '-r', '5', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   nativeCaptureProcess = child;
@@ -381,17 +381,17 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
   const filters=[];
   if(selectedItems.length>1){
-   for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
+   for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[v${index}]`);
    const layout=selectedItems.map((_,index)=>index===0?'0_0':index===1?'w0_0':index===2?'0_h0':'w0_h0').join('|');
    const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
   }else filters.push('[0:v]null[vbase]');
   if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto[vprevbase]`);
   else filters.push('[vbase]null[vprevbase]');
-  filters.push('[vprevbase]scale=960:-1[vprev]');
+  filters.push('[vprevbase]scale=1920:-1:flags=lanczos[vprev]');
   args.push('-filter_complex',filters.join(';'));
   const previewMap='[vprev]';
-  args.push('-map', previewMap, '-an', '-q:v', '7', '-r', '10', '-f', 'image2', '-update', '1', output);
+  args.push('-map', previewMap, '-an', '-q:v', '3', '-r', '10', '-f', 'image2', '-update', '1', output);
   const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   nativePreviewProcess = child;
   child.once('error', error => { writeDiagnostic('NATIVE_PREVIEW_ERROR', error.message); if (nativePreviewProcess === child) nativePreviewProcess = null; });
