@@ -11,7 +11,7 @@ let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', r
 let nativeCaptureProcess = null, nativeCaptureOutput = null, nativeCaptureClose = null, nativeCaptureError = '';
 let nativePreviewProcess = null, nativePreviewOutput = null, nativePreviewTimer = null, nativePreviewMtime = 0;
 function stopNativePreviewProcess(){if(nativePreviewTimer){clearInterval(nativePreviewTimer);nativePreviewTimer=null;}if(nativePreviewProcess){try{nativePreviewProcess.kill();}catch{}nativePreviewProcess=null;}if(nativePreviewOutput){try{fs.rmSync(nativePreviewOutput,{force:true});}catch{}nativePreviewOutput=null;}nativePreviewMtime=0;}
-function startNativePreviewFeed(file){if(nativePreviewTimer)clearInterval(nativePreviewTimer);nativePreviewOutput=file;nativePreviewMtime=0;nativePreviewTimer=setInterval(()=>{try{if(!win||win.isDestroyed()||!fs.existsSync(file))return;const stat=fs.statSync(file);if(stat.size<500||stat.mtimeMs===nativePreviewMtime)return;nativePreviewMtime=stat.mtimeMs;const data=fs.readFileSync(file).toString('base64');win.webContents.send('native-capture:preview','data:image/jpeg;base64,'+data);}catch{}},450);}
+function startNativePreviewFeed(file){if(nativePreviewTimer)clearInterval(nativePreviewTimer);nativePreviewOutput=file;nativePreviewMtime=0;nativePreviewTimer=setInterval(()=>{try{if(!win||win.isDestroyed()||!fs.existsSync(file))return;const stat=fs.statSync(file);if(stat.size<500||stat.mtimeMs===nativePreviewMtime)return;nativePreviewMtime=stat.mtimeMs;const data=fs.readFileSync(file).toString('base64');win.webContents.send('native-capture:preview','data:image/jpeg;base64,'+data);}catch{}},100);}
 const pendingHotkeyActions = [];
 let appBehavior = { hotkeysWhenHidden: true, desktopOverlay: true, closeToTray: true };
 let overlayReady = false, lastOverlayState = { visible: false, recording: false, message: '' };
@@ -308,7 +308,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
     args.push('-filter_complex', filters.join(';'));
     recordMap = '[vrec]'; previewMap = '[vprev]';
   }
-  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-vf', 'fps=2,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', previewOutput);
+  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-vf', 'fps=10,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   nativeCaptureProcess = child;
@@ -351,7 +351,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   if (!fs.existsSync(executable)) throw new Error('Die native Vorschau-Komponente fehlt.');
   const output = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
-  for (const selected of selectedItems) args.push('-f', 'gdigrab', '-framerate', '2', '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name);
+  for (const selected of selectedItems) args.push('-f', 'gdigrab', '-framerate', '10', '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name);
   let previewMap = '0:v:0';
   if (selectedItems.length > 1) {
     const filters = selectedItems.map((_, index) => `[${index}:v]scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2[v${index}]`);
@@ -361,7 +361,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
     args.push('-filter_complex', filters.join(';'));
     previewMap = '[vprev]';
   }
-  args.push('-map', previewMap, '-vf', 'fps=2,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', output);
+  args.push('-map', previewMap, '-vf', 'fps=10,scale=960:-1', '-an', '-q:v', '7', '-f', 'image2', '-update', '1', output);
   const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   nativePreviewProcess = child;
   child.once('error', error => { writeDiagnostic('NATIVE_PREVIEW_ERROR', error.message); if (nativePreviewProcess === child) nativePreviewProcess = null; });
