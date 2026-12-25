@@ -908,3 +908,5 @@ body[data-active-page="clips"] #clipsPage,
 body[data-active-page="editor"] #editorPage,
 body[data-active-page="settings"] #settingsPage,
 body[data-active-page="admin"] #adminPage{display:block!important}
+
+.watermark-tuning{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:14px;padding:12px 0}.watermark-tuning label{display:flex;flex-direction:column;gap:7px;color:var(--muted,#aaa);font-size:12px}.watermark-tuning label strong{color:var(--text,#fff)}.watermark-tuning input[type=range],.watermark-tuning select{width:100%}@media(max-width:650px){.watermark-tuning{grid-template-columns:1fr}}
