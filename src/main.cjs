@@ -299,6 +299,16 @@ ipcMain.handle('capture:source',async(_e,id)=>{const ss=await desktopCapturer.ge
 ipcMain.handle('hotkeys:get',()=>({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow,failures:hotkeyFailures,localOnly:hotkeyLocalOnly,fallbacks:hotkeyFallbacks}));
 ipcMain.on('hotkey:local',(_event,action)=>{if(['toggle','replay','show','screenshot','overlay'].includes(action))dispatchHotkey('hotkey-'+action);});
 ipcMain.handle('hotkeys:set',(_e,data)=>{const k=data?.keys||data;const names=['toggle','replay','show','screenshot','overlay'];const normalized={};for(const name of names){const key=normalizeHotkey(k?.[name]);if(!key)throw Error(appLanguage==='en'?'Use one key or a modifier combination (Ctrl, Shift, Alt) plus one key. F12 is reserved.':'Nutze eine Taste oder eine Kombination aus Strg, Umschalt, Alt und einer Taste. F12 ist reserviert.');normalized[name]=key;}if(new Set(Object.values(normalized)).size!==names.length)throw Error(appLanguage==='en'?'Please assign a different key to each action.':'Bitte für jede Funktion eine andere Taste festlegen.');hotkeyBehavior={...hotkeyBehavior,...data?.behavior};for(const name of names)if(!['single','double','hold'].includes(hotkeyBehavior[name]))hotkeyBehavior[name]='single';hotkeyPressWindow=Math.max(250,Math.min(1200,Number(data?.pressWindow)||450));const failures=registerHotkeys(normalized);try{fs.writeFileSync(path.join(app.getPath('userData'),'hotkeys.json'),JSON.stringify({keys:hotkeys,behavior:hotkeyBehavior,pressWindow:hotkeyPressWindow},null,2));}catch(e){console.error(e);}return{keys:hotkeys,behavior:hotkeyBehavior,failures,fallbacks:hotkeyFallbacks,localOnly:hotkeyLocalOnly};});
+function nativeGdigrabInputArgs(selected, fps) {
+  const base = ['-f', 'gdigrab', '-framerate', String(fps), '-draw_mouse', '0'];
+  if (!selected.id.startsWith('screen:')) return [...base, '-i', 'title=' + selected.name];
+  const display = screen.getAllDisplays().find(item => String(item.id) === String(selected.display_id));
+  if (!display) throw new Error('Der ausgewählte Bildschirm wurde nicht gefunden. Bitte Quelle neu auswählen.');
+  const scale = Number(display.scaleFactor) || 1;
+  const x = Math.round(display.bounds.x * scale), y = Math.round(display.bounds.y * scale);
+  const width = Math.round(display.bounds.width * scale), height = Math.round(display.bounds.height * scale);
+  return [...base, '-offset_x', String(x), '-offset_y', String(y), '-video_size', width + 'x' + height, '-i', 'desktop'];
+}
 ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   if (process.platform !== 'win32') throw new Error('Die native Aufnahme ist derzeit nur unter Windows verfügbar.');
   if (nativeCaptureProcess) throw new Error('Es läuft bereits eine native Aufnahme.');
@@ -318,7 +328,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   const output = path.join(app.getPath('temp'), 'ksr-capture-' + Date.now() + '.mp4');
   const previewOutput = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'warning'];
-  for (const selected of selectedItems) args.push('-f', 'gdigrab', '-framerate', String(fps), '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name);
+  for (const selected of selectedItems) args.push(...nativeGdigrabInputArgs(selected, fps));
   const watermarkPath=saveAdminWatermarkData(config.watermarkDataUrl);
   if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
   const filters=[];
@@ -376,7 +386,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   if (!fs.existsSync(executable)) throw new Error('Die native Vorschau-Komponente fehlt.');
   const output = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
-  for (const selected of selectedItems) args.push('-f', 'gdigrab', '-framerate', '10', '-draw_mouse', '0', '-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name);
+  for (const selected of selectedItems) args.push(...nativeGdigrabInputArgs(selected, 10));
   const watermarkPath=saveAdminWatermarkData(config.watermarkDataUrl);
   if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
   const filters=[];
@@ -411,8 +421,8 @@ ipcMain.handle('native-capture:screenshot', async (_event, config = {}) => {
   if (!executable) throw new Error('Die native Aufnahme-Komponente ist nicht installiert.');
   executable = executable.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1');
   const output = path.join(app.getPath('temp'), 'ksr-shot-' + Date.now() + '.png');
-  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'gdigrab', '-framerate', '1', '-draw_mouse', '0'];
-  args.push('-i', selected.id.startsWith('screen:') ? 'desktop' : 'title=' + selected.name, '-frames:v', '1', output);
+  const args = ['-y', '-hide_banner', '-loglevel', 'error'];
+  args.push(...nativeGdigrabInputArgs(selected, 1), '-frames:v', '1', output);
   await new Promise((resolve, reject) => {
     const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
     let errorText = '';
