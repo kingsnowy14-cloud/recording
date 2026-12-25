@@ -5,7 +5,10 @@
 (()=>{
  const rec=window.rec;
  const route=(tab)=>{
-  if(tab==='admin')return;
+  if(tab==='admin'){
+   try{if(typeof window.showMainPage==='function')window.showMainPage('admin');}catch(error){console.error('KSR admin navigation:',error);}
+   return;
+  }
   try{
    if(typeof window.showMainPage==='function'){
     window.showMainPage(tab);
