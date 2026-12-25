@@ -55,20 +55,6 @@
    try{window.setMode(captureMode.dataset.mode);}catch(error){console.error('KSR capture mode fallback:',error);try{rec?.diagnostic?.('capture-mode-fallback-failed',String(error?.stack||error));}catch{}}
    return;
   }
-  const captureActions={
-   refreshSources:()=>window.refreshCapturePreview?.(),
-   sourcePickerToggle:()=>{const menu=document.getElementById('sourcePickerMenu'),button=document.getElementById('sourcePickerToggle');if(menu){const open=menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);button?.setAttribute('aria-expanded',String(open));}},
-   sourcePickerDone:()=>window.closeSourcePicker?.(),
-   previewBtn:()=>window.togglePreview?.(),
-   recordBtn:()=>window.toggleRecording?.(),
-   pauseBtn:()=>window.togglePause?.()
-  };
-  if(Object.prototype.hasOwnProperty.call(captureActions,id)){
-   event.preventDefault();event.stopImmediatePropagation();
-   try{const result=captureActions[id]();if(result&&typeof result.catch==='function')result.catch(error=>{console.error('KSR capture action failed:',error);try{rec?.diagnostic?.('capture-action-failed',id+': '+String(error?.stack||error));}catch{}});}
-   catch(error){console.error('KSR capture action failed:',error);try{rec?.diagnostic?.('capture-action-failed',id+': '+String(error?.stack||error));}catch{}}
-   return;
-  }
   const nav=target.closest('.nav[data-tab]');
   if(nav){
    event.preventDefault();event.stopImmediatePropagation();
