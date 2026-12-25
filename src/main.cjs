@@ -313,6 +313,8 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   if (!fs.existsSync(executable)) throw new Error('Die native Aufnahme-Komponente fehlt.');
   stopNativePreviewProcess();
   const fps = Math.max(1, Math.min(60, Number(config.fps) || 30));
+   const targetBitrate = Math.max(2500000, Math.min(40000000, Number(config.bitrate) || 12000000));
+   const qualityCrf = targetBitrate >= 20000000 ? '16' : targetBitrate >= 14000000 ? '18' : targetBitrate >= 9000000 ? '20' : targetBitrate >= 5000000 ? '22' : '25';
   const output = path.join(app.getPath('temp'), 'ksr-capture-' + Date.now() + '.mp4');
   const previewOutput = path.join(app.getPath('temp'), 'ksr-preview-' + Date.now() + '.jpg');
   const args = ['-y', '-hide_banner', '-loglevel', 'warning'];
@@ -331,7 +333,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   filters.push('[vprevbase]scale=960:-1[vprev]');
   args.push('-filter_complex',filters.join(';'));
   const recordMap='[vrec]',previewMap='[vprev]';
-  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '7', '-r', '10', '-f', 'image2', '-update', '1', previewOutput);
+  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-crf', qualityCrf, '-maxrate', String(targetBitrate), '-bufsize', String(targetBitrate * 2), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '7', '-r', '10', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   nativeCaptureProcess = child;
@@ -356,7 +358,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
     throw new Error('Native Bildschirmaufnahme konnte nicht starten: ' + error.message);
   }
   startNativePreviewFeed(previewOutput);
-  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceCount: selectedItems.length, sourceTypes: selectedItems.map(item => item.id.startsWith('screen:') ? 'screen' : 'window'), fps, preview: true }));
+  writeDiagnostic('NATIVE_CAPTURE_STARTED', JSON.stringify({ sourceCount: selectedItems.length, sourceTypes: selectedItems.map(item => item.id.startsWith('screen:') ? 'screen' : 'window'), fps, targetBitrate, qualityCrf, preview: true }));
   return { started: true };
 });
 ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
