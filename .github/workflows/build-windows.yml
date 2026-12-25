@@ -1,5 +1,5 @@
 name: Build KingSnowy Recording for Windows and macOS
-# Trigger rebuild for KSR 1.1.161 renderer syntax and startup fix
+# Trigger rebuild for KSR 1.1.162 remove duplicate sidebar init
 on:
   workflow_dispatch:
   push:
