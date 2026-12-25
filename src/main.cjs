@@ -328,10 +328,10 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   }else filters.push('[0:v]null[vbase]');
   if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto,split=2[vrec][vprevbase]`);
   else filters.push('[vbase]split=2[vrec][vprevbase]');
-  filters.push('[vprevbase]fps=10,scale=960:-1[vprev]');
+  filters.push('[vprevbase]scale=960:-1[vprev]');
   args.push('-filter_complex',filters.join(';'));
   const recordMap='[vrec]',previewMap='[vprev]';
-  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '7', '-f', 'image2', '-update', '1', previewOutput);
+  args.push('-map', recordMap, '-an', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output, '-map', previewMap, '-an', '-q:v', '7', '-r', '10', '-f', 'image2', '-update', '1', previewOutput);
   nativeCaptureError = '';
   const child = spawn(executable, args, { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
   nativeCaptureProcess = child;
@@ -386,10 +386,10 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   }else filters.push('[0:v]null[vbase]');
   if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto[vprevbase]`);
   else filters.push('[vbase]null[vprevbase]');
-  filters.push('[vprevbase]fps=10,scale=960:-1[vprev]');
+  filters.push('[vprevbase]scale=960:-1[vprev]');
   args.push('-filter_complex',filters.join(';'));
   const previewMap='[vprev]';
-  args.push('-map', previewMap, '-an', '-q:v', '7', '-f', 'image2', '-update', '1', output);
+  args.push('-map', previewMap, '-an', '-q:v', '7', '-r', '10', '-f', 'image2', '-update', '1', output);
   const child = spawn(executable, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   nativePreviewProcess = child;
   child.once('error', error => { writeDiagnostic('NATIVE_PREVIEW_ERROR', error.message); if (nativePreviewProcess === child) nativePreviewProcess = null; });
