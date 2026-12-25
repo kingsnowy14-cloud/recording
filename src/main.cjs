@@ -343,6 +343,12 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
   for (const selected of selectedItems) args.push(...nativeGdigrabInputArgs(selected, fps));
   const watermarkPath=saveAdminWatermarkData(config.watermarkDataUrl);
   if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
+  const watermarkOptions=config.watermarkOptions||{};
+  const watermarkSize=Math.max(5,Math.min(40,Number(watermarkOptions.size)||18))/100;
+  const watermarkOpacity=Math.max(10,Math.min(100,Number(watermarkOptions.opacity)||70))/100;
+  const watermarkPosition=String(watermarkOptions.position||'bottom-right');
+  const watermarkX=watermarkPosition.endsWith('left')?'24':'W-w-24';
+  const watermarkY=watermarkPosition.startsWith('top')?'24':'H-h-24';
   const filters=[];
   if(selectedItems.length>1){
    for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[v${index}]`);
@@ -350,7 +356,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
    const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
   }else filters.push('[0:v]null[vbase]');
-  if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto,split=2[vrec][vprevbase]`);
+  if(watermarkPath)filters.push(`[${selectedItems.length}:v][vbase]scale2ref=w=main_w*${watermarkSize}:h=ow/mdar[wm][base];[wm]format=rgba,colorchannelmixer=aa=${watermarkOpacity}[wmalpha];[base][wmalpha]overlay=${watermarkX}:${watermarkY}:format=auto,split=2[vrec][vprevbase]`);
   else filters.push('[vbase]split=2[vrec][vprevbase]');
   filters.push('[vprevbase]scale=1920:-1:flags=lanczos[vprev]');
   args.push('-filter_complex',filters.join(';'));
@@ -401,6 +407,12 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
   for (const selected of selectedItems) args.push(...nativeGdigrabInputArgs(selected, 10));
   const watermarkPath=saveAdminWatermarkData(config.watermarkDataUrl);
   if(watermarkPath)args.push('-loop','1','-i',watermarkPath);
+  const watermarkOptions=config.watermarkOptions||{};
+  const watermarkSize=Math.max(5,Math.min(40,Number(watermarkOptions.size)||18))/100;
+  const watermarkOpacity=Math.max(10,Math.min(100,Number(watermarkOptions.opacity)||70))/100;
+  const watermarkPosition=String(watermarkOptions.position||'bottom-right');
+  const watermarkX=watermarkPosition.endsWith('left')?'24':'W-w-24';
+  const watermarkY=watermarkPosition.startsWith('top')?'24':'H-h-24';
   const filters=[];
   if(selectedItems.length>1){
    for(let index=0;index<selectedItems.length;index++)filters.push(`[${index}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2[v${index}]`);
@@ -408,7 +420,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
    const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
   }else filters.push('[0:v]null[vbase]');
-  if(watermarkPath)filters.push(`[vbase][${selectedItems.length}:v]overlay=W-w-24:H-h-24:format=auto[vprevbase]`);
+  if(watermarkPath)filters.push(`[${selectedItems.length}:v][vbase]scale2ref=w=main_w*${watermarkSize}:h=ow/mdar[wm][base];[wm]format=rgba,colorchannelmixer=aa=${watermarkOpacity}[wmalpha];[base][wmalpha]overlay=${watermarkX}:${watermarkY}:format=auto[vprevbase]`);
   else filters.push('[vbase]null[vprevbase]');
   filters.push('[vprevbase]scale=1920:-1:flags=lanczos[vprev]');
   args.push('-filter_complex',filters.join(';'));
