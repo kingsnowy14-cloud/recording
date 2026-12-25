@@ -365,20 +365,7 @@ $('adminRefreshLogs')?.addEventListener('click',async()=>{
  }catch(error){view.textContent='Protokoll konnte nicht geladen werden: '+error.message;}
  finally{button.disabled=false;}
 });
-document.querySelectorAll('.nav[data-tab]').forEach(x=>{const active=x.dataset.tab===tab;x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false');});
- const pageTabs=['home','record','audioRecorder','clips','editor','settings','admin'];
- document.body.dataset.activePage=tab;
- document.querySelectorAll('.content .page').forEach(page=>{const active=page.id===tab+'Page';page.classList.toggle('hidden',!active);page.hidden=!active;page.style.setProperty('display',active?'block':'none','important');page.setAttribute('aria-hidden',String(!active));});
- for(const name of pageTabs){const page=$(name+'Page');if(page){const active=name===tab;page.classList.toggle('hidden',!active);page.hidden=!active;page.style.setProperty('display',active?'block':'none','important');}}
- const side=$('settingsSideNav');if(side)side.classList.toggle('hidden',tab!=='settings');
- activeAudioRecorder=tab==='audioRecorder';
- if(activeAudioRecorder){mode='audio';$('audioMicDevice').value=prefs.micDevice||'default';if(!recording)startAudioMeter();}
- else{stopAudioMeter();mode=prefs.mode||'screen';}
- if(tab==='record'&&!sourcesLoadedOnce){sourcesLoadedOnce=true;loadSources().catch(e=>{sourcesLoadedOnce=false;console.warn('Aufnahmequellen konnten nicht geladen werden',e);});}
- if(tab==='clips')renderClips();
- if(tab==='settings')showSettingsPanel(document.querySelector('.settings-side-btn.active')?.dataset.settingsTab||'capture');
- const content=document.querySelector('.content');if(content)content.scrollTop=0;
-}
+
 const sidebar=document.querySelector('aside');
 // Route sidebar clicks in capture phase, preventing unrelated bubbling handlers from changing pages.
 sidebar?.addEventListener('click',event=>{const nav=event.target?.closest?.('.nav[data-tab]');if(!nav||!sidebar.contains(nav))return;event.preventDefault();event.stopPropagation();showMainPage(nav.dataset.tab,nav);},true);
