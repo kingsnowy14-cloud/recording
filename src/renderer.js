@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id);
+const KSR_ADMIN_DISCORD_ID='1493110334280564807';
 // Ctrl + mouse wheel zooms the complete app UI; ordinary wheel scrolling stays unchanged.
 (()=>{
  const key='ksr-ui-zoom';
