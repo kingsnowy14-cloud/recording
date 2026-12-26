@@ -8,6 +8,18 @@ const fs = require('node:fs');
 const { execFile, spawn } = require('node:child_process');
 const ffmpegPackagePath = require('ffmpeg-static');
 let win, tray, overlayWin, captureWin, isQuitting = false, appLanguage = 'en', rendererReady = false, selectedCaptureSourceId = null, selectedCaptureDisplayId = null;
+function buildNativeWatermarkFilter(inputIndex, size, opacity, position, splitRecording){
+ if(position!=='tile')return `[${inputIndex}:v][vbase]scale2ref=w=main_w*${size}:h=ow/mdar[wm][base];[wm]format=rgba,colorchannelmixer=aa=${opacity}[wmalpha];[base][wmalpha]overlay=${position.endsWith('left')?'24':'W-w-24'}:${position.startsWith('top')?'24':'H-h-24'}:format=auto${splitRecording?',split=2[vrec][vprevbase]':'[vprevbase]'}`;
+ const count=25, labels=Array.from({length:count},(_,i)=>`[wm${i}]`).join('');
+ let graph=`[${inputIndex}:v][vbase]scale2ref=w=main_w*${size}:h=ow/mdar[wm][base];[wm]format=rgba,colorchannelmixer=aa=${opacity},split=${count}${labels}`;
+ let current='base';
+ for(let i=0;i<count;i++){
+  const col=i%5,row=Math.floor(i/5),out=i===count-1?'tiled':'tile'+i;
+  graph+=`;[${current}][wm${i}]overlay=x='W*${col/4}-w/2':y='H*${row/4}-h/2':format=auto[${out}]`;
+  current=out;
+ }
+ return graph+(splitRecording?';[tiled]split=2[vrec][vprevbase]':';[tiled]null[vprevbase]');
+}
 function saveAdminWatermarkData(dataUrl){
  if(typeof dataUrl!=='string'||!dataUrl)return null;
  const match=dataUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
@@ -356,7 +368,7 @@ ipcMain.handle('native-capture:start', async (_event, config = {}) => {
    const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
   }else filters.push('[0:v]null[vbase]');
-  if(watermarkPath)filters.push(`[${selectedItems.length}:v][vbase]scale2ref=w=main_w*${watermarkSize}:h=ow/mdar[wm][base];[wm]format=rgba,colorchannelmixer=aa=${watermarkOpacity}[wmalpha];[base][wmalpha]overlay=${watermarkX}:${watermarkY}:format=auto,split=2[vrec][vprevbase]`);
+  if(watermarkPath)filters.push(buildNativeWatermarkFilter(selectedItems.length,watermarkSize,watermarkOpacity,watermarkPosition,true));
   else filters.push('[vbase]split=2[vrec][vprevbase]');
   filters.push('[vprevbase]scale=1920:-1:flags=lanczos[vprev]');
   args.push('-filter_complex',filters.join(';'));
@@ -420,7 +432,7 @@ ipcMain.handle('native-capture:preview-start', async (_event, config = {}) => {
    const stackInputs=selectedItems.map((_,index)=>`[v${index}]`).join('');
    filters.push(`${stackInputs}xstack=inputs=${selectedItems.length}:layout=${layout}[vbase]`);
   }else filters.push('[0:v]null[vbase]');
-  if(watermarkPath)filters.push(`[${selectedItems.length}:v][vbase]scale2ref=w=main_w*${watermarkSize}:h=ow/mdar[wm][base];[wm]format=rgba,colorchannelmixer=aa=${watermarkOpacity}[wmalpha];[base][wmalpha]overlay=${watermarkX}:${watermarkY}:format=auto[vprevbase]`);
+  if(watermarkPath)filters.push(buildNativeWatermarkFilter(selectedItems.length,watermarkSize,watermarkOpacity,watermarkPosition,false));
   else filters.push('[vbase]null[vprevbase]');
   filters.push('[vprevbase]scale=1920:-1:flags=lanczos[vprev]');
   args.push('-filter_complex',filters.join(';'));
