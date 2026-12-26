@@ -912,3 +912,12 @@ body[data-active-page="admin"] #adminPage{display:block!important}
 .watermark-tuning{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:14px;padding:12px 0}.watermark-tuning label{display:flex;flex-direction:column;gap:7px;color:var(--muted,#aaa);font-size:12px}.watermark-tuning label strong{color:var(--text,#fff)}.watermark-tuning input[type=range],.watermark-tuning select{width:100%}@media(max-width:650px){.watermark-tuning{grid-template-columns:1fr}}
 
 .capture-preview-watermark-layer{position:absolute;inset:0;z-index:3;pointer-events:none;background-position:center center;background-repeat:repeat}.capture-preview-watermark-layer.hidden{display:none}.audio-capture-options .setting-row{display:flex;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid #303129;padding:12px 0}.audio-capture-options .setting-row>span{display:block}.audio-capture-options .setting-row b,.audio-capture-options .setting-row small{display:block}.audio-capture-options .setting-row b{font-size:11px}.audio-capture-options .setting-row small{font-size:10px;color:#aaa697;margin-top:2px}.audio-capture-options .setting-row select{max-width:48%}
+
+/* In-app update progress and actions */
+.app-update-panel{margin:0 0 22px;padding:18px;border:1px solid #536a83;background:linear-gradient(135deg,#202b3b,#222831)}
+.app-update-panel .panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.app-update-panel p{margin:10px 0;color:var(--muted,#aaa);font-size:12px}
+.app-update-track{height:8px;overflow:hidden;border-radius:20px;background:#111923;margin:12px 0 7px}
+.app-update-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#4c9be8,#75d6b0);transition:width .2s ease}
+.app-update-panel>small,.settings-update-track+small{display:block;color:var(--muted,#aaa);font-size:11px;margin-bottom:12px}
+.settings-update-track{width:min(360px,100%)}
