@@ -1,4 +1,20 @@
 const $=id=>document.getElementById(id);
+// Ctrl + mouse wheel zooms the complete app UI; ordinary wheel scrolling stays unchanged.
+(()=>{
+ const key='ksr-ui-zoom';
+ let zoom=1;
+ try{zoom=Math.min(1.5,Math.max(0.75,Number(localStorage.getItem(key))||1));}catch{}
+ const apply=()=>{document.documentElement.style.zoom=String(zoom);};
+ apply();
+ document.addEventListener('wheel',event=>{
+  if(!event.ctrlKey)return;
+  event.preventDefault();
+  const next=Math.min(1.5,Math.max(0.75,zoom+(event.deltaY<0?0.05:-0.05)));
+  if(next===zoom)return;
+  zoom=Number(next.toFixed(2));apply();
+  try{localStorage.setItem(key,String(zoom));}catch{}
+ },{passive:false});
+})();
 const hotkeyTextSources=new WeakMap();
 let activeHotkeyLabels={toggle:'F8',replay:'F9',show:'F10',screenshot:'F7',overlay:'F6'};
 function refreshHotkeyText(){
