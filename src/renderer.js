@@ -234,25 +234,39 @@ async function getDesktopVideoStream(id,fps,withSystemAudio=false){
  window.rec.diagnostic('desktop-capture-main-renderer-ready',JSON.stringify({video:videoStream.getVideoTracks().length,audio:videoStream.getAudioTracks().length,settings:videoStream.getVideoTracks()[0]?.getSettings?.()}));
  return videoStream;
 }
+async function waitForWindowVideo(video){
+ if(video.readyState>=1)return;
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Fenster liefert kein Videobild.')),8000);
+  video.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve();},{once:true});
+  video.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Fenstervideo konnte nicht geladen werden.'));},{once:true});
+ });
+}
 async function createWindowSwitchableStream(initialId,fps=30){
  const rate=Math.max(1,Math.min(30,Number(fps)||30));
  let source=await openWindowCaptureStream(initialId,rate);
- let video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=source;await video.play();
- const canvas=document.createElement('canvas');canvas.width=Math.max(2,video.videoWidth||1280);canvas.height=Math.max(2,video.videoHeight||720);
+ let video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=source;
+ await video.play();await waitForWindowVideo(video);
+ const settings=source.getVideoTracks()[0]?.getSettings?.()||{};
+ const canvas=document.createElement('canvas');canvas.width=Math.max(2,video.videoWidth||settings.width||1280);canvas.height=Math.max(2,video.videoHeight||settings.height||720);
  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});if(!ctx)throw new Error('Fenstervorschau konnte nicht initialisiert werden.');
- let active=true;const draw=()=>{if(!active)return;try{if(video.readyState>=2)ctx.drawImage(video,0,0,canvas.width,canvas.height);}catch{}requestAnimationFrame(draw);};draw();
+ let active=true,drawPending=false;
+ const draw=()=>{if(!active||drawPending)return;drawPending=true;requestAnimationFrame(()=>{drawPending=false;if(!active)return;try{if(video.readyState>=2&&video.videoWidth>0)ctx.drawImage(video,0,0,canvas.width,canvas.height);}catch{}draw();});};draw();
  const output=canvas.captureStream(rate);inputStreams.push(source);
- window.__ksrWindowSwitchStop=()=>{active=false;try{video.pause();video.srcObject=null;source.getTracks().forEach(track=>track.stop());}catch{}};
+ const stop=()=>{active=false;try{video.pause();video.srcObject=null;source.getTracks().forEach(track=>track.stop());}catch{}};
+ window.__ksrWindowSwitchStop=stop;
  window.__ksrSwitchDirectWindow=async nextId=>{
   if(!active||!nextId||nextId===windowCaptureActiveSourceId)return;
-  const next=await openWindowCaptureStream(nextId,rate);const nextVideo=document.createElement('video');nextVideo.muted=true;nextVideo.playsInline=true;nextVideo.srcObject=next;await nextVideo.play();
+  const next=await openWindowCaptureStream(nextId,rate);
+  const nextVideo=document.createElement('video');nextVideo.muted=true;nextVideo.playsInline=true;nextVideo.srcObject=next;
+  try{await nextVideo.play();await waitForWindowVideo(nextVideo);}catch(error){next.getTracks().forEach(track=>track.stop());throw error;}
   const oldVideo=video,oldSource=source;video=nextVideo;source=next;inputStreams.push(next);
   oldVideo.pause();oldVideo.srcObject=null;oldSource.getTracks().forEach(track=>track.stop());
   windowCaptureActiveSourceId=nextId;window.rec.diagnostic('window-focus-switch-live',nextId);
  };
  return output;
 }
-async function makeCapture(reusePreviewStream=null){window.rec.diagnostic('make-capture-start',JSON.stringify({mode,source: $('sourceSelect')?.value,windowSources:windowCaptureSourceIds.length}));let capture=null;const audioInputs=[];if(mode!=='audio'){
+async function makeCapture(reusePreviewStream=null){window.rec.diagnostic('make-capture-start',JSON.stringify({mode,source: $('sourceSelect')?.value,windowSources:windowCaptureSourceIds.length}));await loadCustomWatermark();if(!watermarkImage)await loadWatermark();let capture=null;const audioInputs=[];if(mode!=='audio'){
  const selectedIds=[mode==='window'?(windowCaptureActiveSourceId||$('sourceSelect').value):$('sourceSelect').value];
  if(!selectedIds.length||!selectedIds[0])throw Error('Bitte mindestens eine Aufnahmequelle wählen.');
  const sourceStreams=[];
@@ -287,18 +301,28 @@ async function switchFocusedWindow(){
  if((!recording&&!previewOnly)||mode!=='window'||windowCaptureSourceIds.length<2||windowSwitchBusy)return;
  windowSwitchBusy=true;
  try{
-  const title=String(await window.rec.foregroundWindow()||'').trim().toLocaleLowerCase();if(!title)return;
-  const matches=windowCaptureSources.filter(source=>windowCaptureSourceIds.includes(source.id)&&source.name&&title.includes(source.name.toLocaleLowerCase()));
-  const chosen=matches.sort((a,b)=>b.name.length-a.name.length)[0];
+  const foreground=String(await window.rec.foregroundWindow()||'').trim();if(!foreground)return;
+  const normalize=value=>String(value||'').toLocaleLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const title=normalize(foreground),tokens=title.split(' ').filter(Boolean);
+  const selected=windowCaptureSources.filter(source=>windowCaptureSourceIds.includes(source.id)&&source.name);
+  const scored=selected.map(source=>{
+   const name=normalize(source.name),parts=name.split(' ').filter(Boolean);
+   const overlap=parts.filter(token=>token.length>1&&tokens.includes(token)).length;
+   const score=name===title?1000:name&&title.includes(name)?800:name&&name.includes(title)?700:overlap?overlap/Math.max(1,parts.length)*100:0;
+   return {source,score};
+  }).sort((a,b)=>b.score-a.score);
+  const chosen=scored[0]?.score>=50?scored[0].source:null;
   if(!chosen||chosen.id===windowCaptureActiveSourceId)return;
-  if(windowCaptureSwitchPendingId&&Date.now()-windowSwitchPendingAt<5000)return;
+  if(windowCaptureSwitchPendingId===chosen.id&&Date.now()-windowSwitchPendingAt<2500)return;
   windowCaptureSwitchPendingId=chosen.id;windowSwitchPendingAt=Date.now();
-  if(typeof window.__ksrSwitchDirectWindow!=='function')return;
+  if(typeof window.__ksrSwitchDirectWindow!=='function')throw new Error('Fenster-Umschaltung ist nicht initialisiert.');
   await window.__ksrSwitchDirectWindow(chosen.id);
   windowCaptureActiveSourceId=chosen.id;windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;
-  window.rec.diagnostic('window-focus-switch-confirmed',chosen.name);
- }catch(error){window.rec.diagnostic('window-focus-switch-error',error?.message||String(error));}
- finally{windowSwitchBusy=false;}
+  window.rec.diagnostic('window-focus-switch-confirmed',JSON.stringify({name:chosen.name,foreground}));
+ }catch(error){
+  windowCaptureSwitchPendingId=null;windowSwitchPendingAt=0;
+  window.rec.diagnostic('window-focus-switch-error',error?.message||String(error));
+ }finally{windowSwitchBusy=false;}
 }
 function makeRecorder(s,bufferChunks=false,recordingChunks=true){const hasVideo=s.getVideoTracks().length>0;let m=hasVideo?'video/webm;codecs=vp8,opus':'audio/webm;codecs=opus';if(!MediaRecorder.isTypeSupported(m))m=hasVideo?'video/webm;codecs=vp9,opus':'audio/webm';if(!MediaRecorder.isTypeSupported(m))m='video/webm';currentMime=m;const r=new MediaRecorder(s,{mimeType:m,videoBitsPerSecond:Number(prefs.bitrate)||6500000,audioBitsPerSecond:160000});r.ondataavailable=e=>{if(e.data?.size){if(recording&&recordingChunks)chunks.push(e.data);if(replayOn&&bufferChunks){buffer.push({blob:e.data,time:Date.now()});bufferBytes+=e.data.size;trimBuffer();}}};return r;}
 async function persist(blob,kind,name,notice,desktopNotice=false){const bytes=new Uint8Array(await blob.arrayBuffer());const saved=await window.rec.saveMedia({kind,name,bytes});toast(notice||((kind==='screenshots'?'Screenshot':'Clip')+' automatisch gespeichert: '+saved.name),5000,desktopNotice||kind==='screenshots');await renderClips();return saved;}
@@ -359,7 +383,7 @@ let localFallbackHotkeys=new Set(),localHotkeyBehavior={},localHoldTimers=new Ma
 function openWatermarkCache(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ksr-local-assets',1);req.onupgradeneeded=()=>req.result.createObjectStore('assets');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readCachedWatermark(){const db=await openWatermarkCache();return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readonly'),req=tx.objectStore('assets').get('central-watermark');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
 async function cacheWatermark(blob){const db=await openWatermarkCache();return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').put(blob,'central-watermark');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
-async function showWatermarkBlob(blob){if(watermarkIsCustom)return;const url=URL.createObjectURL(blob),img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});watermarkImage=img;watermarkIsCustom=false;$('watermarkPreview').src=url;$('watermarkPreview').classList.remove('hidden');const previewMark=$('capturePreviewWatermark');if(previewMark){previewMark.src=url;previewMark.classList.toggle('hidden',!previewOnly);}$('watermarkStatus').textContent='Standard-Wasserzeichen aktiv.';updateWatermarkControls();}
+async function showWatermarkBlob(blob){if(watermarkIsCustom)return;const url=URL.createObjectURL(blob),img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});watermarkImage=img;watermarkIsCustom=false;$('watermarkPreview').src=url;$('watermarkPreview').classList.remove('hidden');const previewMark=$('capturePreviewWatermark');if(previewMark){previewMark.src=url;previewMark.classList.toggle('hidden',!previewOnly);}$('watermarkStatus').textContent='Standard-Wasserzeichen aktiv.';updateWatermarkControls();applyWatermarkPreviewSettings();}
 async function loadWatermark(force=false){try{if(!force){const cached=await readCachedWatermark();if(cached){await showWatermarkBlob(cached);return;}}$('watermarkStatus').textContent='Lade zentrales Wasserzeichen …';const response=await fetch('https://rec-studio-media-api-production.up.railway.app/api/watermark',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const blob=await response.blob();await cacheWatermark(blob);await showWatermarkBlob(blob);}catch(e){if(!watermarkImage){$('watermarkStatus').textContent='Wasserzeichen offline nicht verfügbar – bitte bei Bedarf manuell aktualisieren.';}$('watermarkPreview').classList.toggle('hidden',!watermarkImage);}}
 
 const watermarkDefaults={opacity:70,size:18,position:'bottom-right'};
@@ -370,7 +394,14 @@ function saveWatermarkSettings(){watermarkSettings={opacity:Number($('watermarkO
 function watermarkDataForNative(){return watermarkIsCustom?localStorage.getItem('ksr-custom-watermark')||null:null;}
 function watermarkNativeOptions(){return watermarkIsCustom?{...watermarkSettings}:null;}
 function updateWatermarkControls(){const tuning=document.querySelector('.watermark-tuning');if(tuning)tuning.classList.toggle('hidden',!watermarkIsCustom);}
-function applyWatermarkPreviewSettings(){const mark=$('capturePreviewWatermark'),layer=$('capturePreviewWatermarkLayer');if(!mark||!watermarkIsCustom)return;const pos=watermarkSettings.position;if(layer){const tiled=pos==='tile';layer.classList.toggle('hidden',!previewOnly||!tiled);layer.style.backgroundImage=tiled&&watermarkImage?`url("${watermarkImage.src}")`:'';layer.style.backgroundRepeat='repeat';layer.style.backgroundSize=Math.max(5,Number(watermarkSettings.size)||18)+'% auto';layer.style.opacity=String(watermarkSettings.opacity/100);}mark.classList.toggle('hidden',!previewOnly||pos==='tile');mark.style.opacity=String(watermarkSettings.opacity/100);mark.style.width=watermarkSettings.size+'%';mark.style.maxWidth='none';mark.style.maxHeight='none';mark.style.left=pos.endsWith('left')?'3%':'auto';mark.style.right=pos.endsWith('right')?'3%':'auto';mark.style.top=pos.startsWith('top')?'5%':'auto';mark.style.bottom=pos.endsWith('bottom')?'5%':'auto';}
+function applyWatermarkPreviewSettings(){
+ const mark=$('capturePreviewWatermark'),layer=$('capturePreviewWatermarkLayer');if(!mark)return;
+ const custom=watermarkIsCustom,pos=custom?watermarkSettings.position:'bottom-right',opacity=custom?watermarkSettings.opacity/100:.42,size=custom?watermarkSettings.size:10.85;
+ const tiled=custom&&pos==='tile';
+ if(layer){layer.classList.toggle('hidden',!previewOnly||!tiled||!watermarkImage);layer.style.backgroundImage=tiled&&watermarkImage?'url("'+watermarkImage.src+'")':'';layer.style.backgroundRepeat='repeat';layer.style.backgroundSize=Math.max(5,Number(size)||18)+'% auto';layer.style.opacity=String(opacity);}
+ mark.classList.toggle('hidden',!previewOnly||!watermarkImage||tiled);mark.style.opacity=String(opacity);mark.style.width=size+'%';mark.style.maxWidth='none';mark.style.maxHeight='none';
+ mark.style.left=pos.endsWith('left')?'3%':'auto';mark.style.right=pos.endsWith('right')?'3%':'auto';mark.style.top=pos.startsWith('top')?'5%':'auto';mark.style.bottom=pos.endsWith('bottom')?'5%':'auto';
+}
 async function loadCustomWatermark(){
  try{
   const ownerAdmin=currentAdminUserId===KSR_ADMIN_DISCORD_ID;
@@ -387,6 +418,14 @@ for(const id of ['watermarkOpacity','watermarkSize','watermarkPosition']){const 
 saveWatermarkSettings();updateWatermarkControls();
 loadCustomWatermark().then(loaded=>{if(!loaded)loadWatermark();});
 $('watermarkRefresh').onclick=async()=>{if(await loadCustomWatermark())return;watermarkIsCustom=false;await loadWatermark(true);updateWatermarkControls();};
+$('watermarkReset')?.addEventListener('click',async()=>{
+ try{
+  localStorage.removeItem('ksr-custom-watermark');localStorage.removeItem('ksr-admin-watermark');watermarkIsCustom=false;watermarkImage=null;
+  watermarkSettings={...watermarkDefaults};localStorage.setItem('ksr-watermark-settings',JSON.stringify(watermarkSettings));
+  if($('watermarkOpacity'))$('watermarkOpacity').value=String(watermarkDefaults.opacity);if($('watermarkSize'))$('watermarkSize').value=String(watermarkDefaults.size);if($('watermarkPosition'))$('watermarkPosition').value=watermarkDefaults.position;
+  saveWatermarkSettings();$('watermarkPreview')?.classList.add('hidden');$('capturePreviewWatermark')?.classList.add('hidden');$('capturePreviewWatermarkLayer')?.classList.add('hidden');updateWatermarkControls();await loadWatermark(true);applyWatermarkPreviewSettings();$('customWatermarkFile').value='';toast('Standard-Wasserzeichen wiederhergestellt.');
+ }catch(error){toast('Wasserzeichen konnte nicht zurückgesetzt werden: '+error.message);}
+});
 $('adminRefreshLogs')?.addEventListener('click',async()=>{
  const button=$('adminRefreshLogs'),view=$('adminLogView');button.disabled=true;
  try{
