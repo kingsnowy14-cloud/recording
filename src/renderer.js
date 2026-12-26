@@ -235,7 +235,7 @@ async function getDesktopVideoStream(id,fps,withSystemAudio=false){
  return videoStream;
 }
 async function waitForWindowVideo(video){
- if(video.readyState>=1&&video.videoWidth>0)return;
+ if(video.readyState>=1)return;
  await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(new Error('Fenster liefert kein Videobild.')),8000);
   video.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve();},{once:true});
