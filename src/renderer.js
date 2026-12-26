@@ -235,11 +235,15 @@ async function getDesktopVideoStream(id,fps,withSystemAudio=false){
  return videoStream;
 }
 async function waitForWindowVideo(video){
- if(video.readyState>=1)return;
+ if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0)return;
  await new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error('Fenster liefert kein Videobild.')),8000);
-  video.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve();},{once:true});
-  video.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Fenstervideo konnte nicht geladen werden.'));},{once:true});
+  const cleanup=()=>{clearTimeout(timer);['loadeddata','canplay','playing','resize'].forEach(event=>video.removeEventListener(event,check));video.removeEventListener('error',fail);};
+  const check=()=>{if(video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0){cleanup();resolve();}};
+  const fail=()=>{cleanup();reject(new Error('Fenstervideo konnte nicht geladen werden.'));};
+  const timer=setTimeout(()=>{cleanup();reject(new Error('Fenster liefert innerhalb von 8 Sekunden kein Videobild.'));},8000);
+  ['loadeddata','canplay','playing','resize'].forEach(event=>video.addEventListener(event,check));
+  video.addEventListener('error',fail,{once:true});
+  check();
  });
 }
 async function createWindowSwitchableStream(initialId,fps=30){
@@ -282,7 +286,7 @@ if(audioInputs.length===1&&audioInputs[0].volume===1&&!prefs.masterMute&&Number(
 if(!out.getVideoTracks().length&&!out.getAudioTracks().length)throw Error('Keine Aufnahmequelle aktiv.');window.rec.diagnostic('capture-output-ready',JSON.stringify({video:out.getVideoTracks().length,audio:out.getAudioTracks().length}));
 if(out.getVideoTracks().length && !watermarkImage){await loadWatermark();await loadCustomWatermark();}
 if(out.getVideoTracks().length && watermarkImage){
- const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();
+ const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();await waitForWindowVideo(video);
  // Bound the compositor to 1080p so high-resolution displays cannot starve the UI renderer.
  const sourceWidth=video.videoWidth||1920,sourceHeight=video.videoHeight||1080,scale=Math.min(1,1920/sourceWidth,1080/sourceHeight);
  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});if(!ctx)throw Error('Video-Kompositor konnte nicht gestartet werden.');
@@ -604,7 +608,7 @@ if(audioInputs.length===1&&audioInputs[0].volume===1&&!prefs.masterMute&&Number(
 if(!out.getVideoTracks().length&&!out.getAudioTracks().length)throw Error('Keine Aufnahmequelle aktiv.');window.rec.diagnostic('capture-output-ready',JSON.stringify({video:out.getVideoTracks().length,audio:out.getAudioTracks().length}));
 if(out.getVideoTracks().length && !watermarkImage){await loadWatermark();await loadCustomWatermark();}
 if(out.getVideoTracks().length && watermarkImage){
- const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();
+ const sourceTrack=out.getVideoTracks()[0],video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=new MediaStream([sourceTrack]);await video.play();await waitForWindowVideo(video);
  // Bound the compositor to 1080p so high-resolution displays cannot starve the UI renderer.
  const sourceWidth=video.videoWidth||1920,sourceHeight=video.videoHeight||1080,scale=Math.min(1,1920/sourceWidth,1080/sourceHeight);
  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});if(!ctx)throw Error('Video-Kompositor konnte nicht gestartet werden.');
